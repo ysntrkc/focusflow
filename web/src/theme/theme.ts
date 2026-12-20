@@ -18,8 +18,8 @@ export const THEME_OPTIONS: ReadonlyArray<{ value: ThemePreference; label: strin
 
 /** Matches --ff-ground in index.css, for the browser and OS chrome. */
 const GROUND_COLORS: Record<ResolvedTheme, string> = {
-  light: '#F5F6F9',
-  dark: '#10121A',
+  light: '#F4F5F8',
+  dark: '#0F1117',
 }
 
 const DARK_QUERY = '(prefers-color-scheme: dark)'

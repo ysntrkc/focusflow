@@ -45,8 +45,8 @@ describe('theme', () => {
   beforeEach(() => {
     localStorage.clear()
     document.head.innerHTML =
-      '<meta name="theme-color" content="#F5F6F9" media="(prefers-color-scheme: light)" />' +
-      '<meta name="theme-color" content="#10121A" media="(prefers-color-scheme: dark)" />'
+      '<meta name="theme-color" content="#F4F5F8" media="(prefers-color-scheme: light)" />' +
+      '<meta name="theme-color" content="#0F1117" media="(prefers-color-scheme: dark)" />'
     delete document.documentElement.dataset.theme
     setTheme.mockReset().mockResolvedValue(undefined)
   })
@@ -80,11 +80,11 @@ describe('theme', () => {
     applyTheme('dark')
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(document.documentElement.style.colorScheme).toBe('dark')
-    expect(themeColors()).toEqual(['#10121A', '#10121A'])
+    expect(themeColors()).toEqual(['#0F1117', '#0F1117'])
 
     applyTheme('light')
     expect(document.documentElement.dataset.theme).toBe('light')
-    expect(themeColors()).toEqual(['#F5F6F9', '#F5F6F9'])
+    expect(themeColors()).toEqual(['#F4F5F8', '#F4F5F8'])
   })
 
   test('should_track_os_changes_only_when_preference_is_system', () => {

@@ -167,6 +167,41 @@ the return link. Everything else in this list is phase 2.
 
 Team task management, shared projects, billing, public sign-up, time tracking for clients.
 
+### 2.6 Interface design (redesign, 2026-12-20)
+
+The owner approved a UI/UX redesign on 2026-12-20; it ships in seven small PRs and changes no
+behaviour on the server. Target layout:
+
+- **Left rail:** search / command palette (`Cmd/Ctrl+K`), then two groups, *Work* (Today, Focus,
+  Tasks, Inbox with a pending-count badge) and *Look back* (History, Week, Insights). Pinned to the
+  bottom: Quick capture, and under it Settings, which also carries the account.
+- **"Now" panel** on the right of Today only (timer with a progress ring, today's total and
+  sessions, the next task). Elsewhere the running timer is a small live pill in the rail above
+  Quick capture; the Focus page shows neither. A per-device setting keeps the panel on every page.
+- **Settings** get their own category navigation (App: focus and breaks, appearance, language and
+  region, sound; Workspace: tags; Connections: desktop, assistants; Account: account,
+  administration) with one route per category, and every setting saves on change.
+- **Phase colours:** focus `hema`, flow `eosin`, breaks `sage`.
+
+Colour tokens (`web/src/index.css`, light / dark):
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `ground` | #F4F5F8 | #0F1117 | App background |
+| `surface` | #FFFFFF | #1A1D28 | Cards, panels |
+| `surface-sunken` | #ECEEF4 | #13151D | Rail, inputs, segmented tracks |
+| `line` | #E1E4EC | #262A38 | Borders |
+| `ink` / `ink-soft` / `ink-faint` | #1B1C2A / #5B5E72 / #6B6E82 | #E7E8EF / #A3A6B8 / #8A8EA3 | Text |
+| `hema` / `hema-soft` | #3D3A8C / #E4E3F7 | #A39FF5 / #25244A | Brand, primary action, focus phase / selected item |
+| `eosin` | #C2486F | #F08DAA | Flow phase, deadlines |
+| `sage` | #2F7D5B | #7CC9A3 | Breaks, done, goal reached |
+| `dab` | #8C5A2E | #D29A63 | Waiting tasks, checkboxes |
+| `danger` | #B3261E | #F2B8B5 | Errors and deletes only |
+
+Shared building blocks live in `web/src/ui`: `Card` (12 px corners, hairline border, a faint shadow
+in the light theme only), `Switch`, `Kbd`, `PageHeader` and `ProgressRing`, beside the existing
+`Button`, `Sheet` and `Dialog`.
+
 ---
 
 ## 3. Architecture
