@@ -160,7 +160,7 @@ export function TimerSlot({ variant }: TimerSlotProps) {
   return (
     <aside
       aria-label="Zamanlayıcı"
-      className="w-72 shrink-0 border-l border-line bg-ground p-6"
+      className="sticky top-0 h-dvh w-72 shrink-0 overflow-y-auto border-l border-line bg-ground p-6"
     >
       <div className={`space-y-5 rounded-[16px] border border-line p-6 ${washClass}`}>
         <div className="space-y-2">

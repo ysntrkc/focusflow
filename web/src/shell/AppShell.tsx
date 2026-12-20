@@ -6,6 +6,8 @@ import {
   Clock,
   History,
   Inbox,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Settings,
   Sun,
@@ -39,6 +41,7 @@ import { TimerSlot } from '../timer/TimerSlot'
 import { NoticeProvider, useNotice } from './NoticeContext'
 import { isMacPlatform, isSettingsShortcut } from './settingsShortcut'
 import { useIsDesktop } from './useIsDesktop'
+import { useSidebarCollapsed } from './useSidebarCollapsed'
 
 const desktopNavItems = [
   { to: '/', label: 'Bugün', icon: Sun, end: true },
@@ -75,6 +78,7 @@ function ShellLayout() {
   const settingsQuery = useSettingsQuery()
   const timeZone = settingsQuery.data?.timeZone ?? defaultUserSettings.timeZone
   const [captureOpen, setCaptureOpen] = useState(false)
+  const [sidebarCollapsed, toggleSidebar] = useSidebarCollapsed()
   const [queuedCount, setQueuedCount] = useState(() => (userId ? readCaptureQueue(userId).length : 0))
 
   const closeCapture = useCallback(() => setCaptureOpen(false), [])
@@ -184,7 +188,8 @@ function ShellLayout() {
 
   const railLinkClass = ({ isActive }: { isActive: boolean }) =>
     [
-      'flex min-h-11 items-center gap-3 rounded-[8px] px-3 py-2 text-[0.875rem] font-semibold no-underline lg:min-h-10',
+      'flex min-h-11 items-center gap-3 rounded-[8px] py-2 text-[0.875rem] font-semibold no-underline lg:min-h-10',
+      sidebarCollapsed ? 'justify-center px-0' : 'px-3',
       isActive
         ? 'bg-hema/10 text-hema'
         : 'text-ink-soft hover:bg-surface hover:text-ink',
@@ -273,30 +278,66 @@ function ShellLayout() {
       <div className="flex min-h-dvh bg-ground text-ink">
         <nav
           aria-label="Ana gezinme"
-          className="flex w-52 shrink-0 flex-col justify-between border-r border-line bg-ground px-3 py-6"
+          className={[
+            'sticky top-0 flex h-dvh shrink-0 flex-col justify-between overflow-y-auto border-r border-line bg-ground py-6',
+            sidebarCollapsed ? 'w-16 px-2' : 'w-52 px-3',
+          ].join(' ')}
         >
           <div className="space-y-6">
-            <p className="px-3 text-[1rem] font-semibold text-ink">FocusFlow</p>
+            <div
+              className={`flex min-h-9 items-center ${sidebarCollapsed ? 'justify-center' : 'justify-between pl-3'}`}
+            >
+              {!sidebarCollapsed && (
+                <p className="text-[1rem] font-semibold text-ink">FocusFlow</p>
+              )}
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                aria-label={sidebarCollapsed ? 'Kenar çubuğunu genişlet' : 'Kenar çubuğunu daralt'}
+                title={sidebarCollapsed ? 'Kenar çubuğunu genişlet' : 'Kenar çubuğunu daralt'}
+                aria-expanded={!sidebarCollapsed}
+                className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-[8px] text-ink-soft hover:bg-surface hover:text-ink"
+              >
+                {sidebarCollapsed ? (
+                  <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            </div>
             <div className="space-y-1">
               {desktopNavItems.map(({ to, label, icon: Icon, end }) => (
-                <NavLink key={to} to={to} end={end} className={railLinkClass}>
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={end}
+                  className={railLinkClass}
+                  aria-label={sidebarCollapsed ? label : undefined}
+                  title={sidebarCollapsed ? label : undefined}
+                >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{label}</span>
+                  {!sidebarCollapsed && <span>{label}</span>}
                 </NavLink>
               ))}
             </div>
           </div>
-          <div className="px-3">
+          <div className={sidebarCollapsed ? '' : 'px-3'}>
             <button
               type="button"
               onClick={() => setCaptureOpen(true)}
-              className="button w-full justify-start text-ink-soft"
+              aria-label={sidebarCollapsed ? 'Hızlı ekle' : undefined}
+              title={sidebarCollapsed ? 'Hızlı ekle (n)' : undefined}
+              className={`button w-full text-ink-soft ${sidebarCollapsed ? 'justify-center px-0' : 'justify-start'}`}
             >
               <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Hızlı ekle</span>
-              <kbd className="ml-auto rounded border border-line px-1.5 py-0.5 text-[0.75rem] text-ink-soft">
-                n
-              </kbd>
+              {!sidebarCollapsed && (
+                <>
+                  <span>Hızlı ekle</span>
+                  <kbd className="ml-auto rounded border border-line px-1.5 py-0.5 text-[0.75rem] text-ink-soft">
+                    n
+                  </kbd>
+                </>
+              )}
             </button>
           </div>
         </nav>
