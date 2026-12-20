@@ -14,7 +14,7 @@ import {
   Target,
   type LucideIcon,
 } from 'lucide-react'
-import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { useActiveTasksQuery } from '../api/queries'
 import { t } from '../i18n'
@@ -104,6 +104,8 @@ function PaletteDialog({ onClose, onQuickAdd }: Omit<CommandPaletteProps, 'open'
       { id: 'nav-settings', label: t('nav.settings'), group: pages, icon: Settings, run: go('/settings') },
     )
     const taskGroup = t('palette.groupTasks')
+    // During a focus session the Focus page ignores ?task=; move the running session instead.
+    const focusActive = (status === 'RUNNING' || status === 'PAUSED') && snapshot?.phase === 'FOCUS'
     for (const task of tasks.data ?? []) {
       if (task.status === 'DONE') continue
       list.push({
@@ -112,11 +114,16 @@ function PaletteDialog({ onClose, onQuickAdd }: Omit<CommandPaletteProps, 'open'
         group: taskGroup,
         icon: Target,
         hint: t('palette.focusOnTask'),
-        run: go(`/focus?task=${encodeURIComponent(task.id)}`),
+        run: focusActive
+          ? () => {
+              if (snapshot?.taskId !== task.id) void timer.switchTask(task.id)
+              void navigate('/focus')
+            }
+          : go(`/focus?task=${encodeURIComponent(task.id)}`),
       })
     }
     return list
-  }, [navigate, onQuickAdd, snapshot?.status, tasks.data, timer])
+  }, [navigate, onQuickAdd, snapshot?.status, snapshot?.phase, snapshot?.taskId, tasks.data, timer])
 
   const results = useMemo(() => {
     const needle = fold(query.trim())
@@ -125,6 +132,13 @@ function PaletteDialog({ onClose, onQuickAdd }: Omit<CommandPaletteProps, 'open'
   }, [commands, query])
 
   const activeIndex = Math.min(active, Math.max(0, results.length - 1))
+  const activeOptionId = results[activeIndex] ? `${listId}-${results[activeIndex].id}` : undefined
+
+  // Focus stays in the field, so the browser does not follow aria-activedescendant on its own.
+  useEffect(() => {
+    if (!activeOptionId) return
+    document.getElementById(activeOptionId)?.scrollIntoView?.({ block: 'nearest' })
+  }, [activeOptionId])
 
   function runAt(index: number) {
     const command = results[index]
@@ -169,7 +183,7 @@ function PaletteDialog({ onClose, onQuickAdd }: Omit<CommandPaletteProps, 'open'
             role="combobox"
             aria-expanded="true"
             aria-controls={listId}
-            aria-activedescendant={results[activeIndex] ? `${listId}-${results[activeIndex].id}` : undefined}
+            aria-activedescendant={activeOptionId}
             aria-label={t('palette.title')}
             placeholder={t('palette.placeholder')}
             value={query}
