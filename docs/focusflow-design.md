@@ -134,6 +134,12 @@ the return link. Everything else in this list is phase 2.
 - Sound and notification at phase end on every client; responsive layout; PWA install. The
   completion sound is chosen per device in Settings (a few synthesized tones or off, volume,
   preview, flow-nudge chime on/off), kept in localStorage and not synced.
+- **Theme** (added 2026-12-20): Settings > Görünüm offers Sistem / Açık / Koyu, per device in
+  localStorage (`focusflow.theme`, default Sistem = follow the OS), not synced. `public/theme-init.js`
+  sets `data-theme` on `<html>` before the first paint (external file: the desktop CSP allows no
+  inline script); `src/theme/theme.ts` keeps it current when the OS or the choice changes. The
+  desktop main window also sets its native title-bar theme (`setTheme`, null for Sistem); the mini
+  timer picks the choice up from localStorage.
 
 **Later**
 

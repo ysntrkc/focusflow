@@ -27,6 +27,7 @@ export const noopNative: NativeBridge = {
   sendNotification: () => Promise.resolve(),
   isWindowFocused: () => Promise.resolve(typeof document !== 'undefined' ? document.hasFocus() : true),
   setWindowFullscreen: () => Promise.resolve(),
+  setWindowTheme: () => Promise.resolve(),
   getShortcutError: () => Promise.resolve(null),
   onTrayAction: () => noopUnsubscribe,
   onShortcut: () => noopUnsubscribe,

@@ -6,10 +6,13 @@ import { RouterProvider } from 'react-router/dom'
 import { AuthProvider } from './auth/AuthProvider'
 import { isNativeApp } from './native'
 import { routes } from './routes'
+import { initTheme } from './theme/theme'
 import './index.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('FocusFlow kök öğesi bulunamadı.')
+
+initTheme({ nativeWindow: isNativeApp() })
 
 const router = createBrowserRouter(routes)
 const queryClient = new QueryClient()

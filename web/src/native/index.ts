@@ -13,6 +13,7 @@ import {
   type TrayStatePayload,
   type UpdateInfo,
   type UpdateInstallOutcome,
+  type WindowTheme,
 } from './types'
 
 export { DEFAULT_SHORTCUTS }
@@ -35,6 +36,7 @@ export type {
   UpdateDownloadProgress,
   UpdateInfo,
   UpdateInstallOutcome,
+  WindowTheme,
 } from './types'
 
 export function isNativeApp(): boolean {
@@ -187,6 +189,11 @@ export async function isWindowFocused(): Promise<boolean> {
 export async function setWindowFullscreen(fullscreen: boolean): Promise<void> {
   if (!isNativeApp()) return
   return (await getBridge()).setWindowFullscreen(fullscreen)
+}
+
+export async function setWindowTheme(theme: WindowTheme): Promise<void> {
+  if (!isNativeApp()) return
+  return (await getBridge()).setWindowTheme(theme)
 }
 
 export async function getShortcutError(): Promise<string | null> {

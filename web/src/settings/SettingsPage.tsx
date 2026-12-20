@@ -13,6 +13,7 @@ import { TextField } from '../ui/TextField'
 import { DesktopSection } from './DesktopSection'
 import { SoundSection } from './SoundSection'
 import { TagsSection } from './TagsSection'
+import { ThemeSection } from './ThemeSection'
 
 function getTimeZoneOptions(currentTimeZone: string): string[] {
   let zones: string[]
@@ -194,6 +195,8 @@ export function SettingsPage() {
           <SettingsForm key={formKey} initial={currentSettings} />
         )}
       </section>
+
+      <ThemeSection />
 
       <SoundSection />
 

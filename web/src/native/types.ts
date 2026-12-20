@@ -21,6 +21,8 @@ export type TrayAction = 'start-focus' | 'pause' | 'resume' | 'skip-break' | 'ca
 export type ShortcutAction = 'toggle' | 'capture'
 export type MenuAction = 'settings'
 export type MiniAction = 'start-focus' | 'pause' | 'resume'
+/** A forced window theme, or null to follow the OS. */
+export type WindowTheme = 'light' | 'dark' | null
 
 export interface TimerEndedEvent {
   notified?: boolean
@@ -95,6 +97,7 @@ export interface NativeBridge {
   sendNotification: (title: string, body: string) => Promise<void>
   isWindowFocused: () => Promise<boolean>
   setWindowFullscreen: (fullscreen: boolean) => Promise<void>
+  setWindowTheme: (theme: WindowTheme) => Promise<void>
   getShortcutError: () => Promise<string | null>
   onTrayAction: (handler: (action: TrayAction) => void) => () => void
   onShortcut: (handler: (action: ShortcutAction) => void) => () => void
