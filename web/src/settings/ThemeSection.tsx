@@ -1,8 +1,9 @@
 import { Monitor, Moon, Sun, type LucideIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   THEME_OPTIONS,
   readThemePreference,
+  subscribeThemePreference,
   writeThemePreference,
   type ThemePreference,
 } from '../theme/theme'
@@ -16,8 +17,10 @@ const THEME_ICONS: Record<ThemePreference, LucideIcon> = {
 export function ThemeSection() {
   const [preference, setPreference] = useState<ThemePreference>(readThemePreference)
 
+  // Another tab or window may change the choice; keep the checked option in step with it.
+  useEffect(() => subscribeThemePreference(setPreference), [])
+
   function choose(next: ThemePreference) {
-    setPreference(next)
     writeThemePreference(next)
   }
 

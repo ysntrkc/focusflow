@@ -83,6 +83,20 @@ export function writeThemePreference(preference: ThemePreference): void {
   listeners.forEach((listener) => listener(preference))
 }
 
+/** Calls back when this window or another one (via storage) changes the choice. */
+export function subscribeThemePreference(listener: (preference: ThemePreference) => void): () => void {
+  listeners.add(listener)
+  const onStorage = (event: StorageEvent) => {
+    if (event.key !== null && event.key !== THEME_STORAGE_KEY) return
+    listener(readThemePreference())
+  }
+  window.addEventListener('storage', onStorage)
+  return () => {
+    listeners.delete(listener)
+    window.removeEventListener('storage', onStorage)
+  }
+}
+
 /**
  * Applies the stored theme and keeps it current: when the OS switches (for "system"), when this
  * window changes the choice, and when another window (the mini timer, another tab) does.
@@ -97,13 +111,7 @@ export function initTheme(options: InitThemeOptions = {}): () => void {
     preference = next
     applyTheme(preference, applyOptions)
   }
-  listeners.add(update)
-
-  const onStorage = (event: StorageEvent) => {
-    if (event.key !== null && event.key !== THEME_STORAGE_KEY) return
-    update(readThemePreference())
-  }
-  window.addEventListener('storage', onStorage)
+  const unsubscribe = subscribeThemePreference(update)
   const poll = pollMs ? window.setInterval(() => update(readThemePreference()), pollMs) : null
 
   const media = typeof window.matchMedia === 'function' ? window.matchMedia(DARK_QUERY) : null
@@ -113,8 +121,7 @@ export function initTheme(options: InitThemeOptions = {}): () => void {
   media?.addEventListener('change', onSystemChange)
 
   return () => {
-    listeners.delete(update)
-    window.removeEventListener('storage', onStorage)
+    unsubscribe()
     if (poll !== null) window.clearInterval(poll)
     media?.removeEventListener('change', onSystemChange)
   }

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { THEME_STORAGE_KEY, initTheme } from '../theme/theme'
@@ -35,5 +35,14 @@ describe('ThemeSection', () => {
     await user.click(screen.getByRole('radio', { name: 'Açık' }))
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light')
     expect(document.documentElement.dataset.theme).toBe('light')
+  })
+
+  test('should_follow_choice_from_another_tab_when_storage_changes', () => {
+    render(<ThemeSection />)
+    act(() => {
+      localStorage.setItem(THEME_STORAGE_KEY, 'dark')
+      window.dispatchEvent(new StorageEvent('storage', { key: THEME_STORAGE_KEY }))
+    })
+    expect(screen.getByRole('radio', { name: 'Koyu' })).toBeChecked()
   })
 })
