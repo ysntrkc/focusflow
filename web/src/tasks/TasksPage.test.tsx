@@ -989,8 +989,9 @@ test('should_showMilestonesUnderAllAcceptHourEstimatesAndShowProjectWordCounts',
   disposeApp = renderApp('/tasks')
 
   // Under 'Tümü', open milestones are visible with their project chip and words progress.
+  // The section renders while milestones are still loading, so wait for the item itself.
   const allMilestones = await screen.findByRole('region', { name: 'Kilometre taşları' })
-  expect(within(allMilestones).getByText('Taslak teslimi')).toBeVisible()
+  expect(await within(allMilestones).findByText('Taslak teslimi')).toBeVisible()
   expect(within(allMilestones).getByText('12 400 / 20 000 kelime')).toBeVisible()
   expect(within(allMilestones).getByText('Tez')).toBeVisible()
 
