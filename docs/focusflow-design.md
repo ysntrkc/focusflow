@@ -134,6 +134,9 @@ the return link. Everything else in this list is phase 2.
 - Sound and notification at phase end on every client; responsive layout; PWA install. The
   completion sound is chosen per device in Settings (a few synthesized tones or off, volume,
   preview, flow-nudge chime on/off), kept in localStorage and not synced.
+  On wide screens (≥ 1024 px) the left navigation rail and the right timer panel stay fixed at
+  full height while the page scrolls; the rail collapses to icons only, and that choice is kept
+  per device in localStorage.
 
 **Later**
 
