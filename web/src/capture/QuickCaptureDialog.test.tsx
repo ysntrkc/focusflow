@@ -165,7 +165,7 @@ test('partitions offline captures by user id so Bob login never flushes Alice pr
   )
 
   const visitor = userEvent.setup()
-  disposeApp = renderApp('/settings')
+  disposeApp = renderApp('/settings/account')
 
   expect((await screen.findAllByText(/Alice/))[0]).toBeVisible()
   await visitor.keyboard('n')
@@ -229,7 +229,7 @@ test('cancels in-flight capture flush on sign-out so remaining items are never s
   )
 
   const visitor = userEvent.setup()
-  disposeApp = renderApp('/settings')
+  disposeApp = renderApp('/settings/account')
 
   await activePostReady
   expect(await screen.findByRole('button', { name: 'Çıkış yap' })).toBeVisible()

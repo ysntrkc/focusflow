@@ -321,6 +321,7 @@ describe('native Tauri mode', () => {
 
     // Sign out from Settings and verify body + secret_delete.
     await visitor.click(await screen.findByRole('link', { name: 'Ayarlar' }))
+    await visitor.click(await screen.findByRole('link', { name: 'Hesap' }))
     await visitor.click(await screen.findByRole('button', { name: 'Çıkış yap' }))
 
     expect(await screen.findByRole('heading', { name: 'Giriş yap' })).toBeVisible()
@@ -493,7 +494,7 @@ describe('native Tauri mode', () => {
       ),
     )
 
-    disposeApp = renderApp('/settings')
+    disposeApp = renderApp('/settings/desktop')
     expect(await screen.findByText(/Genel kısayollar kaydedilemedi/i)).toBeVisible()
 
     await waitFor(() => {

@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { defaultUserSettings } from '../api/phase1'
 import { queryKeys, useSettingsQuery } from '../api/queries'
 import { useAuth } from '../auth/AuthProvider'
@@ -67,6 +67,7 @@ function ShellLayout() {
   const isDesktop = useIsDesktop()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const { user } = useAuth()
   const userId = user?.id ?? null
   const { notice, clearNotice } = useNotice()
@@ -262,6 +263,8 @@ function ShellLayout() {
   )
 
   if (isDesktop) {
+    // Settings has its own category column, so it gets a wider content area.
+    const wide = pathname === '/settings' || pathname.startsWith('/settings/')
     return (
       <div className="flex min-h-dvh bg-ground text-ink">
         <DesktopRail
@@ -271,7 +274,7 @@ function ShellLayout() {
         />
 
         <main className="min-w-0 flex-1 px-8 py-10">
-          <div className="max-w-[44rem]">
+          <div className={wide ? 'max-w-[62rem]' : 'max-w-[44rem]'}>
             {bannerContent}
             <Outlet />
           </div>

@@ -180,7 +180,12 @@ behaviour on the server. Target layout:
   Quick capture; the Focus page shows neither. A per-device setting keeps the panel on every page.
 - **Settings** get their own category navigation (App: focus and breaks, appearance, language and
   region, sound; Workspace: tags; Connections: desktop, assistants; Account: account,
-  administration) with one route per category, and every setting saves on change.
+  administration) with one route per category (`/settings/focus`, `/appearance`, `/language`,
+  `/sound`, `/tags`, `/desktop`, `/assistants`, `/account`, `/invites`), and every setting saves on
+  change (number fields on blur or Enter, out-of-range values are refused inline). On desktop
+  `/settings` opens the last category used on this device (default focus); on mobile it is the
+  category list and each category is its own page with a back link. Focus has presets
+  (25/5/15, 50/10/20, 90/20/30) and a preview of one cycle.
 - **Phase colours:** focus `hema`, flow `eosin`, breaks `sage`.
 
 Colour tokens (`web/src/index.css`, light / dark):
@@ -755,7 +760,7 @@ scripts.
   session (an offline cached identity is not enough to approve). The request is bound to the user
   who first opens it and consumed atomically, as in Reprise. `no-store`, `no-referrer`, framing
   denied (already site-wide).
-- `/settings/assistants` ("Asistanlar", linked from Settings): a connect guide with one tab each
+- `/settings/assistants` ("Asistanlar", a Settings category): a connect guide with one tab each
   for Claude, ChatGPT and Claude Code (the URL to paste, the steps), connected apps (grants, with
   client, created and last used, "Bağlantıyı kes"), personal tokens (create, shown once with copy,
   revoke).

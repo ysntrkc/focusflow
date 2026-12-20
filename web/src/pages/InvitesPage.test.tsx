@@ -69,8 +69,9 @@ test('shows the new code and link once and lets the administrator copy them', as
   expect(screen.queryByText(created.link)).toBeNull()
   expect(await screen.findByText('Bekliyor')).toBeVisible()
 
-  await admin.click(within(screen.getByRole('main')).getByRole('link', { name: 'Ayarlar' }))
-  await admin.click(await screen.findByRole('link', { name: 'Davetleri yönet' }))
+  const categories = within(screen.getByRole('navigation', { name: 'Ayar kategorileri' }))
+  await admin.click(categories.getByRole('link', { name: 'Hesap' }))
+  await admin.click(await categories.findByRole('link', { name: 'Yönetim' }))
   expect(await screen.findByText('Bekliyor')).toBeVisible()
   expect(screen.queryByText(created.code)).toBeNull()
   expect(screen.queryByText(created.link)).toBeNull()

@@ -24,7 +24,7 @@ export function SoundSection() {
   const soundOff = settings.completionSound === 'off'
 
   return (
-    <section aria-labelledby="sound-settings-title" className="space-y-4 border-b border-line pb-8">
+    <section aria-labelledby="sound-settings-title" className="space-y-4">
       <h2 id="sound-settings-title">{t('sound.title')}</h2>
 
       <div className="max-w-xs space-y-1.5">

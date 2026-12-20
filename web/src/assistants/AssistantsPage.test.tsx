@@ -48,13 +48,12 @@ test('should_linkToAssistantsPageFromSettings', async () => {
   const visitor = userEvent.setup()
   disposeApp = renderApp('/settings')
 
-  const rowLink = await screen.findByRole('link', {
-    name: 'Asistanlar — Claude, ChatGPT, Claude Code',
-  })
-  expect(rowLink).toHaveAttribute('href', '/settings/assistants')
+  const categories = within(await screen.findByRole('navigation', { name: 'Ayar kategorileri' }))
+  const link = categories.getByRole('link', { name: 'Asistanlar' })
+  expect(link).toHaveAttribute('href', '/settings/assistants')
 
-  await visitor.click(rowLink)
-  expect(await screen.findByRole('heading', { name: 'Asistanlar', level: 1 })).toBeVisible()
+  await visitor.click(link)
+  expect(await screen.findByRole('heading', { name: 'Asistanlar', level: 2 })).toBeVisible()
   expect(window.location.pathname).toBe('/settings/assistants')
 })
 

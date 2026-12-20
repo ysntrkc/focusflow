@@ -42,7 +42,7 @@ test('signs out a restored session from settings and redirects to login', async 
     return new HttpResponse(null, { status: 204 })
   }))
   const visitor = userEvent.setup()
-  disposeApp = renderApp('/settings')
+  disposeApp = renderApp('/settings/account')
 
   await visitor.click(await screen.findByRole('button', { name: 'Çıkış yap' }))
 
