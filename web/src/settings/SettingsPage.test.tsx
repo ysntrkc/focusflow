@@ -81,6 +81,56 @@ test('should_apply_a_preset_and_reject_out_of_range_values', async () => {
   expect(saved).toHaveLength(1)
 })
 
+test('should_send_a_change_made_during_a_save_after_it_without_undoing_the_first', async () => {
+  const saved: UserSettings[] = []
+  let releaseFirst: (() => void) | undefined
+  server.use(
+    http.put(apiUrl('/settings'), async ({ request }) => {
+      const body = await request.json() as UserSettings
+      saved.push(body)
+      if (saved.length === 1) await new Promise<void>((resolve) => { releaseFirst = resolve })
+      return HttpResponse.json(body)
+    }),
+  )
+
+  const visitor = userEvent.setup()
+  disposeApp = renderApp('/settings/focus')
+
+  const focusInput = await screen.findByLabelText('Odak süresi (dk)')
+  await visitor.clear(focusInput)
+  await visitor.type(focusInput, '50{Enter}')
+  await waitFor(() => expect(saved).toHaveLength(1))
+
+  const shortBreak = screen.getByLabelText('Kısa mola (dk)')
+  await visitor.clear(shortBreak)
+  await visitor.type(shortBreak, '10{Enter}')
+  expect(saved).toHaveLength(1)
+  expect(focusInput).toHaveValue(50)
+
+  releaseFirst?.()
+  await waitFor(() => expect(saved).toHaveLength(2))
+  expect(saved[1]).toEqual({ ...defaultSettings, focusMinutes: 50, shortBreakMinutes: 10 })
+  expect(await screen.findByRole('status')).toHaveTextContent('Kaydedildi')
+  expect(focusInput).toHaveValue(50)
+  expect(shortBreak).toHaveValue(10)
+})
+
+test('should_offer_retry_when_region_settings_fail_to_load', async () => {
+  let fail = true
+  server.use(
+    http.get(apiUrl('/settings'), () => (fail ? HttpResponse.error() : HttpResponse.json(defaultSettings))),
+  )
+
+  const visitor = userEvent.setup()
+  disposeApp = renderApp('/settings/language')
+
+  expect(await screen.findByText('Ayarlar yüklenemedi. Tekrar deneyin.')).toBeVisible()
+  expect(screen.getByLabelText('Saat dilimi')).toBeDisabled()
+  fail = false
+  await visitor.click(screen.getByRole('button', { name: 'Tekrar dene' }))
+  await waitFor(() => expect(screen.getByLabelText('Saat dilimi')).toBeEnabled())
+})
+
 test('should_autosave_time_zone_when_changed', async () => {
   let saved: UserSettings | undefined
   server.use(

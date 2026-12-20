@@ -4,6 +4,7 @@ import { defaultUserSettings } from '../api/phase1'
 import { useSettingsQuery } from '../api/queries'
 import { t } from '../i18n'
 import { DEFAULT_TIME_ZONE } from '../lib/date'
+import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { LanguageSection } from './LanguageSection'
 import { SaveStatus } from './SaveStatus'
@@ -31,7 +32,13 @@ export function RegionSettings() {
         <h2>{t('settings.cat.language')}</h2>
         <SaveStatus status={status} />
       </header>
-      <Card className="space-y-6">
+      {settings.isError && (
+        <div role="alert" className="space-y-2">
+          <p className="error">{getErrorMessage(settings.error, t('settings.loadFailed'))}</p>
+          <Button onClick={() => { void settings.refetch() }}>{t('common.retry')}</Button>
+        </div>
+      )}
+      <Card padded className="space-y-6">
         <LanguageSection />
         <div className="max-w-xs space-y-1.5 border-t border-line pt-5">
           <label htmlFor="settings-time-zone">{t('settings.timeZone')}</label>

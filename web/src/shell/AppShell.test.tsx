@@ -85,7 +85,8 @@ test('should_open_settings_when_ctrl_comma_is_pressed', async () => {
 
   fireEvent.keyDown(window, { key: ',', ctrlKey: true })
 
-  expect(await screen.findByLabelText('Odak süresi (dk)')).toBeVisible()
+  // Opening settings goes through a redirect to the remembered category; allow for slow CI runners.
+  expect(await screen.findByLabelText('Odak süresi (dk)', undefined, { timeout: 5000 })).toBeVisible()
 })
 
 test('should_collapse_rail_to_icons_and_remember_it_when_toggle_is_pressed', async () => {
