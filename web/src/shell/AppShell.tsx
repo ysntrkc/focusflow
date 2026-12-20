@@ -47,6 +47,7 @@ import { NoticeProvider, useNotice } from './NoticeContext'
 import { isMacPlatform, isSettingsShortcut } from './settingsShortcut'
 import { useIsDesktop } from './useIsDesktop'
 import { useSidebarCollapsed } from './useSidebarCollapsed'
+import { CommandPalette, isPaletteShortcut } from './CommandPalette'
 import { DesktopRail } from './DesktopRail'
 import { nowPanelVisible, useNowPanelEverywhere } from './nowPanelPreference'
 import { getLocale, t } from '../i18n'
@@ -77,6 +78,7 @@ function ShellLayout() {
   const settingsQuery = useSettingsQuery()
   const timeZone = settingsQuery.data?.timeZone ?? defaultUserSettings.timeZone
   const [captureOpen, setCaptureOpen] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
   const [sidebarCollapsed, toggleSidebar] = useSidebarCollapsed()
   const [queuedCount, setQueuedCount] = useState(() => (userId ? readCaptureQueue(userId).length : 0))
 
@@ -169,6 +171,20 @@ function ShellLayout() {
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [navigate])
+
+  useEffect(() => {
+    const mac = isMacPlatform()
+    function handleKeyDown(event: KeyboardEvent) {
+      if (!isPaletteShortcut(event, mac)) return
+      event.preventDefault()
+      if (paletteOpen) return
+      if (document.querySelector('dialog[open], [role="dialog"]')) return
+      setPaletteOpen(true)
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [paletteOpen])
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -274,6 +290,7 @@ function ShellLayout() {
           collapsed={sidebarCollapsed}
           onToggle={toggleSidebar}
           onQuickAdd={() => setCaptureOpen(true)}
+          onOpenPalette={() => setPaletteOpen(true)}
           showTimer={!showNowPanel && pathname !== '/focus'}
         />
 
@@ -286,6 +303,7 @@ function ShellLayout() {
 
         {showNowPanel && <TimerSlot variant="panel" />}
         <QuickCaptureDialog open={captureOpen} onClose={closeCapture} />
+        <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} onQuickAdd={() => setCaptureOpen(true)} />
         {isNativeApp() && <IdleSheet />}
       </div>
     )
@@ -366,6 +384,7 @@ function ShellLayout() {
       </nav>
 
       <QuickCaptureDialog open={captureOpen} onClose={closeCapture} />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} onQuickAdd={() => setCaptureOpen(true)} />
       {isNativeApp() && <IdleSheet />}
     </div>
   )
