@@ -16,6 +16,7 @@ import {
 } from '../test/fixtures'
 import { renderApp } from '../test/renderApp'
 import { phaseTone } from './phaseTone'
+import { phaseProgress } from './progress'
 
 const today = todayInTimeZone(defaultSettings.timeZone)
 const task = makeTask({ id: 'task-now', title: 'Bölüm 3 yöntem taslağı' })
@@ -24,6 +25,7 @@ const running = makeTimerSnapshot({
   status: 'RUNNING',
   phase: 'FOCUS',
   taskId: task.id,
+  segmentStartedAt: new Date(Date.now() - 32 * 60 * 1000).toISOString(),
   endsAt: new Date(Date.now() + 18 * 60 * 1000).toISOString(),
 })
 
@@ -60,6 +62,23 @@ test('should_colour_focus_hema_flow_eosin_and_breaks_sage', () => {
   expect(phaseTone('LONG_BREAK', 'FLOW')).toBe('sage')
 })
 
+test('should_measure_progress_against_the_real_phase_length_not_the_default', () => {
+  const now = Date.now()
+  const fiftyMinuteTask = makeTimerSnapshot({
+    status: 'RUNNING',
+    phase: 'FOCUS',
+    mode: 'TIMED',
+    segmentStartedAt: new Date(now - 10 * 60 * 1000).toISOString(),
+    endsAt: new Date(now + 40 * 60 * 1000).toISOString(),
+  })
+  const progress = phaseProgress(fiftyMinuteTask, 40 * 60, 25 * 60)
+  expect(Math.round(progress.totalSeconds / 60)).toBe(50)
+  expect(progress.value).toBeCloseTo(0.2, 1)
+
+  const flow = makeTimerSnapshot({ status: 'RUNNING', phase: 'FOCUS', mode: 'FLOW' })
+  expect(phaseProgress(flow, 30 * 60, 25 * 60).value).toBeCloseTo(0.2, 2)
+})
+
 test('should_show_the_now_panel_on_today_only_unless_kept_everywhere', () => {
   expect(nowPanelVisible('/', false)).toBe(true)
   expect(nowPanelVisible('/tasks', false)).toBe(false)
@@ -72,7 +91,7 @@ test('should_show_ring_timer_and_today_total_in_the_panel_on_today', async () =>
 
   const panel = await screen.findByRole('complementary', { name: 'Zamanlayıcı' })
   expect(await within(panel).findByText('Bölüm 3 yöntem taslağı')).toBeVisible()
-  expect(within(panel).getByText('25 dk içinden kalan')).toBeVisible()
+  expect(within(panel).getByText('50 dk içinden kalan')).toBeVisible()
   expect(within(panel).getByRole('button', { name: 'Duraklat' })).toBeVisible()
   expect(within(panel).getByRole('button', { name: 'Dağıldım' })).toBeVisible()
   expect(await within(panel).findByLabelText('Bugünkü odak')).toHaveTextContent('1 sa 20 dk')

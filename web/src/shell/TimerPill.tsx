@@ -6,6 +6,7 @@ import { t } from '../i18n'
 import { formatCountdown } from '../lib/date'
 import { isFlowFocus, modePhaseLabel } from '../timer/clock'
 import { phaseTone, toneText } from '../timer/phaseTone'
+import { phaseProgress } from '../timer/progress'
 import { useRemaining, useTimer, useTimerCommands } from '../timer/TimerProvider'
 import { ProgressRing } from '../ui/ProgressRing'
 
@@ -26,11 +27,7 @@ export function TimerPill({ collapsed }: { collapsed: boolean }) {
     ? modePhaseLabel(snapshot.phase, snapshot.mode)
     : t('timer.paused', { phase: modePhaseLabel(snapshot.phase, snapshot.mode) })
   const time = isFlow ? `↑ ${formatCountdown(remaining)}` : formatCountdown(remaining)
-  const planned = snapshot.phase === 'FOCUS'
-    ? settings.focusMinutes * 60
-    : snapshot.phase === 'LONG_BREAK' ? settings.longBreakMinutes * 60 : settings.shortBreakMinutes * 60
-  const lap = Math.max(planned, isFlow ? 1 : remaining, 1)
-  const value = isFlow ? (remaining % lap) / lap : 1 - remaining / lap
+  const { value } = phaseProgress(snapshot, remaining, settings.focusMinutes * 60)
   const task = snapshot.taskId ? activeTasks.data?.find((item) => item.id === snapshot.taskId) : undefined
 
   return (

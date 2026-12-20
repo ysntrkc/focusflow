@@ -12,18 +12,9 @@ import { Card } from '../ui/Card'
 import { ExternalAnchor } from '../ui/ExternalLink'
 import { ProgressRing } from '../ui/ProgressRing'
 import { isFlowFocus, modePhaseLabel, phaseLabel } from './clock'
+import { phaseProgress } from './progress'
 import { phaseTone, toneBg, toneText, toneWash, type PhaseTone } from './phaseTone'
 import { useRemaining, useTimer, useTimerCommands } from './TimerProvider'
-
-/** Planned length of the running phase in seconds, from settings; grows if the timer was extended. */
-function plannedSeconds(snapshot: TimerSnapshot, settings: typeof defaultUserSettings, remaining: number): number {
-  const base = snapshot.phase === 'FOCUS'
-    ? settings.focusMinutes * 60
-    : snapshot.phase === 'LONG_BREAK'
-      ? settings.longBreakMinutes * 60
-      : settings.shortBreakMinutes * 60
-  return Math.max(base, remaining, 1)
-}
 
 function RingClock({
   snapshot,
@@ -45,16 +36,11 @@ function RingClock({
   let value = 0
   let caption = t('now.ready')
   if (!isIdle && snapshot) {
-    if (isFlow) {
-      // Flow counts up; the ring fills once per planned focus length.
-      const lap = settings.focusMinutes * 60
-      value = lap > 0 ? (remaining % lap) / lap : 0
-      caption = t('now.flowElapsed')
-    } else {
-      const total = plannedSeconds(snapshot, settings, remaining)
-      value = 1 - remaining / total
-      caption = t('now.remainingOf', { minutes: Math.round(total / 60) })
-    }
+    const progress = phaseProgress(snapshot, remaining, settings.focusMinutes * 60)
+    value = progress.value
+    caption = isFlow
+      ? t('now.flowElapsed')
+      : t('now.remainingOf', { minutes: Math.round(progress.totalSeconds / 60) })
   }
   return (
     <ProgressRing value={value} size={188} stroke={7} tone={tone}>
