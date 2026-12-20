@@ -17,6 +17,7 @@ import { useInboxTasksQuery } from '../api/queries'
 import { useAuth } from '../auth/AuthProvider'
 import { t } from '../i18n'
 import { Kbd } from '../ui/Kbd'
+import { TimerPill } from './TimerPill'
 
 interface RailItem {
   to: string
@@ -26,7 +27,7 @@ interface RailItem {
   badge?: 'inbox'
 }
 
-const railGroups: { id: string; label: string; items: RailItem[] }[] = [
+const railGroups = (): { id: string; label: string; items: RailItem[] }[] => [
   {
     id: 'work',
     label: t('nav.groupWork'),
@@ -57,10 +58,12 @@ export interface DesktopRailProps {
   collapsed: boolean
   onToggle: () => void
   onQuickAdd: () => void
+  /** Show the running timer above Quick add (pages without the "Now" panel). */
+  showTimer?: boolean
 }
 
 /** The wide-screen navigation: grouped links, then Quick add and Settings pinned to the bottom. */
-export function DesktopRail({ collapsed, onToggle, onQuickAdd }: DesktopRailProps) {
+export function DesktopRail({ collapsed, onToggle, onQuickAdd, showTimer = false }: DesktopRailProps) {
   const { user } = useAuth()
   const inboxCount = useInboxTasksQuery().data?.length ?? 0
 
@@ -101,7 +104,7 @@ export function DesktopRail({ collapsed, onToggle, onQuickAdd }: DesktopRailProp
       </div>
 
       <div className="mt-4 flex flex-col gap-3">
-        {railGroups.map((group) => (
+        {railGroups().map((group) => (
           <div key={group.id} role="group" aria-label={group.label} className="flex flex-col gap-0.5">
             {collapsed ? (
               <div aria-hidden="true" className="mx-2.5 my-1.5 h-px bg-line" />
@@ -146,6 +149,8 @@ export function DesktopRail({ collapsed, onToggle, onQuickAdd }: DesktopRailProp
       </div>
 
       <div className="flex-1" />
+
+      {showTimer && <TimerPill collapsed={collapsed} />}
 
       <div className="flex flex-col gap-1.5 border-t border-line pt-3">
         <button

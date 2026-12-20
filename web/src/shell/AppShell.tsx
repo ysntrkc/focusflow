@@ -48,6 +48,7 @@ import { isMacPlatform, isSettingsShortcut } from './settingsShortcut'
 import { useIsDesktop } from './useIsDesktop'
 import { useSidebarCollapsed } from './useSidebarCollapsed'
 import { DesktopRail } from './DesktopRail'
+import { nowPanelVisible, useNowPanelEverywhere } from './nowPanelPreference'
 import { getLocale, t } from '../i18n'
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -68,6 +69,7 @@ function ShellLayout() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  const nowPanelEverywhere = useNowPanelEverywhere()
   const { user } = useAuth()
   const userId = user?.id ?? null
   const { notice, clearNotice } = useNotice()
@@ -265,12 +267,14 @@ function ShellLayout() {
   if (isDesktop) {
     // Settings has its own category column, so it gets a wider content area.
     const wide = pathname === '/settings' || pathname.startsWith('/settings/')
+    const showNowPanel = nowPanelVisible(pathname, nowPanelEverywhere)
     return (
       <div className="flex min-h-dvh bg-ground text-ink">
         <DesktopRail
           collapsed={sidebarCollapsed}
           onToggle={toggleSidebar}
           onQuickAdd={() => setCaptureOpen(true)}
+          showTimer={!showNowPanel && pathname !== '/focus'}
         />
 
         <main className="min-w-0 flex-1 px-8 py-10">
@@ -280,7 +284,7 @@ function ShellLayout() {
           </div>
         </main>
 
-        <TimerSlot variant="panel" />
+        {showNowPanel && <TimerSlot variant="panel" />}
         <QuickCaptureDialog open={captureOpen} onClose={closeCapture} />
         {isNativeApp() && <IdleSheet />}
       </div>

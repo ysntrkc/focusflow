@@ -5,7 +5,7 @@ export function ThinProgressBar({ value, max }: { value: number; max: number }) 
   const percent = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0
   return (
     <div aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-line">
-      <div className="h-full rounded-full bg-dab" style={{ width: `${percent}%` }} />
+      <div className="h-full rounded-full bg-sage" style={{ width: `${percent}%` }} />
     </div>
   )
 }

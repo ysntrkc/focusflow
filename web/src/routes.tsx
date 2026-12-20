@@ -18,7 +18,7 @@ import { RegionSettings } from './settings/RegionSettings'
 import { SettingsPage } from './settings/SettingsPage'
 import { SoundSection } from './settings/SoundSection'
 import { TagsSection } from './settings/TagsSection'
-import { ThemeSection } from './settings/ThemeSection'
+import { AppearanceSettings } from './settings/AppearanceSettings'
 import { isNativeApp } from './native'
 import { AppShell } from './shell/AppShell'
 import { TasksPage } from './tasks/TasksPage'
@@ -74,7 +74,7 @@ export const routes: RouteObject[] = [
             element: <SettingsPage />,
             children: [
               { path: 'focus', element: <FocusSettings /> },
-              { path: 'appearance', element: <ThemeSection /> },
+              { path: 'appearance', element: <AppearanceSettings /> },
               { path: 'language', element: <RegionSettings /> },
               { path: 'sound', element: <SoundSection /> },
               { path: 'tags', element: <TagsSection /> },

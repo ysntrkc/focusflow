@@ -9,6 +9,7 @@ import {
   sendMiniAction,
 } from './bridge'
 import { t } from '../i18n'
+import { phaseTone, toneBg, toneText, toneWash } from '../timer/phaseTone'
 
 const INITIAL_MINI_STATE: MiniStatePayload = {
   status: 'IDLE',
@@ -28,13 +29,13 @@ const INITIAL_MINI_STATE: MiniStatePayload = {
 function getPhaseDotClass(state: MiniStatePayload): string {
   if (state.status === 'IDLE') return 'bg-ink-soft/45'
   if (state.status === 'PAUSED') return 'bg-dab'
-  return state.phase === 'FOCUS' ? 'bg-hema' : 'bg-eosin'
+  return toneBg[phaseTone(state.phase, state.mode)]
 }
 
 function getDisplayColorClass(state: MiniStatePayload): string {
   if (state.status === 'IDLE') return 'text-ink'
   if (state.status === 'PAUSED') return 'text-ink-soft'
-  return state.phase === 'FOCUS' ? 'text-hema' : 'text-eosin'
+  return toneText[phaseTone(state.phase, state.mode)]
 }
 
 function getSubtitle(state: MiniStatePayload): string {
@@ -63,7 +64,7 @@ function getPrimaryAction(state: MiniStatePayload): { label: string; action: Min
 }
 
 function getPrimaryButtonClass(state: MiniStatePayload): string {
-  if (state.status === 'RUNNING' && state.phase !== 'FOCUS') return 'bg-eosin text-hema-ink'
+  if (state.status === 'RUNNING') return `${toneBg[phaseTone(state.phase, state.mode)]} text-hema-ink`
   return 'bg-hema text-hema-ink'
 }
 
@@ -115,12 +116,9 @@ export function MiniTimer() {
 
   const primary = getPrimaryAction(state)
   const subtitle = getSubtitle(state)
-  const isBreak = state.status !== 'IDLE' && state.phase !== 'FOCUS'
   const washClass = state.status === 'IDLE'
     ? 'bg-surface'
-    : isBreak
-      ? 'timer-wash timer-wash-break'
-      : 'timer-wash timer-wash-focus'
+    : toneWash[phaseTone(state.phase, state.mode)]
 
   return (
     <div

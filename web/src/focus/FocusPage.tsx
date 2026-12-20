@@ -8,6 +8,7 @@ import type { TimerMode } from '../api/timer'
 import { safeExternalHref } from '../lib/date'
 import { useNotice } from '../shell/NoticeContext'
 import { isFlowFocus, modePhaseLabel, phaseLabel } from '../timer/clock'
+import { phaseTone, toneText, toneWash } from '../timer/phaseTone'
 import { TIMER_CONFLICT_NOTICE, useTimer, useTimerCommands } from '../timer/TimerProvider'
 import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
@@ -205,18 +206,13 @@ export function FocusPage() {
       ? 0
       : selectedFocusMinutes * 60
 
-  const washClass = isActive
-    ? isBreakPhase
-      ? 'timer-wash timer-wash-break'
-      : 'timer-wash timer-wash-focus'
-    : 'timer-wash'
+  const activeTone = phaseTone(snapshot.phase, snapshot.mode)
+  const washClass = isActive ? toneWash[activeTone] : 'timer-wash'
 
   const numeralColorClass = isActive
-    ? isBreakPhase
-      ? 'text-eosin'
-      : 'text-hema'
+    ? toneText[activeTone]
     : offeringBreak
-      ? 'text-eosin'
+      ? toneText.sage
       : 'text-ink'
 
   async function handleStartFocus() {
