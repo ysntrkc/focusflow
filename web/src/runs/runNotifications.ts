@@ -1,6 +1,7 @@
 import type { Run, RunStatus } from '../api/runs'
 import { formatFocusedSeconds } from '../lib/date'
 import { isNativeApp, sendNativeNotification } from '../native'
+import { intlLocale, t } from '../i18n'
 
 export interface RunFinishedEvent {
   runId: string
@@ -20,7 +21,7 @@ const MAX_SEEN_KEYS = 200
 const MAX_LOOKBACK_MS = 24 * 60 * 60 * 1000
 const MAX_NOTIFICATION_METRICS = 3
 
-const metricNumberFormatter = new Intl.NumberFormat('tr-TR', {
+const metricNumberFormatter = new Intl.NumberFormat(intlLocale(), {
   maximumFractionDigits: 4,
 })
 
@@ -62,11 +63,11 @@ export function formatMetricValue(value: unknown): string {
 export function formatRunNotification(event: RunFinishedEvent): { title: string; body: string } {
   const title =
     event.status === 'FAILED'
-      ? 'Deney başarısız'
+      ? t('run.notify.failed')
       : event.status === 'LOST'
-        ? 'Deney bağlantısı koptu'
-        : 'Deney bitti'
-  const duration = formatFocusedSeconds(event.durationSeconds) || '0 dk'
+        ? t('run.notify.lost')
+        : t('run.notify.done')
+  const duration = formatFocusedSeconds(event.durationSeconds) || t('today.zeroMinutes')
   const parts = [event.name, duration]
   const numericEntries = Object.entries(event.metrics ?? {})
     .filter(([, value]) => typeof value === 'number' && Number.isFinite(value))

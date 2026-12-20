@@ -97,11 +97,12 @@ import {
   showFlowNudgeNotification,
   showFocusCompleteNotification,
 } from './sound'
+import { t } from '../i18n'
 
-export const TIMER_CONFLICT_NOTICE = 'Zamanlayıcı başka bir cihazda değişti'
-export const TIMER_NETWORK_ERROR_NOTICE = 'Bağlantı yok, tekrar dene'
-export const TIMER_SEGMENT_LIMIT_NOTICE = 'Bir odak oturumunda en fazla 100 bölüm olabilir.'
-export const TIMER_UPDATE_INSTALLING_NOTICE = 'Güncelleme yüklenirken zamanlayıcı başlatılamaz.'
+export const TIMER_CONFLICT_NOTICE = t('timer.conflict')
+export const TIMER_NETWORK_ERROR_NOTICE = t('timer.networkError')
+export const TIMER_SEGMENT_LIMIT_NOTICE = t('timer.segmentLimit')
+export const TIMER_UPDATE_INSTALLING_NOTICE = t('timer.updateInstalling')
 export const PRESENCE_INTERVAL_MS = 45_000
 const MAX_DISTRACTIONS = 99
 
@@ -337,7 +338,7 @@ function TimerTickProvider({
   useEffect(() => {
     if (snapshot?.status === 'RUNNING') {
       document.title = isFlowFocus(snapshot)
-        ? `↑ ${formatCountdown(displaySeconds)} · Akış`
+        ? `↑ ${formatCountdown(displaySeconds)} · ${t('timer.flow')}`
         : `${formatCountdown(displaySeconds)} · ${phaseLabel(snapshot.phase)}`
     } else {
       document.title = 'FocusFlow'
@@ -1168,7 +1169,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
             return null
           }
           if (local.decision === 'FLOW_EXTEND') {
-            showNotice('Akış oturumu uzatılamaz.')
+            showNotice(t('timer.flowCannotExtend'))
             return null
           }
           if (local.decision === 'CONFLICT') {
@@ -1226,7 +1227,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
         }
 
         if (error instanceof ApiError) {
-          showNotice(getErrorMessage(error, 'Zamanlayıcı güncellenemedi. Tekrar dene.'))
+          showNotice(getErrorMessage(error, t('timer.updateFailed')))
           return null
         }
 
@@ -1271,7 +1272,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       nudgedKeysRef.current.add(key)
       playSoftNudgeChime()
       showFlowNudgeNotification(thresholdMinutes)
-      showNotice(`${thresholdMinutes} dk oldu — mola ister misin?`)
+      showNotice(t('timer.nudge', { minutes: thresholdMinutes }))
     },
     [showNotice],
   )
@@ -1432,7 +1433,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       if (nudgedKeysRef.current.has(key)) return
       nudgedKeysRef.current.add(key)
       playSoftNudgeChime()
-      showNotice(`${event.thresholdMinutes} dk oldu — mola ister misin?`)
+      showNotice(t('timer.nudge', { minutes: event.thresholdMinutes }))
     })
 
     return () => {

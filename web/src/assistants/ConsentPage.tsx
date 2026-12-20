@@ -12,13 +12,14 @@ import { Button } from '../ui/Button'
 import { isConsentId, leaveTo, loginPathFor } from './consentLink'
 import { READ_SCOPE_DESCRIPTION } from './scopeCopy'
 import { useOnline } from './useOnline'
+import { t } from '../i18n'
+import { rich } from '../i18n/rich'
 
 const SUPPORTED_REQUESTED_SCOPES = new Set(['read', 'offline_access'])
 
-const UNSUPPORTED_SCOPE_MESSAGE = 'Bu uygulama desteklenmeyen bir izin istiyor'
+const UNSUPPORTED_SCOPE_MESSAGE = t('consent.unsupportedScope')
 
-const EXPIRED_MESSAGE =
-  'Bu yetkilendirme isteğinin süresi doldu, daha önce kullanıldı veya başka bir hesaba ait. Asistanından yeniden başlat.'
+const EXPIRED_MESSAGE = t('consent.expired')
 
 function ConsentShell({ children }: { children: ReactNode }) {
   return (
@@ -77,10 +78,10 @@ function ConsentRequestView({
     return (
       <ConsentShell>
         <div className="space-y-4">
-          <h1>İstek artık geçerli değil</h1>
+          <h1>{t('consent.expiredTitle')}</h1>
           <p role="alert" className="muted">{EXPIRED_MESSAGE}</p>
           <p className="text-[0.875rem]">
-            <Link to="/">Bugün&apos;e dön</Link>
+            <Link to="/">{t('consent.backToToday')}</Link>
           </p>
         </div>
       </ConsentShell>
@@ -91,10 +92,10 @@ function ConsentRequestView({
     return (
       <ConsentShell>
         <div className="space-y-4">
-          <p role="status" className="muted">Bağlantı bekleniyor</p>
+          <p role="status" className="muted">{t('consent.waiting')}</p>
           <div>
             <Button disabled={retryingSession} onClick={() => { void handleRetrySession() }}>
-              Tekrar dene
+              {t('common.retry')}
             </Button>
           </div>
         </div>
@@ -105,7 +106,7 @@ function ConsentRequestView({
   if (requestQuery.isPending) {
     return (
       <ConsentShell>
-        <p role="status" className="muted">İstek yükleniyor…</p>
+        <p role="status" className="muted">{t('consent.loading')}</p>
       </ConsentShell>
     )
   }
@@ -115,11 +116,11 @@ function ConsentRequestView({
       <ConsentShell>
         <div className="space-y-4">
           <p role="alert" className="error">
-            {getErrorMessage(requestQuery.error, 'Yetkilendirme isteği yüklenemedi. Tekrar dene.')}
+            {getErrorMessage(requestQuery.error, t('consent.loadFailed'))}
           </p>
           <div className="flex flex-wrap items-center gap-3">
-            <Button onClick={() => { void requestQuery.refetch() }}>Tekrar dene</Button>
-            <Link className="text-[0.875rem]" to="/">Bugün&apos;e dön</Link>
+            <Button onClick={() => { void requestQuery.refetch() }}>{t('common.retry')}</Button>
+            <Link className="text-[0.875rem]" to="/">{t('consent.backToToday')}</Link>
           </div>
         </div>
       </ConsentShell>
@@ -148,7 +149,7 @@ function ConsentRequestView({
         return
       }
       submittingRef.current = false
-      setActionError(getErrorMessage(error, 'İşlem tamamlanamadı. Tekrar dene.'))
+      setActionError(getErrorMessage(error, t('consent.actionFailed')))
       setBusy(false)
     }
   }
@@ -156,16 +157,18 @@ function ConsentRequestView({
   return (
     <ConsentShell>
       <div className="space-y-2">
-        <h1>{request.clientName} hesabına erişmek istiyor</h1>
+        <h1>{t('consent.wantsAccess', { client: request.clientName })}</h1>
         <p className="muted">
-          Onayladıktan sonra <span className="font-semibold text-ink">{request.redirectHost}</span> adresine döneceksin.
+          {rich(t('consent.redirect', { host: request.redirectHost }), {
+            b: (chunk) => <span className="font-semibold text-ink">{chunk}</span>,
+          })}
         </p>
-        <p className="muted">{userEmail} olarak giriş yaptın</p>
+        <p className="muted">{t('consent.signedInAs', { email: userEmail })}</p>
       </div>
 
       {request.loopback && (
         <p role="note" className="rounded-[8px] border border-line bg-ground px-3 py-2 text-[0.875rem] text-ink">
-          Bu bilgisayardaki bir uygulama ({request.clientName}) erişim alacak.
+          {t('consent.loopback', { client: request.clientName })}
         </p>
       )}
 
@@ -173,7 +176,7 @@ function ConsentRequestView({
         <p role="alert" className="error">{UNSUPPORTED_SCOPE_MESSAGE}</p>
       ) : (
         <fieldset className="space-y-2">
-          <legend className="text-[0.875rem] font-semibold text-ink">Erişim izni</legend>
+          <legend className="text-[0.875rem] font-semibold text-ink">{t('consent.permission')}</legend>
           <label className="flex items-start gap-3 border-y border-line py-3 font-normal text-ink">
             <input
               type="checkbox"
@@ -188,10 +191,10 @@ function ConsentRequestView({
 
       {!canTalkToServer && (
         <div className="space-y-2">
-          <p role="status" className="muted">Bağlantı bekleniyor</p>
+          <p role="status" className="muted">{t('consent.waiting')}</p>
           {!hasOnlineSession && (
             <Button disabled={retryingSession} onClick={() => { void handleRetrySession() }}>
-              Tekrar dene
+              {t('common.retry')}
             </Button>
           )}
         </div>
@@ -207,7 +210,7 @@ function ConsentRequestView({
           disabled={!canTalkToServer || busy}
           onClick={() => { void handleDecision(false) }}
         >
-          Reddet
+          {t('consent.deny')}
         </Button>
         {!hasUnsupportedScopes && (
           <Button
@@ -216,7 +219,7 @@ function ConsentRequestView({
             disabled={!canTalkToServer || busy}
             onClick={() => { void handleDecision(true) }}
           >
-            İzin ver
+            {t('consent.allow')}
           </Button>
         )}
       </div>
@@ -233,12 +236,12 @@ export function ConsentPage() {
     return (
       <ConsentShell>
         <div className="space-y-4">
-          <h1>Bu bağlantı geçersiz</h1>
+          <h1>{t('consent.invalidTitle')}</h1>
           <p role="alert" className="muted">
-            Yetkilendirme bağlantısı eksik veya bozuk. Asistanından bağlantıyı yeniden başlat.
+            {t('consent.invalid')}
           </p>
           <p className="text-[0.875rem]">
-            <Link to="/">Bugün&apos;e dön</Link>
+            <Link to="/">{t('consent.backToToday')}</Link>
           </p>
         </div>
       </ConsentShell>

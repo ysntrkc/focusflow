@@ -35,6 +35,7 @@ import { TaskRowMenu } from '../tasks/TaskRowMenu'
 import { useTimer, useTimerCommands } from '../timer/TimerProvider'
 import { Button } from '../ui/Button'
 import { ExternalAnchor } from '../ui/ExternalLink'
+import { t } from '../i18n'
 
 export function TodayPage() {
   const [editingTask, setEditingTask] = useState<Task | null>(null)
@@ -155,12 +156,12 @@ export function TodayPage() {
   return (
     <div className="space-y-8">
       <header className="space-y-1">
-        <h1>Bugün</h1>
+        <h1>{t('today.title')}</h1>
         {todayDate && <p className="muted">{formatCalendarDateHeading(todayDate)}</p>}
       </header>
 
       {!isLoading && !loadError && todayMilestone && (
-        <section aria-label="Kilometre taşı">
+        <section aria-label={t('today.milestone')}>
           <button
             type="button"
             onClick={handleTodayMilestoneClick}
@@ -172,7 +173,7 @@ export function TodayPage() {
             </span>
             {todayMilestone.lateOthersCount > 0 && (
               <span className="shrink-0 rounded-full bg-danger/10 px-2 py-0.5 text-[0.75rem] font-semibold text-danger">
-                +{todayMilestone.lateOthersCount} geride
+                {t('today.lateOthers', { count: todayMilestone.lateOthersCount })}
               </span>
             )}
           </button>
@@ -180,13 +181,13 @@ export function TodayPage() {
       )}
 
       {isLoading && (
-        <p role="status" className="muted">Bugünün planı yükleniyor…</p>
+        <p role="status" className="muted">{t('today.loading')}</p>
       )}
 
       {!isLoading && loadError && (
         <div className="space-y-3" role="alert">
           <p className="error">
-            {getErrorMessage(loadError, 'Bugünün planı yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.')}
+            {getErrorMessage(loadError, t('today.loadFailed'))}
           </p>
           <Button
             onClick={() => {
@@ -196,20 +197,20 @@ export function TodayPage() {
               void doneTasks.refetch()
             }}
           >
-            Tekrar dene
+            {t('common.retry')}
           </Button>
         </div>
       )}
 
       {!isLoading && !loadError && plannedTasks.length === 0 && (
         <section className="space-y-4 py-6">
-          <p className="text-[1.25rem] font-semibold text-ink">Bugün için görev seç</p>
+          <p className="text-[1.25rem] font-semibold text-ink">{t('today.pickTitle')}</p>
           <p className="muted">
-            Görevler listesinden bugün odaklanmak istediklerini ekleyebilirsin.
+            {t('today.pickHint')}
           </p>
           <div>
             <Link to="/tasks" className="button button-primary">
-              Görev seç
+              {t('today.pick')}
             </Link>
           </div>
         </section>
@@ -229,7 +230,7 @@ export function TodayPage() {
             )}
             {heroTask.checklist.length > 0 && (
               <p className="flex items-baseline gap-2 muted">
-                Kontrol listesi
+                {t('today.checklist')}
                 <span className="duration-num text-dab">
                   {heroTask.checklist.filter((item) => item.done).length}/{heroTask.checklist.length}
                 </span>
@@ -239,7 +240,7 @@ export function TodayPage() {
 
           {(heroTask.resumeNote || heroReturnHref) && (
             <div className="space-y-1.5 border-l-2 border-line pl-4">
-              <p className="text-[0.875rem] font-semibold text-ink-soft">Kaldığın yer</p>
+              <p className="text-[0.875rem] font-semibold text-ink-soft">{t('timer.resumeNote')}</p>
               {heroTask.resumeNote && (
                 <p className="text-[1rem] text-ink">{heroTask.resumeNote}</p>
               )}
@@ -249,7 +250,7 @@ export function TodayPage() {
                     href={heroReturnHref}
                     className="inline-flex items-center gap-1.5 text-[0.875rem] font-semibold text-hema"
                   >
-                    <span>Aç</span>
+                    <span>{t('timer.open')}</span>
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   </ExternalAnchor>
                 </p>
@@ -262,28 +263,28 @@ export function TodayPage() {
               to={isTimerActive ? '/focus' : `/focus?task=${encodeURIComponent(heroTask.id)}`}
               className="button button-primary"
             >
-              {isTimerActive ? 'Odak sayfası' : 'Odaklan'}
+              {isTimerActive ? t('timer.focusPage') : t('timer.startFocus')}
             </Link>
             {!isTimerActive && (
               <Button
                 disabled={!canStartFiveMin || timerCommands.isPending}
                 onClick={() => handleStartFiveMinutes(heroTask.id)}
               >
-                5 dakika başla
+                {t('today.startFiveMin')}
               </Button>
             )}
             <Button
               variant="ghost"
               onClick={() => toggleDone.mutate({ task: heroTask, done: true })}
             >
-              Bitir
+              {t('timer.finish')}
             </Button>
             <Button
               variant="ghost"
               disabled={!dayPlanReady}
               onClick={() => removeTask(heroTask.id)}
             >
-              Bugünden çıkar
+              {t('today.removeFromToday')}
             </Button>
           </div>
         </section>
@@ -291,17 +292,17 @@ export function TodayPage() {
 
       {!isLoading && !loadError && plannedTasks.length > 0 && !heroTask && (
         <section className="space-y-3 border-b border-line pb-6">
-          <p className="text-[1.25rem] font-semibold text-dab">Bugünkü görevler tamamlandı</p>
+          <p className="text-[1.25rem] font-semibold text-dab">{t('today.allDone')}</p>
           <div>
             <Link to="/tasks" className="button">
-              Görev seç
+              {t('today.pick')}
             </Link>
           </div>
         </section>
       )}
 
       {week.data && (
-        <section aria-label="Haftalık ilerleme">
+        <section aria-label={t('today.weeklyProgress')}>
           <WeeklyGoalBar focusedSeconds={week.data.focusedSeconds} goalSeconds={week.data.goalSeconds} />
         </section>
       )}
@@ -310,15 +311,15 @@ export function TodayPage() {
         <section aria-labelledby="today-running-runs-title" className="space-y-2">
           <div className="flex items-baseline justify-between gap-2">
             <h2 id="today-running-runs-title" className="text-[1rem] font-semibold text-ink-soft">
-              Çalışan deneyler
+              {t('today.runningRuns')}
             </h2>
             <Link to="/history" className="text-[0.875rem] font-semibold text-hema hover:underline">
-              Geçmiş
+              {t('today.history')}
             </Link>
           </div>
           <ul className="divide-y divide-line border-y border-line">
             {runningRuns.map((run) => {
-              const elapsed = formatFocusedSeconds(runDurationSeconds(run, nowMs)) || '0 dk'
+              const elapsed = formatFocusedSeconds(runDurationSeconds(run, nowMs)) || t('today.zeroMinutes')
               return (
                 <li key={run.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
                   <span className="min-w-0 font-medium text-ink wrap-anywhere">
@@ -334,7 +335,7 @@ export function TodayPage() {
 
       {dateReady && followUps.length > 0 && (
         <section aria-labelledby="today-follow-up-title" className="space-y-3">
-          <h2 id="today-follow-up-title" className="text-[1rem] font-semibold text-ink-soft">Takip zamanı</h2>
+          <h2 id="today-follow-up-title" className="text-[1rem] font-semibold text-ink-soft">{t('today.followUpTime')}</h2>
           <ul className="divide-y divide-line border-y border-line">
             {followUps.map((task) => (
               <li key={task.id} className="flex items-start justify-between gap-3 py-3.5">
@@ -343,7 +344,7 @@ export function TodayPage() {
                   {task.waitingOn && <p className="muted">{task.waitingOn}</p>}
                   {task.followUpOn && (
                     <p className="muted">
-                      takip: <time dateTime={task.followUpOn}>{formatShortCalendarDate(task.followUpOn)}</time>
+                      {t('today.followUp')} <time dateTime={task.followUpOn}>{formatShortCalendarDate(task.followUpOn)}</time>
                     </p>
                   )}
                 </div>
@@ -352,7 +353,7 @@ export function TodayPage() {
                   aria-describedby={`follow-up-${task.id}`}
                   onClick={() => setEditingTask(task)}
                 >
-                  Takip ettim
+                  {t('today.followedUp')}
                 </Button>
               </li>
             ))}
@@ -363,7 +364,7 @@ export function TodayPage() {
       {!isLoading && !loadError && remainingTasks.length > 0 && (
         <section aria-labelledby="today-list-title" className="space-y-3">
           <h2 id="today-list-title" className="text-[1rem] font-semibold text-ink-soft">
-            Bugünün devamı
+            {t('today.rest')}
           </h2>
           <ul className="divide-y divide-line border-t border-b border-line">
             {remainingTasks.map((task) => {
@@ -378,7 +379,7 @@ export function TodayPage() {
                       type="checkbox"
                       checked={isDone}
                       onChange={() => toggleDone.mutate({ task, done: !isDone })}
-                      aria-label={`${task.title} tamamlandı`}
+                      aria-label={t('today.markDone', { title: task.title })}
                       className="h-5 w-5 cursor-pointer"
                     />
                   </div>
@@ -406,7 +407,7 @@ export function TodayPage() {
                       type="button"
                       onClick={() => moveTask(task.id, -1)}
                       disabled={!dayPlanReady || planIndex <= 0}
-                      aria-label={`${task.title} yukarı taşı`}
+                      aria-label={t('today.moveUp', { title: task.title })}
                       className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[8px] text-ink-soft hover:text-ink disabled:opacity-35 lg:min-h-9 lg:min-w-9"
                     >
                       <ArrowUp className="h-4 w-4" aria-hidden="true" />
@@ -415,7 +416,7 @@ export function TodayPage() {
                       type="button"
                       onClick={() => moveTask(task.id, 1)}
                       disabled={!dayPlanReady || planIndex === -1 || planIndex >= orderedIds.length - 1}
-                      aria-label={`${task.title} aşağı taşı`}
+                      aria-label={t('today.moveDown', { title: task.title })}
                       className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[8px] text-ink-soft hover:text-ink disabled:opacity-35 lg:min-h-9 lg:min-w-9"
                     >
                       <ArrowDown className="h-4 w-4" aria-hidden="true" />
@@ -424,7 +425,7 @@ export function TodayPage() {
                       type="button"
                       onClick={() => removeTask(task.id)}
                       disabled={!dayPlanReady}
-                      aria-label={`${task.title} bugünden çıkar`}
+                      aria-label={t('today.removeNamed', { title: task.title })}
                       className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[8px] text-ink-soft hover:text-danger disabled:opacity-35 lg:min-h-9 lg:min-w-9"
                     >
                       <X className="h-4 w-4" aria-hidden="true" />
@@ -441,7 +442,7 @@ export function TodayPage() {
 
       {putDayPlan.isError && (
         <p role="alert" className="error">
-          {getErrorMessage(putDayPlan.error, 'Bugünün planı güncellenemedi. Tekrar deneyin.')}
+          {getErrorMessage(putDayPlan.error, t('today.updateFailed'))}
         </p>
       )}
     </div>

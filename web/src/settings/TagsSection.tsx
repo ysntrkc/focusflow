@@ -9,6 +9,7 @@ import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { RecordConflict } from '../ui/RecordConflict'
 import { TextField } from '../ui/TextField'
+import { t } from '../i18n'
 
 function isConflict(error: unknown): error is ApiError {
   return error instanceof ApiError && error.status === 409
@@ -16,9 +17,9 @@ function isConflict(error: unknown): error is ApiError {
 
 function tagSaveError(error: Error) {
   if (isConflict(error)) {
-    return 'Bu etiket adı zaten kullanılıyor. Başka bir ad seç.'
+    return t('tags.nameTaken')
   }
-  return getErrorMessage(error, 'Etiket kaydedilemedi. Tekrar dene.')
+  return getErrorMessage(error, t('tags.saveFailed'))
 }
 
 function TagFields({ name, color, originalColor = color, nameLabel, onNameChange, onColorChange }: {
@@ -34,7 +35,7 @@ function TagFields({ name, color, originalColor = color, nameLabel, onNameChange
     .filter((hex) => !PROJECT_SWATCHES.some((swatch) => swatch.hex === hex))
   const swatches = [
     ...PROJECT_SWATCHES,
-    ...customColors.map((hex) => ({ hex, cssVar: hex, label: `Özel renk ${hex}` })),
+    ...customColors.map((hex) => ({ hex, cssVar: hex, label: t('tags.customColor', { hex }) })),
   ]
 
   return (
@@ -48,7 +49,7 @@ function TagFields({ name, color, originalColor = color, nameLabel, onNameChange
         onChange={(event) => onNameChange(event.target.value)}
       />
       <fieldset className="space-y-1">
-        <legend className="text-[0.875rem] font-semibold">Etiket rengi</legend>
+        <legend className="text-[0.875rem] font-semibold">{t('tags.color')}</legend>
         <div className="flex flex-wrap gap-1">
           {swatches.map((swatch) => (
             <label key={swatch.hex} className="relative flex h-11 w-11 cursor-pointer items-center justify-center">
@@ -102,13 +103,13 @@ function AddTagForm() {
         <TagFields
           name={name}
           color={color}
-          nameLabel="Yeni etiket adı"
+          nameLabel={t('tags.newName')}
           onNameChange={setName}
           onColorChange={setColor}
         />
         {createTag.error && <p role="alert" className="error">{tagSaveError(createTag.error)}</p>}
         <Button type="submit" disabled={!name.trim()}>
-          {createTag.isPending ? 'Ekleniyor…' : 'Etiket ekle'}
+          {createTag.isPending ? t('capture.adding') : t('tags.add')}
         </Button>
       </fieldset>
     </form>
@@ -172,7 +173,7 @@ function EditTagDialog({ initial, latest, onRefresh, onClose }: {
   }
 
   return (
-    <Dialog open title="Etiketi düzenle" onClose={onClose}>
+    <Dialog open title={t('tags.editTitle')} onClose={onClose}>
       <form onSubmit={handleSubmit}>
         <fieldset className="space-y-4" disabled={updateTag.isPending}>
           {conflict && (
@@ -182,14 +183,14 @@ function EditTagDialog({ initial, latest, onRefresh, onClose }: {
             >
               {reviewed ? (
                 <div className="text-ink-soft">
-                  <p className="font-semibold">Sunucudaki etiket</p>
+                  <p className="font-semibold">{t('tags.serverVersion')}</p>
                   <TagLabel tag={reviewed} />
-                  <span className="sr-only">Renk {reviewed.color}</span>
+                  <span className="sr-only">{t('tags.colorShort')} {reviewed.color}</span>
                 </div>
               ) : (
                 <>
-                  <p className="error">Etiketin sunucudaki hâli alınamadı.</p>
-                  <Button onClick={onRefresh}>Tekrar dene</Button>
+                  <p className="error">{t('tags.serverUnavailable')}</p>
+                  <Button onClick={onRefresh}>{t('common.retry')}</Button>
                 </>
               )}
             </RecordConflict>
@@ -198,16 +199,16 @@ function EditTagDialog({ initial, latest, onRefresh, onClose }: {
             name={name}
             color={color}
             originalColor={base.color}
-            nameLabel="Etiket adı"
+            nameLabel={t('tags.name')}
             onNameChange={setNameDraft}
             onColorChange={setColorDraft}
           />
-          {!latest && <p role="alert" className="error">Etiket artık listede yok.</p>}
+          {!latest && <p role="alert" className="error">{t('tags.gone')}</p>}
           {saveError && <p role="alert" className="error">{saveError}</p>}
           <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="ghost" onClick={onClose}>Vazgeç</Button>
+            <Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
             <Button variant="primary" type="submit" disabled={!canSave || Boolean(conflict)}>
-              {updateTag.isPending ? 'Kaydediliyor…' : 'Kaydet'}
+              {updateTag.isPending ? t('common.saving') : t('common.save')}
             </Button>
           </div>
         </fieldset>
@@ -221,17 +222,17 @@ function DeleteTagDialog({ initial, latest, onClose }: { initial: Tag; latest?: 
   const [hasConflict, setHasConflict] = useState(false)
   const tag = hasConflict && latest ? latest : initial
   const error = isConflict(deleteTag.error)
-    ? 'Etiket başka bir yerde değişti. Silmek için tekrar onayla.'
-    : deleteTag.error && getErrorMessage(deleteTag.error, 'Etiket silinemedi. Tekrar dene.')
+    ? t('tags.deleteConflict')
+    : deleteTag.error && getErrorMessage(deleteTag.error, t('tags.deleteFailed'))
 
   return (
-    <Dialog open title="Etiketi sil" onClose={onClose}>
+    <Dialog open title={t('tags.deleteTitle')} onClose={onClose}>
       <div className="space-y-4">
-        <p className="wrap-anywhere">“{tag.name}” etiketi görevlerden de kaldırılacak. Silmek istiyor musun?</p>
-        {!latest && <p role="alert" className="error">Etiket artık listede yok.</p>}
+        <p className="wrap-anywhere">{t('tags.deleteConfirm', { name: tag.name })}</p>
+        {!latest && <p role="alert" className="error">{t('tags.gone')}</p>}
         {error && <p role="alert" className="error">{error}</p>}
         <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>Vazgeç</Button>
+          <Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
           <Button
             variant="danger"
             disabled={!latest || deleteTag.isPending}
@@ -242,7 +243,7 @@ function DeleteTagDialog({ initial, latest, onClose }: { initial: Tag; latest?: 
               },
             })}
           >
-            {deleteTag.isPending ? 'Siliniyor…' : 'Silmeyi onayla'}
+            {deleteTag.isPending ? t('common.deleting') : t('tags.confirmDelete')}
           </Button>
         </div>
       </div>
@@ -257,14 +258,14 @@ export function TagsSection() {
 
   return (
     <section aria-labelledby="tag-settings-title" className="space-y-4 border-b border-line pb-8">
-      <h2 id="tag-settings-title">Etiketler</h2>
-      {tags.isPending && <p role="status" className="muted">Etiketler yükleniyor…</p>}
+      <h2 id="tag-settings-title">{t('tags.title')}</h2>
+      {tags.isPending && <p role="status" className="muted">{t('tags.loading')}</p>}
       {tags.isError && (
         <div className="space-y-2">
           <p role="alert" className="error">
-            {getErrorMessage(tags.error, 'Etiketler yüklenemedi. Tekrar dene.')}
+            {getErrorMessage(tags.error, t('tags.loadFailed'))}
           </p>
-          <Button onClick={() => { void tags.refetch() }}>Tekrar dene</Button>
+          <Button onClick={() => { void tags.refetch() }}>{t('common.retry')}</Button>
         </div>
       )}
       {tags.data && tags.data.length > 0 && (
@@ -273,10 +274,10 @@ export function TagsSection() {
             <li key={tag.id} className="flex items-center justify-between gap-3 py-2">
               <TagLabel tag={tag} />
               <div className="flex shrink-0 gap-1">
-                <Button variant="ghost" className="min-w-11 px-2" aria-label={`${tag.name} düzenle`} onClick={() => setAction({ type: 'edit', tag })}>
+                <Button variant="ghost" className="min-w-11 px-2" aria-label={t('tags.editNamed', { name: tag.name })} onClick={() => setAction({ type: 'edit', tag })}>
                   <Pencil className="h-4 w-4" aria-hidden="true" />
                 </Button>
-                <Button variant="ghost" className="min-w-11 px-2 hover:text-danger" aria-label={`${tag.name} sil`} onClick={() => setAction({ type: 'delete', tag })}>
+                <Button variant="ghost" className="min-w-11 px-2 hover:text-danger" aria-label={t('tags.deleteNamed', { name: tag.name })} onClick={() => setAction({ type: 'delete', tag })}>
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </div>

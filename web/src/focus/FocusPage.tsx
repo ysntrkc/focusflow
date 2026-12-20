@@ -16,6 +16,7 @@ import { TextField } from '../ui/TextField'
 import { FocusCountdown } from './FocusCountdown'
 import { FullscreenFocus } from './FullscreenFocus'
 import { useFocusFullscreen } from './useFocusFullscreen'
+import { t } from '../i18n'
 
 const STANDARD_PRESETS = [25, 50, 90] as const
 
@@ -159,8 +160,8 @@ export function FocusPage() {
   if (isLoading && !snapshot) {
     return (
       <div className="space-y-4">
-        <h1>Odak</h1>
-        <p role="status" className="muted">Zamanlayıcı yükleniyor…</p>
+        <h1>{t('timer.focus')}</h1>
+        <p role="status" className="muted">{t('focus.loading')}</p>
       </div>
     )
   }
@@ -168,12 +169,12 @@ export function FocusPage() {
   if (error && !snapshot) {
     return (
       <div className="space-y-4">
-        <h1>Odak</h1>
+        <h1>{t('timer.focus')}</h1>
         <div role="alert" className="space-y-3">
           <p className="error">
-            {getErrorMessage(error, 'Zamanlayıcı yüklenemedi. Bağlantını kontrol edip tekrar dene.')}
+            {getErrorMessage(error, t('focus.loadFailed'))}
           </p>
-          <Button onClick={() => { void refetch() }}>Tekrar dene</Button>
+          <Button onClick={() => { void refetch() }}>{t('common.retry')}</Button>
         </div>
       </div>
     )
@@ -192,10 +193,10 @@ export function FocusPage() {
     ? offeringBreak
       ? phaseLabel(snapshot.suggestedNextPhase)
       : idleIsFlow
-        ? 'Akış'
-        : 'Odak'
+        ? t('timer.flow')
+        : t('timer.focus')
     : isPaused
-      ? `${modePhaseLabel(snapshot.phase, snapshot.mode)} · Duraklatıldı`
+      ? t('timer.paused', { phase: modePhaseLabel(snapshot.phase, snapshot.mode) })
       : modePhaseLabel(snapshot.phase, snapshot.mode)
 
   const fallbackSeconds = offeringBreak
@@ -274,11 +275,11 @@ export function FocusPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1>Odak</h1>
+        <h1>{t('timer.focus')}</h1>
       </header>
 
       <section
-        aria-label="Zamanlayıcı"
+        aria-label={t('timer.label')}
         className={`rounded-[16px] border border-line p-6 sm:p-8 ${washClass}`}
       >
         <div className="space-y-6">
@@ -286,7 +287,7 @@ export function FocusPage() {
             <p className="text-[1rem] font-semibold text-ink-soft">{displayPhaseText}</p>
             {isOffline && (
               <span className="rounded border border-line bg-surface px-2 py-0.5 text-[0.75rem] font-semibold text-ink-soft">
-                Çevrimdışı
+                {t('timer.offline')}
               </span>
             )}
           </div>
@@ -301,7 +302,7 @@ export function FocusPage() {
           {isIdle && offeringBreak && (
             <div className="space-y-4 pt-2">
               <p className="muted">
-                Odak tamamlandı. Kısa bir ara vermek ister misin?
+                {t('focus.breakOffer')}
               </p>
               <div className="flex flex-wrap items-center gap-3">
                 <Button
@@ -310,15 +311,15 @@ export function FocusPage() {
                   onClick={() => { void handleStartSuggestedBreak() }}
                 >
                   {snapshot.suggestedNextPhase === 'LONG_BREAK'
-                    ? 'Uzun mola başlat'
-                    : 'Kısa mola başlat'}
+                    ? t('timer.startLongBreak')
+                    : t('timer.startShortBreak')}
                 </Button>
                 <Button
                   variant="ghost"
                   disabled={commands.isPending}
                   onClick={() => setSkippedBreakVersion(snapshot.version)}
                 >
-                  Molayı atla
+                  {t('timer.skipBreak')}
                 </Button>
               </div>
             </div>
@@ -327,7 +328,7 @@ export function FocusPage() {
           {isIdle && !offeringBreak && (
             <div className="space-y-5 pt-2">
               <div>
-                <label htmlFor="focus-task-picker">Görev</label>
+                <label htmlFor="focus-task-picker">{t('timer.task')}</label>
                 <select
                   id="focus-task-picker"
                   value={selectedTaskId}
@@ -337,7 +338,7 @@ export function FocusPage() {
                   }}
                   disabled={commands.isPending}
                 >
-                  <option value="">Görev seçmeden odaklan</option>
+                  <option value="">{t('focus.noTask')}</option>
                   {activeTasks.map((task) => (
                     <option key={task.id} value={task.id}>
                       {task.title}
@@ -347,8 +348,8 @@ export function FocusPage() {
               </div>
 
               <div className="space-y-2">
-                <span className="block text-[0.875rem] font-semibold text-ink">Süre</span>
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Odak süresi seçenekleri">
+                <span className="block text-[0.875rem] font-semibold text-ink">{t('focus.duration')}</span>
+                <div className="flex flex-wrap gap-2" role="group" aria-label={t('focus.durationOptions')}>
                   {durationChips.map((minutes) => {
                     const active = selectedMode === 'TIMED' && selectedFocusMinutes === minutes
                     return (
@@ -366,7 +367,7 @@ export function FocusPage() {
                           active ? 'border-hema bg-hema/10 text-hema' : '',
                         ].join(' ')}
                       >
-                        {minutes} dk
+                        {t('timer.minutes', { minutes })}
                       </button>
                     )
                   })}
@@ -380,7 +381,7 @@ export function FocusPage() {
                       selectedMode === 'FLOW' ? 'border-hema bg-hema/10 text-hema' : '',
                     ].join(' ')}
                   >
-                    Akış
+                    {t('timer.flow')}
                   </button>
                 </div>
               </div>
@@ -392,13 +393,13 @@ export function FocusPage() {
                     className="px-0"
                     onClick={() => setIntentOpen(true)}
                   >
-                    Niyetin
+                    {t('focus.intent')}
                   </Button>
                 ) : (
                   <TextField
                     id="focus-intent"
-                    label="Niyetin"
-                    placeholder="Bu oturumda neyi tamamlamak istiyorsun?"
+                    label={t('focus.intent')}
+                    placeholder={t('focus.intentPlaceholder')}
                     value={intent}
                     onChange={(event) => setIntent(event.target.value)}
                     disabled={commands.isPending}
@@ -412,7 +413,7 @@ export function FocusPage() {
                   disabled={commands.isPending}
                   onClick={() => { void handleStartFocus() }}
                 >
-                  Odaklan
+                  {t('timer.startFocus')}
                 </Button>
               </div>
             </div>
@@ -422,7 +423,7 @@ export function FocusPage() {
             <div className="space-y-5 pt-2">
               {!isBreakPhase && (
                 <div>
-                  <label htmlFor="active-focus-task">Görev</label>
+                  <label htmlFor="active-focus-task">{t('timer.task')}</label>
                   <select
                     id="active-focus-task"
                     value={snapshot.taskId ?? ''}
@@ -432,7 +433,7 @@ export function FocusPage() {
                     }}
                     disabled={commands.isPending}
                   >
-                    <option value="">Serbest odak</option>
+                    <option value="">{t('timer.freeFocus')}</option>
                     {activeTasks.map((task) => (
                       <option key={task.id} value={task.id}>
                         {task.title}
@@ -449,7 +450,7 @@ export function FocusPage() {
                     disabled={commands.isPending}
                     onClick={() => { void commands.pause() }}
                   >
-                    Duraklat
+                    {t('timer.pause')}
                   </Button>
                 )}
 
@@ -459,7 +460,7 @@ export function FocusPage() {
                     disabled={commands.isPending}
                     onClick={() => { void commands.resume() }}
                   >
-                    Devam et
+                    {t('timer.resume')}
                   </Button>
                 )}
 
@@ -468,7 +469,7 @@ export function FocusPage() {
                     disabled={commands.isPending}
                     onClick={() => { void commands.extend(300) }}
                   >
-                    +5 dk
+                    {t('timer.plusFive')}
                   </Button>
                 )}
 
@@ -478,13 +479,13 @@ export function FocusPage() {
                       disabled={commands.isPending}
                       onClick={() => commands.incrementDistractions()}
                     >
-                      {distractions > 0 ? `Dağıldım (${distractions})` : 'Dağıldım'}
+                      {distractions > 0 ? t('timer.distractedCount', { count: distractions }) : t('timer.distracted')}
                     </Button>
                     <Button
                       disabled={commands.isPending}
                       onClick={() => { void commands.finish() }}
                     >
-                      Bitir
+                      {t('timer.finish')}
                     </Button>
                     <Button
                       variant="ghost"
@@ -496,7 +497,7 @@ export function FocusPage() {
                         })
                       }
                     >
-                      Vazgeç
+                      {t('common.cancel')}
                     </Button>
                   </>
                 ) : (
@@ -505,18 +506,18 @@ export function FocusPage() {
                     disabled={commands.isPending}
                     onClick={() => { void commands.discard() }}
                   >
-                    Molayı atla
+                    {t('timer.skipBreak')}
                   </Button>
                 )}
 
                 <Button
                   variant="ghost"
                   onClick={enterFullscreen}
-                  title="Tam ekran (F)"
+                  title={t('focus.fullscreenTitle')}
                   className="inline-flex items-center gap-1.5"
                 >
                   <Maximize2 className="h-4 w-4" aria-hidden="true" />
-                  <span>Tam ekran</span>
+                  <span>{t('focus.fullscreen')}</span>
                 </Button>
               </div>
             </div>
@@ -526,10 +527,10 @@ export function FocusPage() {
 
       {noteTask && (noteTask.resumeNote || noteReturnHref) && (
         <section
-          aria-label="Kaldığın yer"
+          aria-label={t('timer.resumeNote')}
           className="space-y-1.5 border-l-2 border-line pl-4"
         >
-          <p className="text-[0.875rem] font-semibold text-ink-soft">Kaldığın yer</p>
+          <p className="text-[0.875rem] font-semibold text-ink-soft">{t('timer.resumeNote')}</p>
           {noteTask.resumeNote && (
             <p className="text-[1rem] text-ink">{noteTask.resumeNote}</p>
           )}
@@ -539,7 +540,7 @@ export function FocusPage() {
                 href={noteReturnHref}
                 className="inline-flex items-center gap-1.5 text-[0.875rem] font-semibold text-hema"
               >
-                <span>Aç</span>
+                <span>{t('timer.open')}</span>
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </ExternalAnchor>
             </p>
@@ -570,12 +571,12 @@ export function FocusPage() {
 
       <Dialog
         open={discardTarget !== null}
-        title="Oturumdan vazgeç"
+        title={t('focus.discardTitle')}
         onClose={() => setDiscardTarget(null)}
       >
         <div className="space-y-5">
           <p className="text-[1rem] text-ink">
-            Bu odak oturumu kaydedilmeden iptal edilecek.
+            {t('focus.discardBody')}
           </p>
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Button
@@ -583,14 +584,14 @@ export function FocusPage() {
               onClick={() => setDiscardTarget(null)}
               disabled={commands.isPending}
             >
-              Devam et
+              {t('timer.resume')}
             </Button>
             <Button
               variant="danger"
               disabled={commands.isPending}
               onClick={() => { void handleConfirmDiscard() }}
             >
-              Oturumu iptal et
+              {t('focus.discardConfirm')}
             </Button>
           </div>
         </div>

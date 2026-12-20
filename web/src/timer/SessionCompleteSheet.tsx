@@ -17,6 +17,7 @@ import { Button } from '../ui/Button'
 import { Sheet } from '../ui/Sheet'
 import { TextField } from '../ui/TextField'
 import { useTimer, useTimerCommands, type CompletedSessionPrompt } from './TimerProvider'
+import { t } from '../i18n'
 
 const RATING_VALUES = [1, 2, 3, 4, 5] as const
 const MAX_DISTRACTIONS = 99
@@ -24,7 +25,9 @@ const MAX_DISTRACTIONS = 99
 function formatBreakDuration(seconds: number): string {
   const mins = Math.floor(seconds / 60)
   const rem = seconds % 60
-  return rem === 0 ? `${mins} dk` : `${mins} dk ${rem} sn`
+  return rem === 0
+    ? t('complete.breakDuration', { minutes: mins })
+    : t('complete.breakDurationSeconds', { minutes: mins, seconds: rem })
 }
 
 function toNullable(value: string): string | null {
@@ -236,7 +239,7 @@ function SessionCompleteContent({
       {
         onSuccess: () => {
           setTrimmedPendingSync(true)
-          showNotice('Oturum kırpıldı')
+          showNotice(t('complete.trimmed'))
         },
       },
     )
@@ -274,7 +277,7 @@ function SessionCompleteContent({
           if (suggestedBreak || (isFiveMinuteSession && canStartFollowUp)) {
             setSaved(true)
           } else {
-            showNotice('Oturum notu kaydedildi')
+            showNotice(t('complete.noteSaved'))
             onClose()
           }
         },
@@ -319,18 +322,18 @@ function SessionCompleteContent({
 
   if (saved && (suggestedBreak || (isFiveMinuteSession && canStartFollowUp))) {
     const isLongBreak = suggestedBreak === 'LONG_BREAK'
-    const breakLabel = isLongBreak ? 'Uzun mola başlat' : 'Kısa mola başlat'
+    const breakLabel = isLongBreak ? t('timer.startLongBreak') : t('timer.startShortBreak')
 
     return (
       <div className="space-y-5">
         <p className="text-[1rem] text-ink">
           {isFiveMinuteSession
-            ? 'Notun kaydedildi. Odaklanmaya devam etmek ister misin?'
-            : 'Notun kaydedildi. Şimdi bir mola vermek ister misin?'}
+            ? t('complete.noteSavedContinue')
+            : t('complete.noteSavedBreak')}
         </p>
         {suggestedBreak && (
           <p className="duration-num text-[0.875rem] text-eosin">
-            {isLongBreak ? 'Uzun mola' : 'Kısa mola'} · {formatBreakDuration(suggestedBreakSeconds)}
+            {isLongBreak ? t('timer.longBreak') : t('timer.shortBreak')} · {formatBreakDuration(suggestedBreakSeconds)}
           </p>
         )}
         <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -342,7 +345,7 @@ function SessionCompleteContent({
                 void handleContinueFocus()
               }}
             >
-              Devam et
+              {t('timer.resume')}
             </Button>
           )}
           {suggestedBreak && (
@@ -357,7 +360,7 @@ function SessionCompleteContent({
             </Button>
           )}
           <Button variant="ghost" onClick={onClose} disabled={commands.isPending}>
-            Molayı atla
+            {t('timer.skipBreak')}
           </Button>
         </div>
       </div>
@@ -366,16 +369,16 @@ function SessionCompleteContent({
 
   const saveError = updateSession.error
     && !(updateSession.error instanceof ApiError && updateSession.error.status === 409)
-    ? getErrorMessage(updateSession.error, 'Not kaydedilemedi. Tekrar dene.')
+    ? getErrorMessage(updateSession.error, t('complete.noteFailed'))
     : null
 
   const trimError = trimSession.error
     && !(trimSession.error instanceof ApiError && trimSession.error.status === 409)
-    ? getErrorMessage(trimSession.error, 'Oturum kırpılamadı. Tekrar dene.')
+    ? getErrorMessage(trimSession.error, t('complete.trimFailed'))
     : null
 
   const sessionLoadError = !session && recentSessions.isError
-    ? getErrorMessage(recentSessions.error, 'Oturum bilgileri yüklenemedi. Tekrar dene.')
+    ? getErrorMessage(recentSessions.error, t('complete.sessionLoadFailed'))
     : null
 
   const sessionNotFound = !session && recentSessions.isSuccess && !recentSessions.isFetching && !trimmedPendingSync
@@ -403,8 +406,8 @@ function SessionCompleteContent({
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-line bg-ground px-3 py-2 text-[0.875rem] text-ink-soft">
           <span>
             {session.mode === 'FLOW'
-              ? `Akış 3 saat sınırında durdu; son işlem ${formatTimeInTimeZone(session.attendedUntil, settings.timeZone)}`
-              : `Cihaz ${formatTimeInTimeZone(session.attendedUntil, settings.timeZone)}'den sonra sessizdi`}
+              ? t('complete.flowCutoff', { time: formatTimeInTimeZone(session.attendedUntil, settings.timeZone) })
+              : t('complete.deviceQuiet', { time: formatTimeInTimeZone(session.attendedUntil, settings.timeZone) })}
           </span>
           <button
             type="button"
@@ -412,7 +415,7 @@ function SessionCompleteContent({
             onClick={handleTrim}
             className="font-semibold text-hema underline-offset-2 hover:underline disabled:opacity-55"
           >
-            {trimSession.isPending ? 'Kırpılıyor…' : 'Kırp'}
+            {trimSession.isPending ? t('complete.trimming') : t('complete.trim')}
           </button>
         </div>
       )}
@@ -422,7 +425,7 @@ function SessionCompleteContent({
       {isFiveMinuteSession && canStartFollowUp && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-line bg-ground px-3 py-2.5 text-[0.875rem]">
           <span className="text-ink">
-            5 dakikalık başlangıç bitti. Normal odakla ({continueFocusMinutes} dk) devam edebilirsin.
+            {t('complete.starterDone', { minutes: continueFocusMinutes })}
           </span>
           <Button
             variant="primary"
@@ -431,26 +434,26 @@ function SessionCompleteContent({
               void handleContinueFocus()
             }}
           >
-            Devam et
+            {t('timer.resume')}
           </Button>
         </div>
       )}
 
       {!session && recentSessions.isPending && (
-        <p role="status" className="muted">Oturum bilgileri yükleniyor…</p>
+        <p role="status" className="muted">{t('complete.sessionLoading')}</p>
       )}
 
       {sessionLoadError && (
         <div role="alert" className="space-y-2">
           <p className="error">{sessionLoadError}</p>
-          <Button onClick={() => { void recentSessions.refetch() }}>Tekrar dene</Button>
+          <Button onClick={() => { void recentSessions.refetch() }}>{t('common.retry')}</Button>
         </div>
       )}
 
       {sessionNotFound && (
         <div role="alert" className="space-y-2">
-          <p className="error">Tamamlanan oturum bulunamadı. Tekrar dene.</p>
-          <Button onClick={() => { void recentSessions.refetch() }}>Tekrar dene</Button>
+          <p className="error">{t('complete.sessionNotFound')}</p>
+          <Button onClick={() => { void recentSessions.refetch() }}>{t('common.retry')}</Button>
         </div>
       )}
 
@@ -460,12 +463,12 @@ function SessionCompleteContent({
           className="space-y-3 rounded-[8px] border border-line bg-ground p-3 text-[0.875rem]"
         >
           <p className="font-semibold text-ink">
-            Bu oturum başka bir yerde değişti. Devam etmeden önce güncel halini yükle veya kendi taslağını koru.
+            {t('complete.conflict')}
           </p>
           {session && session.version !== baseVersion && (
             <div className="space-y-1 text-ink-soft">
-              <p>Güncel not: {session.resumeNote ?? 'Boş'}</p>
-              {session.returnLink && <p>Güncel bağlantı: {session.returnLink}</p>}
+              <p>{t('complete.currentNote', { note: session.resumeNote ?? t('complete.empty') })}</p>
+              {session.returnLink && <p>{t('complete.currentLink', { link: session.returnLink })}</p>}
             </div>
           )}
           <div className="flex flex-wrap gap-2">
@@ -473,22 +476,22 @@ function SessionCompleteContent({
               disabled={!session || recentSessions.isFetching}
               onClick={handleLoadLatestServerVersion}
             >
-              Güncel halini yükle
+              {t('complete.loadCurrent')}
             </Button>
             <Button
               variant="ghost"
               disabled={!session || recentSessions.isFetching}
               onClick={handleKeepDraftOnLatestVersion}
             >
-              Taslağımla devam et
+              {t('complete.keepDraft')}
             </Button>
           </div>
         </div>
       )}
 
       <div className="space-y-2">
-        <span className="block text-[0.875rem] font-semibold text-ink">Odak nasıldı?</span>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Odak nasıldı?">
+        <span className="block text-[0.875rem] font-semibold text-ink">{t('complete.howWasFocus')}</span>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('complete.howWasFocus')}>
           {RATING_VALUES.map((value) => {
             const selected = rating === value
             return (
@@ -514,11 +517,11 @@ function SessionCompleteContent({
       </div>
 
       <div className="flex items-center justify-between gap-3 rounded-[8px] border border-line bg-ground px-3 py-2">
-        <span className="text-[0.875rem] font-semibold text-ink">Dağılma</span>
+        <span className="text-[0.875rem] font-semibold text-ink">{t('complete.distractions')}</span>
         <div className="flex items-center gap-2">
           <button
             type="button"
-            aria-label="Dağılma sayısını azalt"
+            aria-label={t('complete.decreaseDistractions')}
             disabled={updateSession.isPending || (distractions ?? 0) <= 0}
             onClick={() => {
               setDistractionsTouched(true)
@@ -533,7 +536,7 @@ function SessionCompleteContent({
           </span>
           <button
             type="button"
-            aria-label="Dağılma sayısını artır"
+            aria-label={t('complete.increaseDistractions')}
             disabled={updateSession.isPending || (distractions ?? 0) >= MAX_DISTRACTIONS}
             onClick={() => {
               setDistractionsTouched(true)
@@ -547,11 +550,11 @@ function SessionCompleteContent({
       </div>
 
       <div>
-        <label htmlFor="session-complete-resume-note">Kaldığın yer</label>
+        <label htmlFor="session-complete-resume-note">{t('timer.resumeNote')}</label>
         <textarea
           id="session-complete-resume-note"
           rows={3}
-          placeholder="Bir sonraki oturuma nereden devam edeceksin?"
+          placeholder={t('complete.resumePlaceholder')}
           value={resumeNote}
           onChange={(event) => {
             setNoteTouched(true)
@@ -562,7 +565,7 @@ function SessionCompleteContent({
 
       <TextField
         id="session-complete-return-link"
-        label="Dönüş bağlantısı"
+        label={t('complete.returnLink')}
         inputMode="url"
         placeholder="https://…"
         value={returnLink}
@@ -576,10 +579,10 @@ function SessionCompleteContent({
 
       <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
         <Button variant="ghost" onClick={onClose} disabled={updateSession.isPending}>
-          Atla
+          {t('complete.skip')}
         </Button>
         <Button variant="primary" type="submit" disabled={!canSubmit}>
-          {updateSession.isPending ? 'Kaydediliyor…' : 'Kaydet'}
+          {updateSession.isPending ? t('common.saving') : t('common.save')}
         </Button>
       </div>
     </form>
@@ -594,7 +597,7 @@ export function SessionCompleteSheet({
   onClose: () => void
 }) {
   return (
-    <Sheet open={prompt !== null} title="Nerede kaldın?" onClose={onClose}>
+    <Sheet open={prompt !== null} title={t('complete.title')} onClose={onClose}>
       {prompt && (
         <SessionCompleteContent
           key={prompt.sessionId}

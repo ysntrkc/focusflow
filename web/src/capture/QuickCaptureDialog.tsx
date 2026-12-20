@@ -14,8 +14,9 @@ import {
   enqueueCapture,
   isNetworkFailure,
 } from './captureQueue'
+import { t } from '../i18n'
 
-export const OFFLINE_CAPTURE_NOTICE = 'Bağlantı gelince eklenecek'
+export const OFFLINE_CAPTURE_NOTICE = t('capture.offlineNotice')
 
 export interface QuickCaptureDialogProps {
   open: boolean
@@ -53,7 +54,7 @@ export function QuickCaptureDialog({ open, onClose }: QuickCaptureDialogProps) {
     } catch (err) {
       if (isNetworkFailure(err)) {
         if (!user) {
-          setError('Oturum kapalı. Giriş yaptıktan sonra tekrar dene.')
+          setError(t('capture.signedOut'))
           return
         }
         try {
@@ -69,7 +70,7 @@ export function QuickCaptureDialog({ open, onClose }: QuickCaptureDialogProps) {
           )
         }
       } else {
-        setError(getErrorMessage(err, 'Görev eklenemedi. Tekrar deneyin.'))
+        setError(getErrorMessage(err, t('capture.failed')))
       }
     } finally {
       setPending(false)
@@ -77,7 +78,7 @@ export function QuickCaptureDialog({ open, onClose }: QuickCaptureDialogProps) {
   }
 
   return (
-    <Dialog open={open} title="Gelen kutusuna ekle" onClose={onClose}>
+    <Dialog open={open} title={t('shell.addToInbox')} onClose={onClose}>
       <form
         className="space-y-4"
         onSubmit={(event) => { void submit(event) }}
@@ -85,7 +86,7 @@ export function QuickCaptureDialog({ open, onClose }: QuickCaptureDialogProps) {
       >
         <div>
           <label htmlFor="quick-capture-title" className="sr-only">
-            Görev başlığı
+            {t('capture.titleLabel')}
           </label>
           <input
             id="quick-capture-title"
@@ -94,7 +95,7 @@ export function QuickCaptureDialog({ open, onClose }: QuickCaptureDialogProps) {
             autoFocus
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            placeholder="Ne yakalamak istiyorsun?"
+            placeholder={t('capture.placeholder')}
             autoComplete="off"
             required
           />
@@ -106,10 +107,10 @@ export function QuickCaptureDialog({ open, onClose }: QuickCaptureDialogProps) {
         )}
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Button variant="ghost" onClick={onClose} disabled={pending}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button variant="primary" type="submit" disabled={pending || !title.trim()}>
-            {pending ? 'Ekleniyor…' : 'Gelen kutusuna ekle'}
+            {pending ? t('capture.adding') : t('shell.addToInbox')}
           </Button>
         </div>
       </form>

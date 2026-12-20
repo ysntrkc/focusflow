@@ -14,6 +14,7 @@ fn main() {
         "mini_action",
         "mini_open_main",
         "mini_close",
+        "locale_set",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
         .expect("failed to build the desktop app manifest");

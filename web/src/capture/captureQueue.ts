@@ -1,12 +1,13 @@
 import { ApiError, isNetworkFailure } from '../api/client'
 import { createTask } from '../api/phase1'
+import { t } from '../i18n'
 
 export { isNetworkFailure }
 
 const CAPTURE_QUEUE_KEY_PREFIX = 'focusflow.captureQueue'
 
 export const CAPTURE_STORAGE_ERROR_MESSAGE =
-  'Bağlantı yok ve tarayıcı depolamasına kaydedilemedi. Depolama alanını kontrol edip bağlantı gelince tekrar dene.'
+  t('capture.storageFailed')
 
 export class CaptureStorageError extends Error {
   constructor(message: string = CAPTURE_STORAGE_ERROR_MESSAGE, options?: ErrorOptions) {

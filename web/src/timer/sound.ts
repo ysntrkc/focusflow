@@ -4,6 +4,7 @@ import {
   sendNativeNotification,
 } from '../native'
 import { clampVolume, readSoundSettings, type CompletionSound } from './soundSettings'
+import { t } from '../i18n'
 
 let notificationPermissionAsked = false
 
@@ -33,10 +34,10 @@ export function requestNotificationPermissionOnFocusStart(): void {
 }
 
 export function showFocusCompleteNotification(taskTitle?: string | null): void {
-  const title = 'Odak tamamlandı'
+  const title = t('timer.completeTitle')
   const body = taskTitle
-    ? `${taskTitle} — nerede kaldığını not edebilirsin.`
-    : 'Nerede kaldığını not edebilirsin.'
+    ? t('timer.completeBodyTask', { title: taskTitle })
+    : t('timer.completeBody')
 
   if (isNativeApp()) {
     void sendNativeNotification(title, body).catch(() => undefined)
@@ -53,8 +54,8 @@ export function showFocusCompleteNotification(taskTitle?: string | null): void {
 }
 
 export function showFlowNudgeNotification(thresholdMinutes: number): void {
-  const title = 'Akış hatırlatması'
-  const body = `${thresholdMinutes} dk oldu — mola ister misin?`
+  const title = t('timer.nudgeTitle')
+  const body = t('timer.nudge', { minutes: thresholdMinutes })
 
   if (isNativeApp()) {
     void sendNativeNotification(title, body).catch(() => undefined)

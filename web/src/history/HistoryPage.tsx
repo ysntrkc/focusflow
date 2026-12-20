@@ -43,6 +43,7 @@ import { ExternalAnchor } from '../ui/ExternalLink'
 import { ManualSessionSheet } from './ManualSessionSheet'
 import { SessionEditSheet } from './SessionEditSheet'
 import { WeeklyGoalBar } from './WeeklyGoalBar'
+import { t } from '../i18n'
 
 function resolveSessionTaskTitles(
   session: SessionResponse,
@@ -54,15 +55,15 @@ function resolveSessionTaskTitles(
     if (!segment.taskId || seen.has(segment.taskId)) continue
     seen.add(segment.taskId)
     const task = taskById.get(segment.taskId)
-    titles.push(task ? task.title : 'Silinmiş görev')
+    titles.push(task ? task.title : t('history.deletedTask'))
   }
-  return titles.length > 0 ? titles.join(' · ') : 'Serbest odak'
+  return titles.length > 0 ? titles.join(' · ') : t('timer.freeFocus')
 }
 
 function formatSessionDuration(focusedSeconds: number): string {
   const formatted = formatFocusedSeconds(focusedSeconds)
   if (formatted) return formatted
-  return `${Math.max(1, Math.round(focusedSeconds / 60))} dk`
+  return t('common.minutesShort', { minutes: Math.max(1, Math.round(focusedSeconds / 60)) })
 }
 
 function sessionDisplaySeconds(session: SessionResponse): number {
@@ -212,34 +213,34 @@ export function HistoryPage() {
 
   const deleteError = deleteSession.error
     && !(deleteSession.error instanceof ApiError && deleteSession.error.status === 409)
-    ? getErrorMessage(deleteSession.error, 'Oturum silinemedi. Tekrar dene.')
+    ? getErrorMessage(deleteSession.error, t('history.deleteSessionFailed'))
     : null
 
   const deleteRunError = deleteRun.error
     && !(deleteRun.error instanceof ApiError && deleteRun.error.status === 409)
-    ? getErrorMessage(deleteRun.error, 'Deney koşusu silinemedi. Tekrar dene.')
+    ? getErrorMessage(deleteRun.error, t('history.deleteRunFailed'))
     : null
 
   const actionError = (trimSession.error
     && !(trimSession.error instanceof ApiError && trimSession.error.status === 409)
-    ? getErrorMessage(trimSession.error, 'Oturum kırpılamadı. Tekrar dene.')
+    ? getErrorMessage(trimSession.error, t('history.trimFailed'))
     : null)
     ?? (resolveSession.error
       && !(resolveSession.error instanceof ApiError && resolveSession.error.status === 409)
-      ? getErrorMessage(resolveSession.error, 'Çakışma çözülemedi. Tekrar dene.')
+      ? getErrorMessage(resolveSession.error, t('history.overlapFailed'))
       : null)
 
   return (
     <div className="space-y-8">
       <header className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1>Geçmiş</h1>
+          <h1>{t('history.title')}</h1>
           {!isLoading && !loadError && dateReady && (
-            <Button onClick={() => setAddSheetOpen(true)}>Oturum ekle</Button>
+            <Button onClick={() => setAddSheetOpen(true)}>{t('history.addSession')}</Button>
           )}
         </div>
         <Link to="/week" className="inline-flex min-h-11 items-center font-semibold lg:min-h-9">
-          Haftalık özet
+          {t('history.weekSummary')}
         </Link>
         {week.data && (
           <WeeklyGoalBar focusedSeconds={week.data.focusedSeconds} goalSeconds={week.data.goalSeconds} />
@@ -249,13 +250,13 @@ export function HistoryPage() {
       {actionError && <p role="alert" className="error">{actionError}</p>}
 
       {isLoading && (
-        <p role="status" className="muted">Oturumlar yükleniyor…</p>
+        <p role="status" className="muted">{t('history.loading')}</p>
       )}
 
       {!isLoading && loadError && (
         <div role="alert" className="space-y-3">
           <p className="error">
-            {getErrorMessage(loadError, 'Geçmiş yüklenemedi. Bağlantını kontrol edip tekrar dene.')}
+            {getErrorMessage(loadError, t('history.loadFailed'))}
           </p>
           <Button
             onClick={() => {
@@ -263,7 +264,7 @@ export function HistoryPage() {
               if (dateReady) void sessionsQuery.refetch()
             }}
           >
-            Tekrar dene
+            {t('common.retry')}
           </Button>
         </div>
       )}
@@ -271,14 +272,14 @@ export function HistoryPage() {
       {!isLoading && !loadError && dayGroups.length === 0 && (
         <section className="space-y-4 py-4">
           <p className="text-[1.25rem] font-semibold text-ink">
-            Son 14 günde kayıtlı odak oturumu yok
+            {t('history.empty')}
           </p>
           <p className="muted">
-            İlk odak oturumunu tamamladığında burada görünecek.
+            {t('history.emptyHint')}
           </p>
           <div>
             <Link to="/focus" className="button button-primary">
-              Odaklan
+              {t('timer.startFocus')}
             </Link>
           </div>
         </section>
@@ -296,7 +297,7 @@ export function HistoryPage() {
                   </h2>
                   {group.focusedSeconds > 0 && (
                     <span className="duration-num text-[0.875rem] text-ink-soft">
-                      Toplam {formatSessionDuration(group.focusedSeconds)}
+                      {t('history.total', { duration: formatSessionDuration(group.focusedSeconds) })}
                     </span>
                   )}
                 </div>
@@ -335,22 +336,22 @@ export function HistoryPage() {
                               </span>
                               {session.mode === 'FLOW' && (
                                 <span className="rounded-full border border-hema/30 bg-hema/10 px-2 py-0.5 text-[0.75rem] font-semibold text-hema">
-                                  Akış
+                                  {t('timer.flow')}
                                 </span>
                               )}
                               {session.outcome === 'INTERRUPTED' && (
                                 <span className="text-[0.875rem] text-ink-soft">
-                                  Erken bitirildi
+                                  {t('history.endedEarly')}
                                 </span>
                               )}
                               {session.rating !== null && (
                                 <span className="duration-num text-[0.8125rem] text-ink-soft">
-                                  Odak {session.rating}/5
+                                  {t('history.rating', { rating: session.rating })}
                                 </span>
                               )}
                               {session.distractions !== null && (
                                 <span className="duration-num text-[0.8125rem] text-ink-soft">
-                                  {session.distractions} dağılma
+                                  {t('history.distractions', { count: session.distractions })}
                                 </span>
                               )}
                             </div>
@@ -367,7 +368,7 @@ export function HistoryPage() {
                                   href={returnHref}
                                   className="inline-flex items-center gap-1.5 text-[0.875rem] font-semibold text-hema"
                                 >
-                                  <span>Aç</span>
+                                  <span>{t('timer.open')}</span>
                                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                                 </ExternalAnchor>
                               </p>
@@ -377,8 +378,8 @@ export function HistoryPage() {
                               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-[0.875rem] text-ink-soft">
                                 <span>
                                   {session.mode === 'FLOW'
-                                    ? `Akış 3 saat sınırında durdu; son işlem ${formatTimeInTimeZone(session.attendedUntil, timeZone)}`
-                                    : `Cihaz ${formatTimeInTimeZone(session.attendedUntil, timeZone)}'den sonra sessizdi`}
+                                    ? t('complete.flowCutoff', { time: formatTimeInTimeZone(session.attendedUntil, timeZone) })
+                                    : t('complete.deviceQuiet', { time: formatTimeInTimeZone(session.attendedUntil, timeZone) })}
                                 </span>
                                 <button
                                   type="button"
@@ -388,14 +389,14 @@ export function HistoryPage() {
                                   }
                                   className="font-semibold text-hema underline-offset-2 hover:underline disabled:opacity-55"
                                 >
-                                  Kırp
+                                  {t('complete.trim')}
                                 </button>
                               </div>
                             )}
 
                             {session.overlaps && (
                               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-[0.875rem]">
-                                <span className="text-ink-soft">Çakışıyor — toplama girmiyor</span>
+                                <span className="text-ink-soft">{t('history.overlapping')}</span>
                                 <button
                                   type="button"
                                   disabled={resolveSession.isPending}
@@ -408,7 +409,7 @@ export function HistoryPage() {
                                   }
                                   className="font-semibold text-hema underline-offset-2 hover:underline disabled:opacity-55"
                                 >
-                                  Tut
+                                  {t('history.keep')}
                                 </button>
                                 <button
                                   type="button"
@@ -422,7 +423,7 @@ export function HistoryPage() {
                                   }
                                   className="font-semibold text-danger underline-offset-2 hover:underline disabled:opacity-55"
                                 >
-                                  Sil
+                                  {t('common.delete')}
                                 </button>
                               </div>
                             )}
@@ -433,11 +434,11 @@ export function HistoryPage() {
                               variant="ghost"
                               onClick={() => setEditingSessionId(session.id)}
                             >
-                              Düzenle
+                              {t('common.edit')}
                             </Button>
                             <button
                               type="button"
-                              aria-label={`${taskTitles} oturumunu sil`}
+                              aria-label={t('history.deleteSessionNamed', { titles: taskTitles })}
                               onClick={() => setDeletingSession(session)}
                               className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[8px] text-ink-soft hover:text-danger lg:min-h-9 lg:min-w-9"
                             >
@@ -451,13 +452,13 @@ export function HistoryPage() {
                 </ul>
                 )}
                 {group.runs.length > 0 && (
-                  <ul aria-label="Deney koşuları" className="divide-y divide-line border-t border-b border-line">
+                  <ul aria-label={t('history.runs')} className="divide-y divide-line border-t border-b border-line">
                     {group.runs.map((run) => {
                       const startText = formatTimeInTimeZone(run.startedAt, timeZone)
                       const endText = run.finishedAt
                         ? formatTimeInTimeZone(run.finishedAt, timeZone)
-                        : 'devam ediyor'
-                      const durationText = formatFocusedSeconds(runDurationSeconds(run, nowMs)) || '0 dk'
+                        : t('history.running')
+                      const durationText = formatFocusedSeconds(runDurationSeconds(run, nowMs)) || t('today.zeroMinutes')
                       const project = run.projectId ? projectById.get(run.projectId) : undefined
                       const task = run.taskId ? taskById.get(run.taskId) : undefined
                       const metricEntries = Object.entries(run.metrics ?? {})
@@ -511,14 +512,14 @@ export function HistoryPage() {
                             <div className="flex shrink-0 items-center gap-1">
                               <Button
                                 variant="ghost"
-                                aria-label={`${run.name} koşusunu düzenle`}
+                                aria-label={t('history.editRunNamed', { name: run.name })}
                                 onClick={() => setEditingRunId(run.id)}
                               >
-                                Düzenle
+                                {t('common.edit')}
                               </Button>
                               <button
                                 type="button"
-                                aria-label={`${run.name} koşusunu sil`}
+                                aria-label={t('history.deleteRunNamed', { name: run.name })}
                                 onClick={() => setDeletingRun(run)}
                                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[8px] text-ink-soft hover:text-danger lg:min-h-9 lg:min-w-9"
                               >
@@ -560,12 +561,12 @@ export function HistoryPage() {
 
       <Dialog
         open={deletingSession !== null}
-        title="Oturumu sil"
+        title={t('history.deleteSessionTitle')}
         onClose={() => setDeletingSession(null)}
       >
         <div className="space-y-5">
           <p className="text-[1rem] text-ink">
-            Bu odak oturumu silinecek. Devam etmek istiyor musun?
+            {t('history.deleteSessionBody')}
           </p>
           {deleteError && <p role="alert" className="error">{deleteError}</p>}
           <div className="flex flex-wrap items-center justify-end gap-2">
@@ -574,14 +575,14 @@ export function HistoryPage() {
               onClick={() => setDeletingSession(null)}
               disabled={deleteSession.isPending}
             >
-              Vazgeç
+              {t('common.cancel')}
             </Button>
             <Button
               variant="danger"
               onClick={handleConfirmDelete}
               disabled={deleteSession.isPending}
             >
-              {deleteSession.isPending ? 'Siliniyor…' : 'Silmeyi onayla'}
+              {deleteSession.isPending ? t('common.deleting') : t('common.confirmDelete')}
             </Button>
           </div>
         </div>
@@ -589,12 +590,12 @@ export function HistoryPage() {
 
       <Dialog
         open={deletingRun !== null}
-        title="Deney koşusunu sil"
+        title={t('history.deleteRunTitle')}
         onClose={() => setDeletingRun(null)}
       >
         <div className="space-y-5">
           <p className="text-[1rem] text-ink">
-            Bu deney koşusu silinecek. Devam etmek istiyor musun?
+            {t('history.deleteRunBody')}
           </p>
           {deleteRunError && <p role="alert" className="error">{deleteRunError}</p>}
           <div className="flex flex-wrap items-center justify-end gap-2">
@@ -603,14 +604,14 @@ export function HistoryPage() {
               onClick={() => setDeletingRun(null)}
               disabled={deleteRun.isPending}
             >
-              Vazgeç
+              {t('common.cancel')}
             </Button>
             <Button
               variant="danger"
               onClick={handleConfirmDeleteRun}
               disabled={deleteRun.isPending}
             >
-              {deleteRun.isPending ? 'Siliniyor…' : 'Silmeyi onayla'}
+              {deleteRun.isPending ? t('common.deleting') : t('common.confirmDelete')}
             </Button>
           </div>
         </div>

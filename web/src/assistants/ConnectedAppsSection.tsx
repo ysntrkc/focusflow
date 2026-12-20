@@ -5,17 +5,18 @@ import { defaultUserSettings } from '../api/phase1'
 import { useOAuthGrantsQuery, useRevokeOAuthGrantMutation, useSettingsQuery } from '../api/queries'
 import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
+import { intlLocale, t } from '../i18n'
 
 function formatInstantDate(iso: string, timeZone: string): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return iso
   try {
-    return new Intl.DateTimeFormat('tr-TR', {
+    return new Intl.DateTimeFormat(intlLocale(), {
       dateStyle: 'medium',
       timeZone,
     }).format(date)
   } catch {
-    return new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium' }).format(date)
+    return new Intl.DateTimeFormat(intlLocale(), { dateStyle: 'medium' }).format(date)
   }
 }
 
@@ -85,23 +86,23 @@ export function ConnectedAppsSection() {
 
   return (
     <section aria-labelledby="connected-apps-title" className="space-y-4 border-b border-line pb-8">
-      <h2 id="connected-apps-title" ref={headingRef} tabIndex={-1}>Bağlı uygulamalar</h2>
+      <h2 id="connected-apps-title" ref={headingRef} tabIndex={-1}>{t('apps.title')}</h2>
 
       {grants.isPending && (
-        <p role="status" className="muted">Bağlı uygulamalar yükleniyor…</p>
+        <p role="status" className="muted">{t('apps.loading')}</p>
       )}
 
       {grants.isError && (
         <div className="space-y-2">
           <p role="alert" className="error">
-            {getErrorMessage(grants.error, 'Bağlı uygulamalar yüklenemedi. Tekrar dene.')}
+            {getErrorMessage(grants.error, t('apps.loadFailed'))}
           </p>
-          <Button onClick={() => { void grants.refetch() }}>Tekrar dene</Button>
+          <Button onClick={() => { void grants.refetch() }}>{t('common.retry')}</Button>
         </div>
       )}
 
       {grants.data && grants.data.length === 0 && (
-        <p className="muted">Henüz bağlı uygulama yok.</p>
+        <p className="muted">{t('apps.empty')}</p>
       )}
 
       {grants.data && grants.data.length > 0 && (
@@ -119,7 +120,7 @@ export function ConnectedAppsSection() {
                   <p className="muted">{grant.clientHost}</p>
                 )}
                 <p className="muted">
-                  Bağlandı:{' '}
+                  {t('apps.connected')}{' '}
                   <time dateTime={grant.createdAt}>
                     {formatInstantDate(grant.createdAt, timeZone)}
                   </time>
@@ -127,13 +128,13 @@ export function ConnectedAppsSection() {
                 <p className="muted">
                   {grant.lastUsedAt ? (
                     <>
-                      Son kullanım:{' '}
+                      {t('apps.lastUsed')}{' '}
                       <time dateTime={grant.lastUsedAt}>
                         {formatInstantDate(grant.lastUsedAt, timeZone)}
                       </time>
                     </>
                   ) : (
-                    'Henüz kullanılmadı'
+                    t('apps.neverUsed')
                   )}
                 </p>
               </div>
@@ -143,13 +144,13 @@ export function ConnectedAppsSection() {
                   else revokeButtonRefs.current.delete(grant.id)
                 }}
                 variant="danger"
-                aria-label={`${grant.clientName} bağlantısını kes`}
+                aria-label={t('apps.disconnectNamed', { name: grant.clientName })}
                 onClick={() => {
                   revokeGrant.reset()
                   setPendingRevoke(grant)
                 }}
               >
-                Bağlantıyı kes
+                {t('apps.disconnect')}
               </Button>
             </li>
           ))}
@@ -158,28 +159,28 @@ export function ConnectedAppsSection() {
 
       <Dialog
         open={pendingRevoke !== null}
-        title="Bağlantıyı kes"
+        title={t('apps.disconnect')}
         onClose={closeDialog}
         dismissible={!revokeGrant.isPending}
       >
         {pendingRevoke && (
           <div className="space-y-4">
             <p className="wrap-anywhere">
-              “{pendingRevoke.clientName}” uygulamasının erişimi kaldırılacak. Devam etmek istiyor musun?
+              {t('apps.disconnectConfirm', { name: pendingRevoke.clientName })}
             </p>
             {revokeGrant.isError && (
               <p role="alert" className="error">
-                {getErrorMessage(revokeGrant.error, 'Bağlantı kesilemedi. Tekrar dene.')}
+                {getErrorMessage(revokeGrant.error, t('apps.disconnectFailed'))}
               </p>
             )}
             <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="ghost" disabled={revokeGrant.isPending} onClick={closeDialog}>Vazgeç</Button>
+              <Button variant="ghost" disabled={revokeGrant.isPending} onClick={closeDialog}>{t('common.cancel')}</Button>
               <Button
                 variant="danger"
                 disabled={revokeGrant.isPending}
                 onClick={confirmRevoke}
               >
-                {revokeGrant.isPending ? 'Kesiliyor…' : 'Bağlantıyı kes'}
+                {revokeGrant.isPending ? t('apps.disconnecting') : t('apps.disconnect')}
               </Button>
             </div>
           </div>

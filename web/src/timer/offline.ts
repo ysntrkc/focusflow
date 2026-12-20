@@ -24,10 +24,11 @@ import {
   type StoredSession,
   type TimerMachineState,
 } from './machine'
+import { t } from '../i18n'
 
-export const OFFLINE_SYNC_SEPARATE_NOTICE = "Çevrimdışı oturum Geçmiş'te incelemeni bekliyor"
-export const OFFLINE_SYNC_FAILED_TITLE = 'Çevrimdışı oturum kaydedilemedi'
-export const OFFLINE_STORAGE_ERROR_NOTICE = 'Çevrimdışı kayıt yapılamadı — bağlantı gelince tekrar dene'
+export const OFFLINE_SYNC_SEPARATE_NOTICE = t('timer.offlineSeparate')
+export const OFFLINE_SYNC_FAILED_TITLE = t('timer.offlineFailed')
+export const OFFLINE_STORAGE_ERROR_NOTICE = t('timer.offlineStorage')
 
 const OFFLINE_TIMER_KEY_PREFIX = 'focusflow.timerOffline'
 const CACHED_SNAPSHOT_KEY_PREFIX = 'focusflow.timerSnapshot'

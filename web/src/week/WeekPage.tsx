@@ -17,6 +17,7 @@ import { formatTaskProgress, formatWeekEstimateAccuracy } from '../milestones/fo
 import { writeClipboardText } from '../native'
 import { Button } from '../ui/Button'
 import { ExternalAnchor } from '../ui/ExternalLink'
+import { t } from '../i18n'
 
 function SummaryRows({ title, empty, children }: {
   title: string
@@ -36,7 +37,7 @@ function SummaryRows({ title, empty, children }: {
 
 function Hours({ seconds }: { seconds: number }) {
   // Same units as the weekly total ("3 dk", "1 sa 20 dk"): tenths of an hour hide short sessions.
-  return <span className="duration-num shrink-0 text-dab">{formatFocusedSeconds(seconds) || '0 dk'}</span>
+  return <span className="duration-num shrink-0 text-dab">{formatFocusedSeconds(seconds) || t('today.zeroMinutes')}</span>
 }
 
 function WeekSummary({ week }: { week: Week }) {
@@ -59,10 +60,10 @@ function WeekSummary({ week }: { week: Week }) {
 
   return (
     <>
-      <WeeklyGoalBar label="Haftalık odak" focusedSeconds={week.focusedSeconds} goalSeconds={week.goalSeconds} />
+      <WeeklyGoalBar label={t('week.focus')} focusedSeconds={week.focusedSeconds} goalSeconds={week.goalSeconds} />
       {estimateAccuracy && <p className="muted">{estimateAccuracy}</p>}
 
-      <SummaryRows title="Günler">
+      <SummaryRows title={t('week.days')}>
         {week.days.map((day, index) => {
           const date = day.date ?? shiftCalendarDate(week.weekStart, index)
           const seconds = day.focusedSeconds ?? 0
@@ -78,7 +79,7 @@ function WeekSummary({ week }: { week: Week }) {
         })}
       </SummaryRows>
 
-      <SummaryRows title="Projelere göre" empty={week.byProject.length === 0 ? 'Bu hafta odak süresi kaydedilmedi.' : undefined}>
+      <SummaryRows title={t('week.byProject')} empty={week.byProject.length === 0 ? t('week.byProjectEmpty') : undefined}>
         {week.byProject.map((project) => (
           <li key={project.projectId ?? 'unassigned'} className="flex items-baseline justify-between gap-3 py-2.5">
             <span className="min-w-0 wrap-anywhere">{project.name}</span>
@@ -87,7 +88,7 @@ function WeekSummary({ week }: { week: Week }) {
         ))}
       </SummaryRows>
 
-      <SummaryRows title="Etiketlere göre" empty={week.byTag.length === 0 ? 'Bu hafta etiketli odak süresi yok.' : undefined}>
+      <SummaryRows title={t('week.byTag')} empty={week.byTag.length === 0 ? t('week.byTagEmpty') : undefined}>
         {week.byTag.map((tag, index) => (
           <li key={tag.tagId ?? index} className="flex items-baseline justify-between gap-3 py-2.5">
             <span className="min-w-0 wrap-anywhere">{tag.name}</span>
@@ -97,7 +98,7 @@ function WeekSummary({ week }: { week: Week }) {
       </SummaryRows>
 
       {week.wordCounts && week.wordCounts.length > 0 && (
-        <SummaryRows title="Yazım">
+        <SummaryRows title={t('week.writing')}>
           {week.wordCounts.map((item) => (
             <li key={item.projectId} className="flex flex-wrap items-baseline justify-between gap-3 py-2.5">
               <span className="min-w-0 wrap-anywhere">{item.name}</span>
@@ -111,7 +112,7 @@ function WeekSummary({ week }: { week: Week }) {
         </SummaryRows>
       )}
 
-      <SummaryRows title="Tamamlanan görevler" empty={week.tasksDone.length === 0 ? 'Bu hafta tamamlanan görev yok.' : undefined}>
+      <SummaryRows title={t('week.tasksDone')} empty={week.tasksDone.length === 0 ? t('week.tasksDoneEmpty') : undefined}>
         {week.tasksDone.map((task, index) => {
           const progress = formatTaskProgress(task.focusedSeconds ?? 0, task.estimateMinutes ?? null)
           return (
@@ -123,14 +124,14 @@ function WeekSummary({ week }: { week: Week }) {
         })}
       </SummaryRows>
 
-      <SummaryRows title="Bekleniyor" empty={week.waitingOn.length === 0 ? 'Takip edilecek görev yok.' : undefined}>
+      <SummaryRows title={t('week.waiting')} empty={week.waitingOn.length === 0 ? t('week.waitingEmpty') : undefined}>
         {week.waitingOn.map((task, index) => (
           <li key={task.id ?? index} className="space-y-1 py-2.5 wrap-anywhere">
             <p className="font-semibold">{task.title}</p>
             {task.waitingOn && <p className="muted">{task.waitingOn}</p>}
             {task.followUpOn && (
               <p className="muted">
-                takip: <time dateTime={task.followUpOn}>
+                {t('week.followUp')} <time dateTime={task.followUpOn}>
                   {formatShortCalendarDate(task.followUpOn, task.followUpOn.slice(0, 4) !== week.weekStart.slice(0, 4))}
                 </time>
               </p>
@@ -139,7 +140,7 @@ function WeekSummary({ week }: { week: Week }) {
         ))}
       </SummaryRows>
 
-      <SummaryRows title="Kaldığın yer" empty={week.resumeNotes.length === 0 ? 'Bu haftaya ait dönüş notu yok.' : undefined}>
+      <SummaryRows title={t('week.resumeNotes')} empty={week.resumeNotes.length === 0 ? t('week.resumeNotesEmpty') : undefined}>
         {week.resumeNotes.map((note, index) => {
           const href = safeExternalHref(note.returnLink)
           return (
@@ -148,7 +149,7 @@ function WeekSummary({ week }: { week: Week }) {
               {note.resumeNote && <p className="whitespace-pre-wrap">{note.resumeNote}</p>}
               {href ? (
                 <ExternalAnchor className="inline-flex min-h-11 items-center text-[0.875rem] lg:min-h-9" href={href}>
-                  Dönüş bağlantısı
+                  {t('week.returnLink')}
                 </ExternalAnchor>
               ) : note.returnLink && <p className="muted">{note.returnLink}</p>}
             </li>
@@ -158,11 +159,11 @@ function WeekSummary({ week }: { week: Week }) {
 
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="primary" disabled={copy?.status === 'copying'} onClick={() => { void copyMarkdown() }}>
-          Markdown'u kopyala
+          {t('week.copyMarkdown')}
         </Button>
-        <p role="status" className="muted">{copyStatus === 'copied' ? 'Kopyalandı' : ''}</p>
+        <p role="status" className="muted">{copyStatus === 'copied' ? t('week.copied') : ''}</p>
         {copyStatus === 'error' && (
-          <p role="alert" className="error">Markdown kopyalanamadı. Pano iznini kontrol edip tekrar dene.</p>
+          <p role="alert" className="error">{t('week.copyFailed')}</p>
         )}
       </div>
     </>
@@ -180,32 +181,32 @@ export function WeekPage() {
   return (
     <div className="space-y-7">
       <header className="space-y-3">
-        <h1>Haftalık özet</h1>
+        <h1>{t('week.title')}</h1>
         <Link to="/history" className="inline-flex min-h-11 items-center text-[0.875rem] font-semibold lg:min-h-9">
-          Geçmiş
+          {t('week.history')}
         </Link>
         {weekStart && (
           <>
             <p className="muted" aria-live="polite">
               {formatShortCalendarDate(weekStart, true)} – {formatShortCalendarDate(shiftCalendarDate(weekStart, 6), true)}
             </p>
-            <div role="group" aria-label="Hafta seç" className="flex flex-wrap items-center gap-2">
-              <Button onClick={() => setSelectedWeek(shiftCalendarDate(weekStart, -7))}>Önceki</Button>
-              <Button onClick={() => setSelectedWeek(null)} disabled={weekStart === currentWeek}>Bu hafta</Button>
-              <Button onClick={() => setSelectedWeek(shiftCalendarDate(weekStart, 7))}>Sonraki</Button>
+            <div role="group" aria-label={t('week.pick')} className="flex flex-wrap items-center gap-2">
+              <Button onClick={() => setSelectedWeek(shiftCalendarDate(weekStart, -7))}>{t('week.previous')}</Button>
+              <Button onClick={() => setSelectedWeek(null)} disabled={weekStart === currentWeek}>{t('week.thisWeek')}</Button>
+              <Button onClick={() => setSelectedWeek(shiftCalendarDate(weekStart, 7))}>{t('week.next')}</Button>
             </div>
           </>
         )}
       </header>
 
-      {!error && (settings.isPending || week.isPending) && <p role="status" className="muted">Haftalık özet yükleniyor…</p>}
+      {!error && (settings.isPending || week.isPending) && <p role="status" className="muted">{t('week.loading')}</p>}
       {error && (
         <div className="space-y-2">
           <p role="alert" className="error">
-            {getErrorMessage(error, 'Haftalık özet yüklenemedi. Tekrar dene.')}
+            {getErrorMessage(error, t('week.loadFailed'))}
           </p>
           <Button onClick={() => { void (settings.isError ? settings.refetch() : week.refetch()) }}>
-            Tekrar dene
+            {t('common.retry')}
           </Button>
         </div>
       )}

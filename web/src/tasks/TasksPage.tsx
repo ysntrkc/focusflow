@@ -25,6 +25,7 @@ import { projectDisplayColor } from './projectSwatches'
 import { TagChip, TagLabel } from './TagChip'
 import { TaskEditSheet } from './TaskEditSheet'
 import { TaskRowMenu } from './TaskRowMenu'
+import { t } from '../i18n'
 
 interface TaskRowProps {
   task: Task
@@ -76,7 +77,7 @@ function TaskRow({
             type="checkbox"
             checked={isDone}
             onChange={() => onToggleDone(task, !isDone)}
-            aria-label={`${task.title} tamamlandı`}
+            aria-label={t('tasks.markDone', { title: task.title })}
             className="h-5 w-5 cursor-pointer"
           />
         </div>
@@ -101,7 +102,7 @@ function TaskRow({
             <div className="muted space-y-1">
               {task.waitingOn && <p className="wrap-anywhere">{task.waitingOn}</p>}
               {task.followUpOn && (
-                <p>takip: <time dateTime={task.followUpOn}>{formatShortCalendarDate(task.followUpOn)}</time></p>
+                <p>{t('tasks.followUp')} <time dateTime={task.followUpOn}>{formatShortCalendarDate(task.followUpOn)}</time></p>
               )}
             </div>
           )}
@@ -118,13 +119,13 @@ function TaskRow({
                   <span>{project.name}</span>
                 </span>
               )}
-              {task.dueOn && <span>Son tarih {task.dueOn}</span>}
+              {task.dueOn && <span>{t('tasks.due', { date: task.dueOn })}</span>}
               {focused && <span className="duration-num text-dab">{focused}</span>}
             </div>
           )}
 
           {tags.length > 0 && (
-            <ul aria-label="Görev etiketleri" className="flex flex-wrap gap-1 text-[0.875rem] text-ink-soft">
+            <ul aria-label={t('tasks.tagsLabel')} className="flex flex-wrap gap-1 text-[0.875rem] text-ink-soft">
               {tags.map((tag) => (
                 <li key={tag.id} className="max-w-full rounded-control border border-line px-2">
                   <TagLabel tag={tag} />
@@ -136,14 +137,14 @@ function TaskRow({
 
         <div className="flex shrink-0 items-center gap-1.5">
           {hasFutureFollowUp ? (
-            <span className="px-2 text-[0.875rem] text-ink-soft">Takipte</span>
+            <span className="px-2 text-[0.875rem] text-ink-soft">{t('tasks.followingUp')}</span>
           ) : (
             <Button
               variant="ghost"
               onClick={() => onAddToToday(task.id)}
               disabled={inToday || !dayPlanReady}
             >
-              {inToday ? 'Bugünde' : 'Bugüne ekle'}
+              {inToday ? t('tasks.inToday') : t('tasks.addToToday')}
             </Button>
           )}
           {!isDone && (
@@ -156,7 +157,7 @@ function TaskRow({
           )}
           <button
             type="button"
-            aria-label={`${task.title} sil`}
+            aria-label={t('tasks.deleteNamed', { title: task.title })}
             onClick={() => onRequestDelete(task.id)}
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[8px] text-ink-soft hover:text-danger lg:min-h-9 lg:min-w-9"
           >
@@ -167,16 +168,16 @@ function TaskRow({
 
       {confirmingDelete && (
         <div className="mt-3 flex flex-wrap items-center gap-2 pl-8">
-          <span className="text-[0.875rem] text-ink">Bu görevi silmek istiyor musunuz?</span>
+          <span className="text-[0.875rem] text-ink">{t('task.deleteConfirm')}</span>
           <Button
             variant="danger"
             disabled={isDeleting}
             onClick={() => onConfirmDelete(task)}
           >
-            Silmeyi onayla
+            {t('common.confirmDelete')}
           </Button>
           <Button variant="ghost" onClick={onCancelDelete}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
         </div>
       )}
@@ -314,7 +315,7 @@ export function TasksPage() {
   return (
     <div className="space-y-7">
       <header>
-        <h1>Görevler</h1>
+        <h1>{t('tasks.title')}</h1>
       </header>
 
       <ProjectsSection
@@ -346,28 +347,28 @@ export function TasksPage() {
       <form onSubmit={handleQuickCreate} className="space-y-2">
         <TextField
           id="new-task-title"
-          label="Yeni görev"
+          label={t('tasks.newTask')}
           hideLabel
-          placeholder="Yeni görev ekle ve Enter'a bas…"
+          placeholder={t('tasks.newTaskPlaceholder')}
           value={newTitle}
           onChange={(event) => setNewTitle(event.target.value)}
           disabled={createTask.isPending}
         />
         {createTask.isError && (
           <p role="alert" className="error">
-            {getErrorMessage(createTask.error, 'Görev oluşturulamadı. Tekrar deneyin.')}
+            {getErrorMessage(createTask.error, t('tasks.createFailed'))}
           </p>
         )}
       </form>
 
       {availableTags.length > 0 && (
-        <div role="group" aria-label="Etiket filtresi" className="flex flex-wrap gap-2">
+        <div role="group" aria-label={t('tasks.tagFilter')} className="flex flex-wrap gap-2">
           <Button
             aria-pressed={!selectedTag}
             className={!selectedTag ? 'border-hema bg-hema/10 text-hema' : ''}
             onClick={() => setSelectedTagId(null)}
           >
-            Tümü
+            {t('common.all')}
           </Button>
           {availableTags.map((tag) => (
             <TagChip
@@ -381,8 +382,8 @@ export function TasksPage() {
       )}
       {tags.isError && (
         <div className="space-y-2">
-          <p role="alert" className="error">Etiketler yüklenemedi. Tekrar dene.</p>
-          <Button onClick={() => { void tags.refetch() }}>Tekrar dene</Button>
+          <p role="alert" className="error">{t('task.tagsLoadFailed')}</p>
+          <Button onClick={() => { void tags.refetch() }}>{t('common.retry')}</Button>
         </div>
       )}
 
@@ -391,7 +392,7 @@ export function TasksPage() {
           <p className="error">
             {getErrorMessage(
               settings.error ?? dayPlan.error,
-              'Bugünün planı yüklenemedi. Bugüne görev eklemek için tekrar deneyin.',
+              t('tasks.dayPlanLoadFailed'),
             )}
           </p>
           <Button
@@ -403,27 +404,27 @@ export function TasksPage() {
               }
             }}
           >
-            Tekrar dene
+            {t('common.retry')}
           </Button>
         </div>
       )}
 
       {putDayPlan.isError && (
         <p role="alert" className="error">
-          {getErrorMessage(putDayPlan.error, 'Bugünün planı güncellenemedi. Tekrar deneyin.')}
+          {getErrorMessage(putDayPlan.error, t('tasks.dayPlanUpdateFailed'))}
         </p>
       )}
 
       {activeTasks.isPending && (
-        <p role="status" className="muted">Görevler yükleniyor…</p>
+        <p role="status" className="muted">{t('tasks.loading')}</p>
       )}
 
       {activeTasks.isError && (
         <div role="alert" className="space-y-2">
           <p className="error">
-            {getErrorMessage(activeTasks.error, 'Görevler yüklenemedi. Tekrar deneyin.')}
+            {getErrorMessage(activeTasks.error, t('tasks.loadFailed'))}
           </p>
-          <Button onClick={() => { void activeTasks.refetch() }}>Tekrar dene</Button>
+          <Button onClick={() => { void activeTasks.refetch() }}>{t('common.retry')}</Button>
         </div>
       )}
 
@@ -431,15 +432,15 @@ export function TasksPage() {
         <div className="space-y-7">
           {doingTasks.length === 0 && todoTasks.length === 0 && waitingTasks.length === 0 && (
             <p className="muted">
-              {selectedTag ? 'Bu etikette açık görev yok. Başka bir etiket seç.' : 'Henüz açık görev yok. Yukarıdan yeni bir görev ekle.'}
+              {selectedTag ? t('tasks.emptyForTag') : t('tasks.empty')}
             </p>
           )}
 
-          {renderGroup('Yapılıyor', doingTasks)}
-          {renderGroup('Yapılacak', todoTasks)}
-          {renderGroup('Bekleniyor', waitingTasks)}
+          {renderGroup(t('task.status.DOING'), doingTasks)}
+          {renderGroup(t('task.status.TODO'), todoTasks)}
+          {renderGroup(t('task.status.WAITING'), waitingTasks)}
 
-          <section aria-label="Bitti" className="space-y-2">
+          <section aria-label={t('task.status.DONE')} className="space-y-2">
             <button
               type="button"
               aria-expanded={showDone}
@@ -451,13 +452,13 @@ export function TasksPage() {
               ) : (
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               )}
-              <span>Bitti (son 7 gün)</span>
+              <span>{t('tasks.doneLast7')}</span>
               <span className="duration-num text-[0.875rem]">({filteredDoneTasks.length})</span>
             </button>
 
             {showDone && (
               filteredDoneTasks.length === 0 ? (
-                <p className="muted">Son 7 günde tamamlanan görev yok.</p>
+                <p className="muted">{t('tasks.noneDoneLast7')}</p>
               ) : (
                 renderRows(filteredDoneTasks)
               )

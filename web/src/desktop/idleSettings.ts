@@ -1,4 +1,5 @@
 import { idleConfig, isNativeApp } from '../native'
+import { t } from '../i18n'
 
 export const IDLE_THRESHOLD_STORAGE_KEY = 'focusflow.desktop.idleThresholdMinutes'
 
@@ -9,11 +10,11 @@ export const IDLE_THRESHOLD_OPTIONS: ReadonlyArray<{
   minutes: IdleThresholdMinutes
   label: string
 }> = [
-  { value: 'off', minutes: null, label: 'Kapalı' },
-  { value: '5', minutes: 5, label: '5 dk' },
-  { value: '10', minutes: 10, label: '10 dk' },
-  { value: '15', minutes: 15, label: '15 dk' },
-  { value: '30', minutes: 30, label: '30 dk' },
+  { value: 'off', minutes: null, label: t('desktop.idleOff') },
+  { value: '5', minutes: 5, label: t('desktop.idleMinutes', { minutes: 5 }) },
+  { value: '10', minutes: 10, label: t('desktop.idleMinutes', { minutes: 10 }) },
+  { value: '15', minutes: 15, label: t('desktop.idleMinutes', { minutes: 15 }) },
+  { value: '30', minutes: 30, label: t('desktop.idleMinutes', { minutes: 30 }) },
 ]
 
 export const DEFAULT_IDLE_THRESHOLD_MINUTES: IdleThresholdMinutes = 10

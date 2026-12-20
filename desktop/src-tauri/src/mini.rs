@@ -2,6 +2,7 @@ use std::sync::Mutex;
 
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
+use crate::i18n::{self, Msg};
 use crate::tray::{self, MiniStatePayload, TrayController};
 
 const MINI_LABEL: &str = "mini";
@@ -26,7 +27,7 @@ fn toggle(app: &AppHandle) -> tauri::Result<()> {
         return show(app, &window);
     }
     let window = WebviewWindowBuilder::new(app, MINI_LABEL, WebviewUrl::App("mini.html".into()))
-        .title("Mini zamanlayıcı")
+        .title(i18n::text(Msg::MiniTimer))
         .inner_size(MINI_WIDTH, MINI_HEIGHT)
         .always_on_top(true)
         .visible_on_all_workspaces(true)
@@ -126,6 +127,13 @@ mod macos {
     }
 }
 
+/// Gives an open mini timer window its title in the current language.
+pub fn retitle(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(MINI_LABEL) {
+        let _ = window.set_title(i18n::text(Msg::MiniTimer));
+    }
+}
+
 #[tauri::command]
 pub fn mini_snapshot(controller: State<'_, TrayController>) -> Result<MiniStatePayload, String> {
     controller.mini_snapshot()
@@ -134,7 +142,7 @@ pub fn mini_snapshot(controller: State<'_, TrayController>) -> Result<MiniStateP
 #[tauri::command]
 pub fn mini_action(app: AppHandle, action: String) -> Result<(), String> {
     if !matches!(action.as_str(), "start-focus" | "pause" | "resume") {
-        return Err("Geçersiz zamanlayıcı eylemi.".into());
+        return Err(i18n::text(Msg::InvalidMiniAction).into());
     }
     app.emit_to("main", "tray-action", action)
         .map_err(|err| err.to_string())

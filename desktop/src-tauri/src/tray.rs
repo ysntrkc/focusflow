@@ -1,3 +1,4 @@
+use crate::i18n::{self, Msg};
 use crate::idle::{idle_seconds, monotonic_ms, ClockAnchor, IdleDetector};
 use crate::mini;
 use serde::{Deserialize, Serialize};
@@ -211,6 +212,18 @@ impl TrayController {
         }
     }
 
+    /// Forgets the menu and tooltip the tray last showed so the clock thread
+    /// redraws them in the current language. The mini timer follows on its own:
+    /// its idle text changes, which bumps its revision.
+    pub fn refresh_copy(&self) {
+        let (lock, cvar) = &*self.inner;
+        if let Ok(mut guard) = lock.lock() {
+            guard.last_menu = None;
+            guard.last_tooltip = None;
+        }
+        cvar.notify_one();
+    }
+
     pub fn mini_snapshot(&self) -> Result<MiniStatePayload, String> {
         let (lock, _) = &*self.inner;
         let mut guard = lock.lock().map_err(|err| err.to_string())?;
@@ -278,15 +291,15 @@ fn clock_anchor() -> ClockAnchor {
 
 pub fn phase_label(phase: TimerPhase) -> &'static str {
     match phase {
-        TimerPhase::Focus => "Odak",
-        TimerPhase::ShortBreak => "Kısa mola",
-        TimerPhase::LongBreak => "Uzun mola",
+        TimerPhase::Focus => i18n::text(Msg::Focus),
+        TimerPhase::ShortBreak => i18n::text(Msg::ShortBreak),
+        TimerPhase::LongBreak => i18n::text(Msg::LongBreak),
     }
 }
 
 fn mode_phase_label(mode: TimerMode, phase: TimerPhase) -> &'static str {
     if mode == TimerMode::Flow && phase == TimerPhase::Focus {
-        "Akış"
+        i18n::text(Msg::Flow)
     } else {
         phase_label(phase)
     }
@@ -324,8 +337,8 @@ pub fn flow_nudge_threshold(elapsed_ms: i64, focus_minutes: Option<u32>) -> Opti
 
 pub fn flow_nudge_notification_copy(threshold_minutes: u32) -> (&'static str, String) {
     (
-        "Akış hatırlatması",
-        format!("{threshold_minutes} dk oldu — mola ister misin?"),
+        i18n::text(Msg::FlowNudgeTitle),
+        i18n::flow_nudge_body(threshold_minutes),
     )
 }
 
@@ -463,7 +476,10 @@ fn update_mini_view(shared: &mut SharedTrayState, view: &TrayView) -> MiniStateP
         state.task_title = None;
     }
 
-    let display = view.title.clone().unwrap_or_else(|| "Hazır".into());
+    let display = view
+        .title
+        .clone()
+        .unwrap_or_else(|| i18n::text(Msg::Ready).into());
     let revision = if let Some(current) = &shared.mini_view {
         if current.state == state && current.display == display {
             return current.clone();
@@ -678,23 +694,21 @@ pub fn completion_notification_copy(
     match phase {
         TimerPhase::Focus if mode == TimerMode::Flow => {
             let trimmed = task_title.map(str::trim).filter(|s| !s.is_empty());
-            let body = match trimmed {
-                Some(title) => format!("{title} — akış 3 saat sınırında durdu."),
-                None => "Akış 3 saat sınırında durdu.".to_string(),
-            };
-            ("Akış durdu", body)
+            (
+                i18n::text(Msg::FlowStoppedTitle),
+                i18n::flow_stopped_body(trimmed),
+            )
         }
         TimerPhase::Focus => {
             let trimmed = task_title.map(str::trim).filter(|s| !s.is_empty());
-            let body = match trimmed {
-                Some(title) => format!("{title} — nerede kaldığını not edebilirsin."),
-                None => "Nerede kaldığını not edebilirsin.".to_string(),
-            };
-            ("Odak tamamlandı", body)
+            (
+                i18n::text(Msg::FocusDoneTitle),
+                i18n::focus_done_body(trimmed),
+            )
         }
         TimerPhase::ShortBreak | TimerPhase::LongBreak => (
-            "Mola bitti",
-            "Yeni bir odak oturumu başlatmaya hazırsın.".to_string(),
+            i18n::text(Msg::BreakDoneTitle),
+            i18n::text(Msg::BreakDoneBody).to_string(),
         ),
     }
 }
@@ -764,9 +778,9 @@ fn build_tray_menu(app: &AppHandle, sig: &MenuSignature) -> tauri::Result<Menu<t
         .build(app)?;
 
     let primary_item = match sig.effective_status {
-        TimerStatus::Idle => menu_item(app, "start-focus", "Odaklan")?,
-        TimerStatus::Running => menu_item(app, "pause", "Duraklat")?,
-        TimerStatus::Paused => menu_item(app, "resume", "Devam et")?,
+        TimerStatus::Idle => menu_item(app, "start-focus", i18n::text(Msg::StartFocus))?,
+        TimerStatus::Running => menu_item(app, "pause", i18n::text(Msg::Pause))?,
+        TimerStatus::Paused => menu_item(app, "resume", i18n::text(Msg::Resume))?,
     };
 
     let mut builder = MenuBuilder::new(app)
@@ -777,14 +791,14 @@ fn build_tray_menu(app: &AppHandle, sig: &MenuSignature) -> tauri::Result<Menu<t
     let is_active_break = sig.effective_status != TimerStatus::Idle
         && matches!(sig.phase, TimerPhase::ShortBreak | TimerPhase::LongBreak);
     if is_active_break {
-        let skip_item = menu_item(app, "skip-break", "Molayı atla")?;
+        let skip_item = menu_item(app, "skip-break", i18n::text(Msg::SkipBreak))?;
         builder = builder.item(&skip_item);
     }
 
-    let capture_item = menu_item(app, "capture", "Hızlı ekle")?;
-    let mini_item = menu_item(app, "mini-toggle", "Mini zamanlayıcı")?;
-    let open_item = menu_item(app, "open", "FocusFlow'u aç")?;
-    let quit_item = menu_item(app, "quit", "Çıkış")?;
+    let capture_item = menu_item(app, "capture", i18n::text(Msg::QuickAdd))?;
+    let mini_item = menu_item(app, "mini-toggle", i18n::text(Msg::MiniTimer))?;
+    let open_item = menu_item(app, "open", i18n::text(Msg::OpenApp))?;
+    let quit_item = menu_item(app, "quit", i18n::text(Msg::Quit))?;
 
     builder
         .separator()
@@ -1097,7 +1111,7 @@ pub fn idle_config(
                 .ok()
                 .and_then(|seconds| seconds.checked_mul(1_000))
                 .filter(|&milliseconds| milliseconds > 0)
-                .ok_or_else(|| "Geçersiz boşta kalma süresi.".to_string())
+                .ok_or_else(|| i18n::text(Msg::InvalidIdle).to_string())
         })
         .transpose()?;
     let now = clock_anchor();

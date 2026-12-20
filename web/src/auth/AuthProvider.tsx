@@ -16,6 +16,7 @@ import { cancelCaptureQueueFlushes } from '../capture/captureQueue'
 import { idleReset, onSystemWake, onTimerEnded, onWindowFocus } from '../native'
 import { resetClockOffset } from '../timer/clock'
 import { cancelOfflineTimerSyncs } from '../timer/offline'
+import { t } from '../i18n'
 
 export const CACHED_USER_STORAGE_KEY = 'focusflow.cachedUser'
 
@@ -219,7 +220,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 export function SessionLoading() {
   return (
     <main className="mx-auto max-w-lg px-5 py-12">
-      <p role="status" className="muted">Oturum kontrol ediliyor…</p>
+      <p role="status" className="muted">{t('common.checkingSession')}</p>
     </main>
   )
 }

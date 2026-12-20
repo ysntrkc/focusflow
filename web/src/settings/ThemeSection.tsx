@@ -7,6 +7,7 @@ import {
   writeThemePreference,
   type ThemePreference,
 } from '../theme/theme'
+import { t } from '../i18n'
 
 const THEME_ICONS: Record<ThemePreference, LucideIcon> = {
   system: Monitor,
@@ -26,10 +27,10 @@ export function ThemeSection() {
 
   return (
     <section aria-labelledby="theme-settings-title" className="space-y-4 border-b border-line pb-8">
-      <h2 id="theme-settings-title">Görünüm</h2>
+      <h2 id="theme-settings-title">{t('theme.title')}</h2>
 
       <fieldset className="space-y-1.5">
-        <legend className="text-sm font-semibold">Tema</legend>
+        <legend className="text-sm font-semibold">{t('theme.label')}</legend>
         <div className="inline-flex rounded-control border border-line bg-surface p-1">
           {THEME_OPTIONS.map((option) => {
             const Icon = THEME_ICONS[option.value]
@@ -58,7 +59,7 @@ export function ThemeSection() {
       </fieldset>
 
       <p className="muted">
-        Sistem, cihazın açık/koyu ayarını izler. Bu ayar yalnızca bu cihazda saklanır.
+        {t('theme.hint')}
       </p>
     </section>
   )

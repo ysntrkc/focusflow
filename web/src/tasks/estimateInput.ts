@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 export const MAX_TASK_ESTIMATE_MINUTES = 10_000
 
 export interface ParsedEstimate {
@@ -6,8 +7,8 @@ export interface ParsedEstimate {
   usedHours: boolean
 }
 
-const INVALID_MESSAGE = 'Geçerli bir süre gir (örn. 45 veya 1.5 sa).'
-const RANGE_MESSAGE = 'Tahmini süre 1 ile 10 000 dk arasında olmalı.'
+const INVALID_MESSAGE = t('task.estimateInvalid')
+const RANGE_MESSAGE = t('task.estimateRange')
 
 function parseNumberToken(token: string): number {
   return Number(token.replace(',', '.'))
@@ -24,7 +25,7 @@ export function parseTaskEstimateMinutes(raw: string): ParsedEstimate {
   }
 
   // Combined hours + minutes, e.g. "1 sa 30 dk", "2s 15dk", "1h 30m"
-  const combined = /^(\d+(?:[.,]\d+)?)\s*(?:saat|sa|s|h)\s+(\d+)\s*(?:dakika|dk|m)?$/.exec(trimmed)
+  const combined = /^(\d+(?:[.,]\d+)?)\s*(?:saat|sa|hours?|hrs?|s|h)\s+(\d+)\s*(?:dakika|dk|minutes?|mins?|m)?$/.exec(trimmed)
   if (combined) {
     const hours = parseNumberToken(combined[1]!)
     const mins = Number(combined[2]!)
@@ -39,7 +40,7 @@ export function parseTaskEstimateMinutes(raw: string): ParsedEstimate {
   }
 
   // Hours only, e.g. "1.5 sa", "1,5 saat", "2h"
-  const hoursOnly = /^(\d+(?:[.,]\d+)?)\s*(?:saat|sa|s|h)$/.exec(trimmed)
+  const hoursOnly = /^(\d+(?:[.,]\d+)?)\s*(?:saat|sa|hours?|hrs?|s|h)$/.exec(trimmed)
   if (hoursOnly) {
     const hours = parseNumberToken(hoursOnly[1]!)
     if (!Number.isFinite(hours) || hours <= 0) {
@@ -53,7 +54,7 @@ export function parseTaskEstimateMinutes(raw: string): ParsedEstimate {
   }
 
   // Plain minutes or explicit minutes unit, e.g. "45", "90 dk"
-  const minutesOnly = /^(\d+)\s*(?:dakika|dk|m)?$/.exec(trimmed)
+  const minutesOnly = /^(\d+)\s*(?:dakika|dk|minutes?|mins?|m)?$/.exec(trimmed)
   if (minutesOnly) {
     const total = Number(minutesOnly[1]!)
     if (!Number.isInteger(total) || total < 1 || total > MAX_TASK_ESTIMATE_MINUTES) {

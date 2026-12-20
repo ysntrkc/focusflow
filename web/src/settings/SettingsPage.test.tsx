@@ -3,9 +3,11 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
-import { afterAll, afterEach, beforeAll, expect, test } from 'vitest'
+import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest'
 import type { CreateTagRequest, Tag, UpdateTagRequest, UserSettings } from '../api/phase1'
 import { queryKeys } from '../api/queries'
+import { LOCALE_STORAGE_KEY, setLocale } from '../i18n'
+import * as changeLocaleModule from '../i18n/changeLocale'
 import { apiUrl, defaultSettings, defaultTimerHandlers, tokens } from '../test/fixtures'
 import { renderApp } from '../test/renderApp'
 import { SOUND_SETTINGS_STORAGE_KEY, readSoundSettings } from '../timer/soundSettings'
@@ -223,4 +225,29 @@ test('should_save_sound_preferences_on_this_device_when_changed', async () => {
   expect(screen.getByRole('button', { name: 'Dinle' })).toBeDisabled()
   expect(readSoundSettings().completionSound).toBe('off')
   window.localStorage.removeItem(SOUND_SETTINGS_STORAGE_KEY)
+})
+
+test('should_switchInterfaceToEnglish_when_englishIsPicked', async () => {
+  const visitor = userEvent.setup()
+  const reload = vi.spyOn(changeLocaleModule, 'changeLocale').mockImplementation((locale) => {
+    setLocale(locale)
+    return Promise.resolve()
+  })
+  disposeApp = renderApp('/settings')
+
+  const language = await screen.findByLabelText('Dil', { selector: 'select' })
+  expect(language).toHaveValue('tr')
+  await visitor.selectOptions(language, 'en')
+  expect(reload).toHaveBeenCalledWith('en')
+  expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('en')
+
+  disposeApp()
+  disposeApp = renderApp('/settings')
+  expect(await screen.findByRole('heading', { name: 'Settings', level: 1 })).toBeInTheDocument()
+  expect(await screen.findByLabelText('Focus length (min)')).toHaveValue(25)
+  expect(screen.getByLabelText('Language', { selector: 'select' })).toHaveValue('en')
+
+  reload.mockRestore()
+  setLocale('tr')
+  localStorage.removeItem(LOCALE_STORAGE_KEY)
 })

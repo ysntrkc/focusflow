@@ -1,5 +1,6 @@
 #[cfg(test)]
 mod config_tests;
+mod i18n;
 mod idle;
 mod menu;
 mod mini;
@@ -58,6 +59,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            i18n::locale_set,
             secrets::secret_get,
             secrets::secret_set,
             secrets::secret_delete,

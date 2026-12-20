@@ -13,6 +13,7 @@ import { openUrl } from '@tauri-apps/plugin-opener'
 import { relaunch as relaunchApp } from '@tauri-apps/plugin-process'
 import { check as checkUpdate, type Update } from '@tauri-apps/plugin-updater'
 import type { MenuAction, NativeBridge, ShortcutAction, ShortcutPair, TrayAction } from './types'
+import { t } from '../i18n'
 
 const TRAY_ACTIONS = new Set<TrayAction>([
   'start-focus',
@@ -102,7 +103,7 @@ export const tauriNative: NativeBridge = {
   downloadAndInstallUpdate: async (options) => {
     const update = pendingUpdate
     if (!update) {
-      throw new Error('Yüklenecek güncelleme bulunamadı.')
+      throw new Error(t('common.noUpdateToInstall'))
     }
     if (!pendingUpdateDownloaded) {
       await update.download((event) => {
@@ -164,6 +165,7 @@ export const tauriNative: NativeBridge = {
   setWindowFullscreen: (fullscreen) => getCurrentWindow().setFullscreen(fullscreen),
   setWindowTheme: (theme) => getCurrentWindow().setTheme(theme),
   getShortcutError: () => invoke<string | null>('shortcut_error_get').catch(() => null),
+  setLocale: (locale) => invoke('locale_set', { locale }),
   onTrayAction: (handler) =>
     subscribeEvent<unknown>('tray-action', (payload) => {
       if (typeof payload === 'string' && TRAY_ACTIONS.has(payload as TrayAction)) {

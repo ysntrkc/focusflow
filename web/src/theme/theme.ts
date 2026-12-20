@@ -2,6 +2,7 @@
 // phone in daylight may want different themes, so the choice does not sync. public/theme-init.js
 // applies the same key before the first paint; keep the two in step.
 
+import { t } from '../i18n'
 import { setWindowTheme } from '../native'
 
 export const THEME_STORAGE_KEY = 'focusflow.theme'
@@ -10,9 +11,9 @@ export type ThemePreference = 'system' | 'light' | 'dark'
 export type ResolvedTheme = 'light' | 'dark'
 
 export const THEME_OPTIONS: ReadonlyArray<{ value: ThemePreference; label: string }> = [
-  { value: 'system', label: 'Sistem' },
-  { value: 'light', label: 'Açık' },
-  { value: 'dark', label: 'Koyu' },
+  { value: 'system', label: t('theme.system') },
+  { value: 'light', label: t('theme.light') },
+  { value: 'dark', label: t('theme.dark') },
 ]
 
 /** Matches --ff-ground in index.css, for the browser and OS chrome. */

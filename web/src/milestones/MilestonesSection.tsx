@@ -11,6 +11,7 @@ import { projectDisplayColor } from '../tasks/projectSwatches'
 import { Button } from '../ui/Button'
 import { formatMilestoneStatusLine } from './forecast'
 import { MilestoneSheet } from './MilestoneSheet'
+import { t } from '../i18n'
 
 export interface MilestonesSectionProps {
   project: Project | null
@@ -38,10 +39,10 @@ function statusClassName(status: ForecastStatus): string {
 
 function milestoneProgress(milestone: Milestone): { label: string; value: number; max: number } | null {
   const { forecast } = milestone
-  const focusedLabel = formatFocusedSeconds(forecast.focusedSeconds) || '0 dk'
+  const focusedLabel = formatFocusedSeconds(forecast.focusedSeconds) || t('today.zeroMinutes')
   if (milestone.estimateHours !== null) {
     return {
-      label: `${focusedLabel} / ${milestone.estimateHours} sa`,
+      label: t('milestone.hoursProgress', { focused: focusedLabel, hours: milestone.estimateHours }),
       value: forecast.focusedSeconds,
       max: milestone.estimateHours * 3600,
     }
@@ -50,7 +51,7 @@ function milestoneProgress(milestone: Milestone): { label: string; value: number
     const totalSeconds = forecast.focusedSeconds + forecast.remainingSeconds
     if (totalSeconds > 0) {
       return {
-        label: `${focusedLabel} / ${formatFocusedSeconds(totalSeconds) || '0 dk'}`,
+        label: `${focusedLabel} / ${formatFocusedSeconds(totalSeconds) || t('today.zeroMinutes')}`,
         value: forecast.focusedSeconds,
         max: totalSeconds,
       }
@@ -148,7 +149,7 @@ export function MilestonesSection({
           <div className="space-y-1.5">
             <div
               role="progressbar"
-              aria-label={`${milestone.title} ilerlemesi`}
+              aria-label={t('milestone.progressOf', { title: milestone.title })}
               aria-valuemin={0}
               aria-valuemax={progress.max}
               aria-valuenow={Math.min(progress.max, progress.value)}
@@ -174,7 +175,7 @@ export function MilestonesSection({
 
         {words && words.latest !== undefined && words.target !== undefined && (
           <p className="duration-num text-[0.875rem] text-ink-soft">
-            {formatWordCount(words.latest)} / {formatWordCount(words.target)} kelime
+            {t('milestone.words', { latest: formatWordCount(words.latest), target: formatWordCount(words.target) })}
           </p>
         )}
 
@@ -191,7 +192,7 @@ export function MilestonesSection({
                 })
               }}
             >
-              Tamamlandı işaretle
+              {t('milestone.markDone')}
             </Button>
           </div>
         )}
@@ -208,40 +209,40 @@ export function MilestonesSection({
     if (projects.every((item) => item.archived)) return null
     return (
       <p className="muted text-[0.875rem]">
-        Kilometre taşı eklemek veya kelime sayımını görmek için yukarıdan bir proje seç.
+        {t('milestone.pickProject')}
       </p>
     )
   }
 
   return (
-    <section aria-label="Kilometre taşları" className="space-y-3 border-t border-b border-line py-4">
+    <section aria-label={t('milestone.sectionTitle')} className="space-y-3 border-t border-b border-line py-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-[1rem] font-semibold text-ink">Kilometre taşları</h2>
+        <h2 className="text-[1rem] font-semibold text-ink">{t('milestone.sectionTitle')}</h2>
         {project ? (
           <Button variant="ghost" onClick={openCreate}>
             <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Kilometre taşı ekle</span>
+            <span>{t('milestone.add')}</span>
           </Button>
         ) : (
-          <span className="muted text-[0.8125rem]">Eklemek için proje seç</span>
+          <span className="muted text-[0.8125rem]">{t('milestone.pickToAdd')}</span>
         )}
       </div>
 
       {milestonesQuery.isPending && (
-        <p role="status" className="muted">Kilometre taşları yükleniyor…</p>
+        <p role="status" className="muted">{t('milestone.loading')}</p>
       )}
 
       {milestonesQuery.isError && (
         <div role="alert" className="space-y-2">
           <p className="error">
-            {getErrorMessage(milestonesQuery.error, 'Kilometre taşları yüklenemedi. Tekrar deneyin.')}
+            {getErrorMessage(milestonesQuery.error, t('milestone.loadFailed'))}
           </p>
-          <Button onClick={() => { void milestonesQuery.refetch() }}>Tekrar dene</Button>
+          <Button onClick={() => { void milestonesQuery.refetch() }}>{t('common.retry')}</Button>
         </div>
       )}
 
       {milestonesQuery.isSuccess && openMilestones.length === 0 && (
-        <p className="muted">Bu projede açık kilometre taşı yok.</p>
+        <p className="muted">{t('milestone.noneOpen')}</p>
       )}
 
       {milestonesQuery.isSuccess && openMilestones.length > 0 && (
@@ -263,7 +264,7 @@ export function MilestonesSection({
             ) : (
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             )}
-            <span>Tamamlananlar</span>
+            <span>{t('milestone.done')}</span>
             <span className="duration-num">({doneMilestones.length})</span>
           </button>
           {showDone && (

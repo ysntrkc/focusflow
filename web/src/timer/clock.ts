@@ -1,4 +1,5 @@
 import type { TimerMode, TimerPhase, TimerSnapshot } from '../api/timer'
+import { t } from '../i18n'
 
 const MAX_OFFSET_SAMPLES = 5
 
@@ -168,15 +169,15 @@ export function flowNudgeThreshold(elapsedMs: number, focusMinutes: number): num
 export function phaseLabel(phase: TimerPhase): string {
   switch (phase) {
     case 'FOCUS':
-      return 'Odak'
+      return t('timer.focus')
     case 'SHORT_BREAK':
-      return 'Kısa mola'
+      return t('timer.shortBreak')
     case 'LONG_BREAK':
-      return 'Uzun mola'
+      return t('timer.longBreak')
   }
 }
 
 export function modePhaseLabel(phase: TimerPhase, mode?: TimerMode): string {
-  if (mode === 'FLOW' && phase === 'FOCUS') return 'Akış'
+  if (mode === 'FLOW' && phase === 'FOCUS') return t('timer.flow')
   return phaseLabel(phase)
 }

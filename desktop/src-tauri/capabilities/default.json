@@ -14,6 +14,7 @@
     "allow-idle-config",
     "allow-idle-reset",
     "allow-mini-toggle",
+    "allow-locale-set",
     "autostart:allow-enable",
     "autostart:allow-disable",
     "autostart:allow-is-enabled",

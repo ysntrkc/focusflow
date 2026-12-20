@@ -4,6 +4,8 @@ import { getApiOrigin } from '../native'
 import { Button } from '../ui/Button'
 import { READ_SCOPE_DESCRIPTION } from './scopeCopy'
 import { useCopy } from './useCopy'
+import { t, type MessageKey } from '../i18n'
+import { rich } from '../i18n/rich'
 
 const TABS = [
   { id: 'claude', label: 'Claude' },
@@ -25,64 +27,29 @@ function InlineCode({ children }: { children: ReactNode }) {
   )
 }
 
+const RICH_TAGS = {
+  b: (chunk: string) => <strong>{chunk}</strong>,
+  code: (chunk: string) => <InlineCode>{chunk}</InlineCode>,
+}
+
+const GUIDE_STEP_KEYS = {
+  claude: ['guide.claude.1', 'guide.claude.2', 'guide.claude.3', 'guide.claude.4'],
+  chatgpt: ['guide.chatgpt.1', 'guide.chatgpt.2', 'guide.chatgpt.3', 'guide.chatgpt.4'],
+  'claude-code': ['guide.code.1', 'guide.code.2', 'guide.code.3'],
+} as const satisfies Record<TabId, readonly MessageKey[]>
+
 function GuideSteps({ tab, mcpUrl }: { tab: TabId; mcpUrl: string }) {
-  switch (tab) {
-    case 'claude':
-      return (
-        <ol className="list-decimal space-y-2 pl-5">
-          <li>
-            <strong>claude.ai</strong> üzerinde Ayarlar → Bağlayıcılar bölümünü aç ve{' '}
-            <strong>Özel bağlayıcı ekle</strong> seçeneğini seç.
-          </li>
-          <li>
-            Ad olarak <InlineCode>FocusFlow</InlineCode>, adres olarak yukarıdaki URL&apos;yi gir;
-            OAuth alanlarını boş bırakıp ekle.
-          </li>
-          <li>
-            <strong>Bağlan</strong>&apos;a bas, FocusFlow hesabına giriş yap ve erişimi onayla.
-          </li>
-          <li>
-            Bağlayıcı Claude Desktop ve mobil uygulamada da otomatik olarak görünür.
-          </li>
-        </ol>
-      )
-    case 'chatgpt':
-      return (
-        <ol className="list-decimal space-y-2 pl-5">
-          <li>
-            ChatGPT&apos;de Settings → Apps &amp; Connectors → Advanced yolunu izle ve{' '}
-            <strong>Developer mode</strong>&apos;u aç (ücretli plan gerekir).
-          </li>
-          <li>
-            Adı <InlineCode>FocusFlow</InlineCode> olan yeni bir bağlayıcı oluştur; yukarıdaki
-            URL&apos;yi gir ve kimlik doğrulama olarak <strong>OAuth</strong> seç.
-          </li>
-          <li>
-            <strong>Connect</strong>&apos;e bas ve açılan FocusFlow sayfasında erişimi onayla.
-          </li>
-          <li>
-            Bir sohbette araçlar menüsünden FocusFlow bağlayıcısını etkinleştir.
-          </li>
-        </ol>
-      )
-    case 'claude-code':
-      return (
-        <ol className="list-decimal space-y-2 pl-5">
-          <li>
-            Terminalde şu komutu çalıştır:{' '}
-            <InlineCode>{`claude mcp add --transport http focusflow ${mcpUrl}`}</InlineCode>
-          </li>
-          <li>
-            Claude Code içinde <InlineCode>/mcp</InlineCode> komutunu çalıştır ve tarayıcıda giriş
-            yapıp onayla.
-          </li>
-          <li>
-            İstersen tarayıcıdan giriş yapmak yerine aşağıdan kişisel token oluşturup komuta{' '}
-            <InlineCode>{'--header "Authorization: Bearer ff_pat_…"'}</InlineCode> ekleyebilirsin.
-          </li>
-        </ol>
-      )
+  const params = {
+    command: `claude mcp add --transport http focusflow ${mcpUrl}`,
+    header: '--header "Authorization: Bearer ff_pat_…"',
   }
+  return (
+    <ol className="list-decimal space-y-2 pl-5">
+      {GUIDE_STEP_KEYS[tab].map((key) => (
+        <li key={key}>{rich(t(key, params), RICH_TAGS)}</li>
+      ))}
+    </ol>
+  )
 }
 
 export function ConnectGuide() {
@@ -114,10 +81,10 @@ export function ConnectGuide() {
 
   return (
     <section aria-labelledby="connect-guide-title" className="space-y-4 border-b border-line pb-8">
-      <h2 id="connect-guide-title">Asistan bağla</h2>
+      <h2 id="connect-guide-title">{t('guide.title')}</h2>
 
       <div className="space-y-1.5">
-        <label htmlFor="mcp-connector-url">Bağlayıcı adresi (URL)</label>
+        <label htmlFor="mcp-connector-url">{t('guide.url')}</label>
         <div className="flex flex-wrap items-stretch gap-2">
           <input
             id="mcp-connector-url"
@@ -128,17 +95,17 @@ export function ConnectGuide() {
             className="mt-0! min-w-0 flex-1 font-mono text-[0.875rem]"
           />
           <Button onClick={() => { void copy(mcpUrl) }}>
-            {copied ? 'Kopyalandı' : 'Kopyala'}
+            {copied ? t('guide.copied') : t('guide.copy')}
           </Button>
         </div>
         {copyError && (
           <p role="status" className="muted">
-            Kopyalanamadı. Adresi seçip elle kopyala.
+            {t('guide.copyFailed')}
           </p>
         )}
       </div>
 
-      <div role="tablist" aria-label="Asistan seç" className="flex flex-wrap gap-1 border-b border-line">
+      <div role="tablist" aria-label={t('guide.pick')} className="flex flex-wrap gap-1 border-b border-line">
         {TABS.map((item, index) => {
           const selected = item.id === activeTab
           return (

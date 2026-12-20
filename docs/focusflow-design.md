@@ -1749,3 +1749,12 @@ write. Workers never commit.
 6. **Phase 6 (2026-12-20):** no push for timers started on another device (FCM is a phase 7
    candidate); task status is online only on the phone for now; the APK ships on GitHub Releases
    like the desktop builds (§3.13).
+7. **Interface language (2026-12-20):** Turkish and English, Turkish by default, chosen per device
+   in Settings → Dil / Language (and on the sign-in and register pages). Web strings live in
+   `web/src/i18n/areas/*.ts`, Turkish beside English, resolved with `t()`; the English table must
+   name every key, so a missing translation fails the type check. The choice is stored in
+   localStorage `focusflow.locale` and read once at start, so changing it saves and reloads the
+   window; other windows (the mini timer) follow through the storage event. The desktop shell
+   gets it with `locale_set` and redraws the tray menu, the macOS app menu, the mini timer title
+   and its notifications (`desktop/src-tauri/src/i18n.rs`). Server text (problem details, the week
+   Markdown, MCP tool output, default tag names) stays Turkish for now.

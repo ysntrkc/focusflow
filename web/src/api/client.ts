@@ -6,6 +6,7 @@ import {
   secretSet,
 } from '../native'
 import type { ProblemDetail, TokenPairResponse } from './schema'
+import { t } from '../i18n'
 
 type RequestOptions = Omit<RequestInit, 'body'> & { body?: object }
 
@@ -46,7 +47,7 @@ export class ApiError extends Error {
     readonly retryAfter: string | null = null,
     readonly fatalSessionError: boolean = false,
   ) {
-    super(problem.detail || problem.title || 'İstek tamamlanamadı.')
+    super(problem.detail || problem.title || t('common.requestFailed'))
     this.name = 'ApiError'
   }
 }
@@ -176,7 +177,7 @@ export async function saveNativeRefreshToken(tokens: TokenPairResponse): Promise
       500,
       {
         title: 'Missing refresh token',
-        detail: 'Oturum yenileme anahtarı alınamadı.',
+        detail: t('common.sessionRefreshMissing'),
       },
       null,
       true,
@@ -193,7 +194,7 @@ export async function saveNativeRefreshToken(tokens: TokenPairResponse): Promise
       500,
       {
         title: 'Secret storage error',
-        detail: 'Oturum güvenli depolamaya kaydedilemedi.',
+        detail: t('common.sessionStoreFailed'),
       },
       null,
       true,
@@ -224,7 +225,7 @@ export function refreshSession(): Promise<TokenPairResponse> {
 
   const pending = withRefreshLock(async () => {
     if (currentSession !== session) {
-      throw new ApiError(401, { title: 'Session ended', detail: 'Oturum sonlandı.' })
+      throw new ApiError(401, { title: 'Session ended', detail: t('common.sessionEnded') })
     }
 
     let requestBody: { refreshToken: string } | undefined
@@ -235,13 +236,13 @@ export function refreshSession(): Promise<TokenPairResponse> {
       } catch {
         throw new ApiError(401, {
           title: 'Secret storage error',
-          detail: 'Kayıtlı oturum okunamadı.',
+          detail: t('common.storedSessionUnreadable'),
         })
       }
       if (!storedRefreshToken) {
         throw new ApiError(401, {
           title: 'No stored session',
-          detail: 'Kayıtlı oturum bulunamadı.',
+          detail: t('common.storedSessionMissing'),
         })
       }
       hadStoredSecret = true
@@ -262,13 +263,13 @@ export function refreshSession(): Promise<TokenPairResponse> {
     if (currentSession.userId !== null && refreshedUserId !== currentSession.userId) {
       throw new ApiError(401, {
         title: 'Account mismatch',
-        detail: 'Oturum başka bir hesapla değişti.',
+        detail: t('common.sessionAccountChanged'),
       })
     }
 
     if (native) {
       if (currentSession !== session) {
-        throw new ApiError(401, { title: 'Session ended', detail: 'Oturum sonlandı.' })
+        throw new ApiError(401, { title: 'Session ended', detail: t('common.sessionEnded') })
       }
       if (!tokens.refreshToken) {
         await secretDelete().catch(() => undefined)
@@ -277,7 +278,7 @@ export function refreshSession(): Promise<TokenPairResponse> {
           500,
           {
             title: 'Missing refresh token',
-            detail: 'Oturum yenileme anahtarı alınamadı.',
+            detail: t('common.sessionRefreshMissing'),
           },
           null,
           true,
@@ -293,7 +294,7 @@ export function refreshSession(): Promise<TokenPairResponse> {
           500,
           {
             title: 'Secret storage error',
-            detail: 'Oturum güvenli depolamaya kaydedilemedi.',
+            detail: t('common.sessionStoreFailed'),
           },
           null,
           true,

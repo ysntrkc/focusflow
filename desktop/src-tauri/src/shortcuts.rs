@@ -6,10 +6,8 @@ use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_global_shortcut::{GlobalShortcut, GlobalShortcutExt, Shortcut, ShortcutState};
 
+use crate::i18n::{self, Msg};
 use crate::tray;
-
-const INVALID_SHORTCUT: &str =
-    "En az iki farklı değiştirici tuş ve bir harf, rakam veya F1–F12 seç.";
 
 #[derive(Clone, Deserialize, Serialize)]
 pub struct ShortcutPair {
@@ -49,7 +47,7 @@ pub struct ShortcutController {
 fn parse_shortcut(accelerator: &str) -> Result<Shortcut, String> {
     let shortcut: Shortcut = accelerator
         .parse()
-        .map_err(|_| INVALID_SHORTCUT.to_string())?;
+        .map_err(|_| i18n::text(Msg::InvalidShortcut).to_string())?;
     let key = shortcut.key.to_string();
     let allowed = matches!(
         key.as_bytes(),
@@ -59,7 +57,7 @@ fn parse_shortcut(accelerator: &str) -> Result<Shortcut, String> {
             | [b'F', b'1', b'0'..=b'2']
     );
     if shortcut.mods.bits().count_ones() < 2 || !allowed {
-        return Err(INVALID_SHORTCUT.into());
+        return Err(i18n::text(Msg::InvalidShortcut).into());
     }
     Ok(shortcut)
 }
@@ -68,7 +66,7 @@ fn parse_pair(pair: &ShortcutPair) -> Result<[Shortcut; 2], String> {
     let toggle = parse_shortcut(&pair.toggle)?;
     let capture = parse_shortcut(&pair.capture)?;
     if toggle == capture {
-        return Err("İki kısayol farklı olmalı.".into());
+        return Err(i18n::text(Msg::ShortcutsMustDiffer).into());
     }
     Ok([toggle, capture])
 }
@@ -81,12 +79,12 @@ trait Registrar {
 impl Registrar for &GlobalShortcut<tauri::Wry> {
     fn register(&mut self, shortcut: Shortcut) -> Result<(), String> {
         GlobalShortcut::register(self, shortcut)
-            .map_err(|err| format!("Bu kısayol başka bir uygulamada kullanılıyor: {err}"))
+            .map_err(|err| i18n::shortcut_in_use(&err.to_string()))
     }
 
     fn unregister(&mut self, shortcut: Shortcut) -> Result<(), String> {
         GlobalShortcut::unregister(self, shortcut)
-            .map_err(|err| format!("Kısayol kaldırılamadı: {err}"))
+            .map_err(|err| i18n::shortcut_unregister_failed(&err.to_string()))
     }
 }
 
