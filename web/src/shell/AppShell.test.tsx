@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest'
 import { todayInTimeZone } from '../lib/date'
 import { apiUrl, defaultSettings, defaultTimerHandlers, tokens } from '../test/fixtures'
 import { renderApp } from '../test/renderApp'
+import { SIDEBAR_COLLAPSED_STORAGE_KEY } from './useSidebarCollapsed'
 
 const today = todayInTimeZone(defaultSettings.timeZone)
 
@@ -85,4 +86,36 @@ test('should_open_settings_when_ctrl_comma_is_pressed', async () => {
   fireEvent.keyDown(window, { key: ',', ctrlKey: true })
 
   expect(await screen.findByLabelText('Odak süresi (dk)')).toBeVisible()
+})
+
+test('should_collapse_rail_to_icons_and_remember_it_when_toggle_is_pressed', async () => {
+  window.localStorage.removeItem(SIDEBAR_COLLAPSED_STORAGE_KEY)
+  mockMatchMedia(true)
+  disposeApp = renderApp('/')
+
+  const rail = await screen.findByRole('navigation', { name: 'Ana gezinme' })
+  expect(within(rail).getByText('Görevler')).toBeVisible()
+
+  fireEvent.click(within(rail).getByRole('button', { name: 'Kenar çubuğunu daralt' }))
+
+  expect(within(rail).queryByText('Görevler')).toBeNull()
+  expect(within(rail).getByRole('link', { name: 'Görevler' })).toBeVisible()
+  expect(within(rail).getByRole('button', { name: 'Hızlı ekle' })).toBeVisible()
+  expect(window.localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY)).toBe('true')
+
+  fireEvent.click(within(rail).getByRole('button', { name: 'Kenar çubuğunu genişlet' }))
+
+  expect(within(rail).getByText('Görevler')).toBeVisible()
+  expect(window.localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY)).toBeNull()
+})
+
+test('should_start_collapsed_when_collapse_was_saved', async () => {
+  window.localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, 'true')
+  mockMatchMedia(true)
+  disposeApp = renderApp('/')
+
+  const rail = await screen.findByRole('navigation', { name: 'Ana gezinme' })
+  expect(within(rail).getByRole('button', { name: 'Kenar çubuğunu genişlet' })).toBeVisible()
+  expect(within(rail).queryByText('Analiz')).toBeNull()
+  window.localStorage.removeItem(SIDEBAR_COLLAPSED_STORAGE_KEY)
 })
