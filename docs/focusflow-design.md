@@ -175,6 +175,11 @@ behaviour on the server. Target layout:
 - **Left rail:** search / command palette (`Cmd/Ctrl+K`), then two groups, *Work* (Today, Focus,
   Tasks, Inbox with a pending-count badge) and *Look back* (History, Week, Insights). Pinned to the
   bottom: Quick capture, and under it Settings, which also carries the account.
+- **Command palette** (`Cmd+K` on macOS, `Ctrl+K` elsewhere, or the rail's "Ara" button; not while
+  another dialog is open): one field over a list of commands (Quick capture, start focusing or
+  pause/resume), pages (every rail page and Settings) and, once you type, active tasks; picking a
+  task opens Focus on it (`/focus?task=…`). Matching ignores case and Turkish accents; arrows move,
+  Enter runs, Esc closes.
 - **"Now" panel** on the right of Today only (timer with a progress ring, task and intent, pause or
   resume, distracted, +5 min, finish or skip break, then today's focus and the weekly goal; on
   desktop Today itself no longer repeats the goal bar). Elsewhere the running timer is a small live

@@ -8,6 +8,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
+  Search,
   Settings,
   Sun,
   type LucideIcon,
@@ -17,6 +18,7 @@ import { useInboxTasksQuery } from '../api/queries'
 import { useAuth } from '../auth/AuthProvider'
 import { t } from '../i18n'
 import { Kbd } from '../ui/Kbd'
+import { paletteShortcutLabel } from './CommandPalette'
 import { TimerPill } from './TimerPill'
 
 interface RailItem {
@@ -58,12 +60,13 @@ export interface DesktopRailProps {
   collapsed: boolean
   onToggle: () => void
   onQuickAdd: () => void
+  onOpenPalette?: () => void
   /** Show the running timer above Quick add (pages without the "Now" panel). */
   showTimer?: boolean
 }
 
 /** The wide-screen navigation: grouped links, then Quick add and Settings pinned to the bottom. */
-export function DesktopRail({ collapsed, onToggle, onQuickAdd, showTimer = false }: DesktopRailProps) {
+export function DesktopRail({ collapsed, onToggle, onQuickAdd, onOpenPalette, showTimer = false }: DesktopRailProps) {
   const { user } = useAuth()
   const inboxCount = useInboxTasksQuery().data?.length ?? 0
 
@@ -102,6 +105,24 @@ export function DesktopRail({ collapsed, onToggle, onQuickAdd, showTimer = false
           {collapsed ? <PanelLeftOpen className="size-4" aria-hidden="true" /> : <PanelLeftClose className="size-4" aria-hidden="true" />}
         </button>
       </div>
+
+      {onOpenPalette && (
+        <button
+          type="button"
+          onClick={onOpenPalette}
+          aria-label={t('palette.open')}
+          title={collapsed ? `${t('palette.open')} (${paletteShortcutLabel()})` : undefined}
+          className={`mt-3 flex min-h-9 items-center gap-2.5 rounded-[8px] border border-line bg-surface text-[0.875rem] text-ink-faint hover:text-ink ${collapsed ? 'justify-center px-0' : 'px-2.5'}`}
+        >
+          <Search className="size-4 shrink-0" aria-hidden="true" />
+          {!collapsed && (
+            <>
+              <span className="flex-1 text-left">{t('palette.search')}</span>
+              <Kbd>{paletteShortcutLabel()}</Kbd>
+            </>
+          )}
+        </button>
+      )}
 
       <div className="mt-4 flex flex-col gap-3">
         {railGroups().map((group) => (
