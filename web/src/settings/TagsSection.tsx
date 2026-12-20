@@ -257,7 +257,7 @@ export function TagsSection() {
   const latest = tags.data?.find((tag) => tag.id === action?.tag.id)
 
   return (
-    <section aria-labelledby="tag-settings-title" className="space-y-4 border-b border-line pb-8">
+    <section aria-labelledby="tag-settings-title" className="space-y-4">
       <h2 id="tag-settings-title">{t('tags.title')}</h2>
       {tags.isPending && <p role="status" className="muted">{t('tags.loading')}</p>}
       {tags.isError && (

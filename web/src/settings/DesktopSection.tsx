@@ -212,7 +212,7 @@ export function DesktopSection() {
       : t('update.downloading')
 
   return (
-    <section aria-labelledby="desktop-settings-title" className="space-y-6 border-b border-line pb-8">
+    <section aria-labelledby="desktop-settings-title" className="space-y-6">
       <h2 id="desktop-settings-title">{t('desktop.title')}</h2>
 
       {storedShortcutError && (

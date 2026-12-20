@@ -26,7 +26,7 @@ export function ThemeSection() {
   }
 
   return (
-    <section aria-labelledby="theme-settings-title" className="space-y-4 border-b border-line pb-8">
+    <section aria-labelledby="theme-settings-title" className="space-y-4">
       <h2 id="theme-settings-title">{t('theme.title')}</h2>
 
       <fieldset className="space-y-1.5">

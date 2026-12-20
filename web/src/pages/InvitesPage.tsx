@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
 import { apiRequest, getErrorMessage } from '../api/client'
 import type { InviteResponse, InviteStatus, InviteSummaryResponse } from '../api/schema'
 import { writeClipboardText } from '../native'
@@ -84,10 +83,7 @@ export function InvitesPage() {
 
   return (
     <div className="space-y-8">
-      <header className="space-y-2">
-        <Link className="text-[0.875rem]" to="/settings">{t('invites.settings')}</Link>
-        <h1>{t('invites.title')}</h1>
-      </header>
+      <h2>{t('invites.title')}</h2>
 
       <section className="space-y-4 border-b border-line pb-8" aria-labelledby="create-invite-title">
         <h2 id="create-invite-title">{t('invites.create')}</h2>

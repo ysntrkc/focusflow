@@ -1,260 +1,96 @@
-import { ChevronRight } from 'lucide-react'
-import { useMemo, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
-import { getErrorMessage } from '../api/client'
-import { defaultUserSettings, type UserSettings } from '../api/phase1'
-import { usePutSettingsMutation, useSettingsQuery } from '../api/queries'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useEffect } from 'react'
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
-import { DEFAULT_TIME_ZONE } from '../lib/date'
-import { isNativeApp } from '../native'
-import { useNotice } from '../shell/NoticeContext'
-import { Button } from '../ui/Button'
-import { TextField } from '../ui/TextField'
-import { DesktopSection } from './DesktopSection'
-import { LanguageSection } from './LanguageSection'
-import { SoundSection } from './SoundSection'
-import { TagsSection } from './TagsSection'
-import { ThemeSection } from './ThemeSection'
 import { t } from '../i18n'
+import { isNativeApp } from '../native'
+import { useIsDesktop } from '../shell/useIsDesktop'
+import {
+  lastSettingsCategory,
+  rememberSettingsCategory,
+  visibleGroups,
+  type SettingsCategoryId,
+  type SettingsGroup,
+} from './categories'
 
-function getTimeZoneOptions(currentTimeZone: string): string[] {
-  let zones: string[]
-  if (typeof Intl !== 'undefined' && typeof Intl.supportedValuesOf === 'function') {
-    zones = Intl.supportedValuesOf('timeZone')
-  } else {
-    zones = [DEFAULT_TIME_ZONE, 'UTC']
-  }
-
-  const set = new Set(zones)
-  set.add(DEFAULT_TIME_ZONE)
-  if (currentTimeZone) set.add(currentTimeZone)
-  return Array.from(set)
+function useSettingsGroups(): SettingsGroup[] {
+  const { user } = useAuth()
+  return visibleGroups({ native: isNativeApp(), admin: user?.role === 'ADMIN' })
 }
 
-function SettingsForm({ initial }: { initial: UserSettings }) {
-  const { showNotice } = useNotice()
-  const putSettings = usePutSettingsMutation()
+function activeCategory(pathname: string): SettingsCategoryId | null {
+  const segment = pathname.replace(/^\/settings\/?/, '').split('/')[0]
+  return segment ? (segment as SettingsCategoryId) : null
+}
 
-  const [focusMinutes, setFocusMinutes] = useState(String(initial.focusMinutes))
-  const [shortBreakMinutes, setShortBreakMinutes] = useState(String(initial.shortBreakMinutes))
-  const [longBreakMinutes, setLongBreakMinutes] = useState(String(initial.longBreakMinutes))
-  const [longBreakEvery, setLongBreakEvery] = useState(String(initial.longBreakEvery))
-  const [weeklyGoalHours, setWeeklyGoalHours] = useState(String(initial.weeklyGoalHours))
-  const [timeZone, setTimeZone] = useState(initial.timeZone || DEFAULT_TIME_ZONE)
-
-  const timeZones = useMemo(() => getTimeZoneOptions(timeZone), [timeZone])
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (putSettings.isPending) return
-
-    putSettings.mutate(
-      {
-        focusMinutes: Number(focusMinutes),
-        shortBreakMinutes: Number(shortBreakMinutes),
-        longBreakMinutes: Number(longBreakMinutes),
-        longBreakEvery: Number(longBreakEvery),
-        weeklyGoalHours: Number(weeklyGoalHours),
-        timeZone,
-      },
-      {
-        onSuccess: () => {
-          showNotice(t('settings.saved'))
-        },
-      },
-    )
-  }
-
+function CategoryNav({ groups }: { groups: SettingsGroup[] }) {
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TextField
-          id="settings-focus-minutes"
-          label={t('settings.focusMinutes')}
-          type="number"
-          min={1}
-          max={180}
-          required
-          value={focusMinutes}
-          onChange={(event) => setFocusMinutes(event.target.value)}
-        />
-        <TextField
-          id="settings-short-break-minutes"
-          label={t('settings.shortBreakMinutes')}
-          type="number"
-          min={1}
-          max={60}
-          required
-          value={shortBreakMinutes}
-          onChange={(event) => setShortBreakMinutes(event.target.value)}
-        />
-        <TextField
-          id="settings-long-break-minutes"
-          label={t('settings.longBreakMinutes')}
-          type="number"
-          min={1}
-          max={120}
-          required
-          value={longBreakMinutes}
-          onChange={(event) => setLongBreakMinutes(event.target.value)}
-        />
-        <TextField
-          id="settings-long-break-every"
-          label={t('settings.longBreakEvery')}
-          type="number"
-          min={1}
-          max={12}
-          required
-          value={longBreakEvery}
-          onChange={(event) => setLongBreakEvery(event.target.value)}
-        />
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TextField
-          id="settings-weekly-goal-hours"
-          label={t('settings.weeklyGoalHours')}
-          type="number"
-          min={1}
-          max={168}
-          required
-          value={weeklyGoalHours}
-          onChange={(event) => setWeeklyGoalHours(event.target.value)}
-        />
-        <div>
-          <label htmlFor="settings-time-zone">{t('settings.timeZone')}</label>
-          <select
-            id="settings-time-zone"
-            value={timeZone}
-            onChange={(event) => setTimeZone(event.target.value)}
-          >
-            {timeZones.map((zone) => (
-              <option key={zone} value={zone}>
-                {zone}
-              </option>
-            ))}
-          </select>
+    <nav aria-label={t('settings.categories')} className="flex flex-col gap-3.5">
+      {groups.map((group) => (
+        <div key={group.id} className="flex flex-col gap-0.5">
+          <p aria-hidden="true" className="px-2.5 pb-1 text-[0.6875rem] leading-4 font-bold tracking-[0.06em] text-ink-faint uppercase">
+            {group.label}
+          </p>
+          {group.categories.map(({ id, label, icon: Icon, deviceOnly }) => (
+            <NavLink
+              key={id}
+              to={`/settings/${id}`}
+              className={({ isActive }) =>
+                `flex min-h-11 items-center gap-2.5 rounded-[8px] px-2.5 text-[0.875rem] no-underline lg:min-h-9 ${
+                  isActive ? 'bg-hema-soft font-semibold text-hema' : 'font-medium text-ink hover:bg-surface'
+                }`
+              }
+            >
+              <Icon className="size-[17px] shrink-0" aria-hidden="true" />
+              <span className="flex-1">{label}</span>
+              {deviceOnly && <span className="text-[0.6875rem] text-ink-faint">{t('settings.thisDevice')}</span>}
+              <ChevronRight className="size-4 text-ink-faint lg:hidden" aria-hidden="true" />
+            </NavLink>
+          ))}
         </div>
-      </div>
-
-      {putSettings.isError && (
-        <p role="alert" className="error">
-          {getErrorMessage(putSettings.error, t('settings.saveFailed'))}
-        </p>
-      )}
-
-      <div>
-        <Button variant="primary" type="submit" disabled={putSettings.isPending}>
-          {putSettings.isPending ? t('common.saving') : t('common.save')}
-        </Button>
-      </div>
-    </form>
+      ))}
+    </nav>
   )
 }
 
+/** Settings: a category menu on the left and the chosen category on the right; a list then a page on phones. */
 export function SettingsPage() {
-  const { user, signOut } = useAuth()
-  const settings = useSettingsQuery()
-  const [signingOut, setSigningOut] = useState(false)
-  const [signOutError, setSignOutError] = useState('')
+  const isDesktop = useIsDesktop()
+  const groups = useSettingsGroups()
+  const { pathname } = useLocation()
+  const category = activeCategory(pathname)
+  const allowed = groups.flatMap((group) => group.categories.map((c) => c.id))
 
-  async function handleSignOut() {
-    if (signingOut) return
-    setSigningOut(true)
-    setSignOutError('')
-    try {
-      await signOut()
-    } catch (error) {
-      setSignOutError(getErrorMessage(error, t('settings.signOutFailed')))
-    } finally {
-      setSigningOut(false)
-    }
+  useEffect(() => {
+    if (category && (allowed as string[]).includes(category)) rememberSettingsCategory(category)
+  }, [category, allowed])
+
+  if (!category && isDesktop) {
+    return <Navigate to={`/settings/${lastSettingsCategory(allowed)}`} replace />
   }
 
-  const currentSettings = settings.data ?? defaultUserSettings
-  const formKey = settings.data ? JSON.stringify(settings.data) : 'default'
-
   return (
-    <div className="space-y-10">
-      <header>
-        <h1>{t('settings.title')}</h1>
-      </header>
-
-      <section aria-labelledby="timer-settings-title" className="space-y-4 border-b border-line pb-8">
-        <h2 id="timer-settings-title">{t('settings.timerSection')}</h2>
-        {settings.isPending && (
-          <p role="status" className="muted">{t('settings.loading')}</p>
-        )}
-        {settings.isError && (
-          <div role="alert" className="space-y-2">
-            <p className="error">
-              {getErrorMessage(settings.error, t('settings.loadFailed'))}
-            </p>
-            <Button onClick={() => { void settings.refetch() }}>{t('common.retry')}</Button>
+    <div className="space-y-6">
+      {category && !isDesktop ? (
+        <Link to="/settings" className="inline-flex min-h-11 items-center gap-1 text-[0.875rem] font-semibold no-underline">
+          <ChevronLeft className="size-4" aria-hidden="true" />
+          {t('settings.title')}
+        </Link>
+      ) : (
+        <h1 className="text-[1.625rem] leading-8 font-bold tracking-[-0.01em]">{t('settings.title')}</h1>
+      )}
+      <div className="flex flex-wrap items-start gap-10">
+        {(isDesktop || !category) && (
+          <div className="w-full lg:sticky lg:top-6 lg:w-[220px] lg:shrink-0">
+            <CategoryNav groups={groups} />
           </div>
         )}
-        {!settings.isPending && !settings.isError && (
-          <SettingsForm key={formKey} initial={currentSettings} />
+        {category && (
+          <div className="min-w-0 flex-[1_1_480px] lg:max-w-[45rem]">
+            <Outlet />
+          </div>
         )}
-      </section>
-
-      <ThemeSection />
-
-      <LanguageSection />
-
-      <SoundSection />
-
-      <TagsSection />
-
-      {isNativeApp() && <DesktopSection />}
-
-      <section aria-labelledby="assistants-settings-title" className="space-y-3 border-b border-line pb-8">
-        <h2 id="assistants-settings-title">{t('settings.assistants')}</h2>
-        <div className="border-y border-line">
-          <Link
-            to="/settings/assistants"
-            className="flex min-h-11 items-center justify-between gap-3 py-3 text-ink no-underline hover:text-hema"
-          >
-            <span className="font-semibold">
-              {t('settings.assistants')}{' '}
-              <span className="font-normal text-ink-soft">— Claude, ChatGPT, Claude Code</span>
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-ink-soft" aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
-
-      {user?.role === 'ADMIN' && (
-        <section aria-labelledby="admin-settings-title" className="space-y-3 border-b border-line pb-8">
-          <h2 id="admin-settings-title">{t('settings.admin')}</h2>
-          <p>
-            <Link to="/settings/invites">{t('settings.manageInvites')}</Link>
-          </p>
-        </section>
-      )}
-
-      <section aria-labelledby="account-settings-title" className="space-y-4">
-        <h2 id="account-settings-title">{t('settings.account')}</h2>
-        {user && (
-          <p className="muted">
-            {user.displayName} · {user.email}
-          </p>
-        )}
-        <div className="space-y-2">
-          <Button
-            onClick={() => { void handleSignOut() }}
-            disabled={signingOut}
-            aria-describedby={signOutError ? 'logout-error' : undefined}
-          >
-            {signingOut ? t('settings.signingOut') : t('settings.signOut')}
-          </Button>
-          {signOutError && (
-            <p className="error" id="logout-error" role="alert">
-              {signOutError}
-            </p>
-          )}
-        </div>
-      </section>
+      </div>
     </div>
   )
 }

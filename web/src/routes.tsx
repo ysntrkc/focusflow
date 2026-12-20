@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Navigate, Outlet, useSearchParams, type RouteObject } from 'react-router'
 import { AssistantsPage } from './assistants/AssistantsPage'
 import { consentPath, isConsentId } from './assistants/consentLink'
@@ -10,7 +11,15 @@ import { InsightsPage } from './insights/InsightsPage'
 import { InvitesPage } from './pages/InvitesPage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
+import { AccountSettings } from './settings/AccountSettings'
+import { DesktopSection } from './settings/DesktopSection'
+import { FocusSettings } from './settings/FocusSettings'
+import { RegionSettings } from './settings/RegionSettings'
 import { SettingsPage } from './settings/SettingsPage'
+import { SoundSection } from './settings/SoundSection'
+import { TagsSection } from './settings/TagsSection'
+import { ThemeSection } from './settings/ThemeSection'
+import { isNativeApp } from './native'
 import { AppShell } from './shell/AppShell'
 import { TasksPage } from './tasks/TasksPage'
 import { TodayPage } from './today/TodayPage'
@@ -32,6 +41,10 @@ function LoginRoute() {
 function SignedInRoute() {
   const { user } = useAuth()
   return user ? <AppShell /> : <Navigate to="/login" replace />
+}
+
+function NativeOnly({ children }: { children: ReactNode }) {
+  return isNativeApp() ? children : <Navigate to="/settings" replace />
 }
 
 function AdminRoute() {
@@ -56,11 +69,24 @@ export const routes: RouteObject[] = [
           { path: '/history', element: <HistoryPage /> },
           { path: '/week', element: <WeekPage /> },
           { path: '/insights', element: <InsightsPage /> },
-          { path: '/settings', element: <SettingsPage /> },
-          { path: '/settings/assistants', element: <AssistantsPage /> },
           {
-            element: <AdminRoute />,
-            children: [{ path: '/settings/invites', element: <InvitesPage /> }],
+            path: '/settings',
+            element: <SettingsPage />,
+            children: [
+              { path: 'focus', element: <FocusSettings /> },
+              { path: 'appearance', element: <ThemeSection /> },
+              { path: 'language', element: <RegionSettings /> },
+              { path: 'sound', element: <SoundSection /> },
+              { path: 'tags', element: <TagsSection /> },
+              { path: 'desktop', element: <NativeOnly><DesktopSection /></NativeOnly> },
+              { path: 'assistants', element: <AssistantsPage /> },
+              { path: 'account', element: <AccountSettings /> },
+              {
+                element: <AdminRoute />,
+                children: [{ path: 'invites', element: <InvitesPage /> }],
+              },
+              { path: '*', element: <Navigate to="/settings" replace /> },
+            ],
           },
         ],
       },

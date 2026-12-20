@@ -85,6 +85,7 @@ test('stores cached profile on sign-in and clears it on sign-out', async () => {
 
   // Navigate to Settings and sign out.
   await visitor.click(await screen.findByRole('link', { name: 'Ayarlar' }))
+  await visitor.click(await screen.findByRole('link', { name: 'Hesap' }))
   await visitor.click(await screen.findByRole('button', { name: 'Çıkış yap' }))
 
   expect(await screen.findByRole('heading', { name: 'Giriş yap' })).toBeVisible()

@@ -27,10 +27,113 @@ afterEach(() => {
 })
 afterAll(() => server.close())
 
-test('loads and saves user settings including time zone', async () => {
+test('should_autosave_focus_length_when_the_field_loses_focus', async () => {
+  const saved: UserSettings[] = []
+  server.use(
+    http.put(apiUrl('/settings'), async ({ request }) => {
+      const body = await request.json() as UserSettings
+      saved.push(body)
+      return HttpResponse.json(body)
+    }),
+  )
+
+  const visitor = userEvent.setup()
+  disposeApp = renderApp('/settings/focus')
+
+  const focusInput = await screen.findByLabelText('Odak süresi (dk)')
+  expect(focusInput).toHaveValue(25)
+  expect(screen.queryByRole('link', { name: 'Yönetim' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Masaüstü' })).toBeNull()
+
+  await visitor.clear(focusInput)
+  await visitor.type(focusInput, '50')
+  expect(saved).toHaveLength(0)
+  await visitor.tab()
+
+  await waitFor(() => {
+    expect(saved).toEqual([{ ...defaultSettings, focusMinutes: 50 }])
+  })
+  expect(await screen.findByRole('status')).toHaveTextContent('Kaydedildi')
+})
+
+test('should_apply_a_preset_and_reject_out_of_range_values', async () => {
+  const saved: UserSettings[] = []
+  server.use(
+    http.put(apiUrl('/settings'), async ({ request }) => {
+      const body = await request.json() as UserSettings
+      saved.push(body)
+      return HttpResponse.json(body)
+    }),
+  )
+
+  const visitor = userEvent.setup()
+  disposeApp = renderApp('/settings/focus')
+
+  await visitor.click(await screen.findByRole('button', { name: /Derin çalışma/ }))
+  await waitFor(() => {
+    expect(saved.at(-1)).toMatchObject({ focusMinutes: 50, shortBreakMinutes: 10, longBreakMinutes: 20 })
+  })
+
+  const focusInput = screen.getByLabelText('Odak süresi (dk)')
+  await visitor.clear(focusInput)
+  await visitor.type(focusInput, '0{Enter}')
+  expect(await screen.findByText(/tam sayı olmalı/)).toBeVisible()
+  expect(saved).toHaveLength(1)
+})
+
+test('should_send_a_change_made_during_a_save_after_it_without_undoing_the_first', async () => {
+  const saved: UserSettings[] = []
+  let releaseFirst: (() => void) | undefined
+  server.use(
+    http.put(apiUrl('/settings'), async ({ request }) => {
+      const body = await request.json() as UserSettings
+      saved.push(body)
+      if (saved.length === 1) await new Promise<void>((resolve) => { releaseFirst = resolve })
+      return HttpResponse.json(body)
+    }),
+  )
+
+  const visitor = userEvent.setup()
+  disposeApp = renderApp('/settings/focus')
+
+  const focusInput = await screen.findByLabelText('Odak süresi (dk)')
+  await visitor.clear(focusInput)
+  await visitor.type(focusInput, '50{Enter}')
+  await waitFor(() => expect(saved).toHaveLength(1))
+
+  const shortBreak = screen.getByLabelText('Kısa mola (dk)')
+  await visitor.clear(shortBreak)
+  await visitor.type(shortBreak, '10{Enter}')
+  expect(saved).toHaveLength(1)
+  expect(focusInput).toHaveValue(50)
+
+  releaseFirst?.()
+  await waitFor(() => expect(saved).toHaveLength(2))
+  expect(saved[1]).toEqual({ ...defaultSettings, focusMinutes: 50, shortBreakMinutes: 10 })
+  expect(await screen.findByRole('status')).toHaveTextContent('Kaydedildi')
+  expect(focusInput).toHaveValue(50)
+  expect(shortBreak).toHaveValue(10)
+})
+
+test('should_offer_retry_when_region_settings_fail_to_load', async () => {
+  let fail = true
+  server.use(
+    http.get(apiUrl('/settings'), () => (fail ? HttpResponse.error() : HttpResponse.json(defaultSettings))),
+  )
+
+  const visitor = userEvent.setup()
+  disposeApp = renderApp('/settings/language')
+
+  expect(await screen.findByText('Ayarlar yüklenemedi. Tekrar deneyin.')).toBeVisible()
+  expect(screen.getByLabelText('Saat dilimi')).toBeDisabled()
+  fail = false
+  await visitor.click(screen.getByRole('button', { name: 'Tekrar dene' }))
+  await waitFor(() => expect(screen.getByLabelText('Saat dilimi')).toBeEnabled())
+})
+
+test('should_autosave_time_zone_when_changed', async () => {
   let saved: UserSettings | undefined
   server.use(
-    http.get(apiUrl('/settings'), () => HttpResponse.json(defaultSettings)),
     http.put(apiUrl('/settings'), async ({ request }) => {
       saved = await request.json() as UserSettings
       return HttpResponse.json(saved)
@@ -38,27 +141,15 @@ test('loads and saves user settings including time zone', async () => {
   )
 
   const visitor = userEvent.setup()
-  disposeApp = renderApp('/settings')
+  disposeApp = renderApp('/settings/language')
 
-  const focusInput = await screen.findByLabelText('Odak süresi (dk)')
-  expect(focusInput).toHaveValue(25)
-  expect(screen.getByLabelText('Saat dilimi')).toHaveValue('Europe/Istanbul')
-  expect(screen.queryByRole('link', { name: 'Davetleri yönet' })).toBeNull()
-  expect(screen.queryByRole('heading', { name: 'Masaüstü' })).toBeNull()
-
-  await visitor.clear(focusInput)
-  await visitor.type(focusInput, '50')
-  await visitor.selectOptions(screen.getByLabelText('Saat dilimi'), 'Europe/Berlin')
-  await visitor.click(screen.getByRole('button', { name: 'Kaydet' }))
+  const zone = await screen.findByLabelText('Saat dilimi')
+  await waitFor(() => expect(zone).toHaveValue('Europe/Istanbul'))
+  await visitor.selectOptions(zone, 'Europe/Berlin')
 
   await waitFor(() => {
-    expect(saved).toEqual({
-      ...defaultSettings,
-      focusMinutes: 50,
-      timeZone: 'Europe/Berlin',
-    })
+    expect(saved).toEqual({ ...defaultSettings, timeZone: 'Europe/Berlin' })
   })
-  expect(await screen.findByRole('status')).toHaveTextContent('Ayarlar kaydedildi')
 })
 
 test('should_add_rename_recolor_and_delete_a_tag', async () => {
@@ -94,7 +185,7 @@ test('should_add_rename_recolor_and_delete_a_tag', async () => {
   )
 
   const visitor = userEvent.setup()
-  disposeApp = renderApp('/settings')
+  disposeApp = renderApp('/settings/tags')
   const section = within(await screen.findByRole('region', { name: 'Etiketler' }))
 
   await visitor.type(section.getByLabelText('Yeni etiket adı'), 'Literatür')
@@ -153,7 +244,7 @@ test('should_retry_tag_edits_with_the_reviewed_version_until_the_user_confirms_a
   )
 
   const visitor = userEvent.setup()
-  disposeApp = renderApp('/settings', queryClient)
+  disposeApp = renderApp('/settings/tags', queryClient)
   await visitor.click(await screen.findByRole('button', { name: 'Okuma düzenle' }))
   const form = within(screen.getByRole('dialog', { name: 'Etiketi düzenle' }))
   const name = form.getByLabelText('Etiket adı')
@@ -195,7 +286,7 @@ test('should_replace_the_tag_draft_when_loading_the_reviewed_server_copy', async
   )
 
   const visitor = userEvent.setup()
-  disposeApp = renderApp('/settings')
+  disposeApp = renderApp('/settings/tags')
   await visitor.click(await screen.findByRole('button', { name: 'Okuma düzenle' }))
   const form = within(screen.getByRole('dialog', { name: 'Etiketi düzenle' }))
   await visitor.type(form.getByLabelText('Etiket adı'), ' taslağı')
@@ -210,7 +301,7 @@ test('should_replace_the_tag_draft_when_loading_the_reviewed_server_copy', async
 test('should_save_sound_preferences_on_this_device_when_changed', async () => {
   window.localStorage.removeItem(SOUND_SETTINGS_STORAGE_KEY)
   const visitor = userEvent.setup()
-  disposeApp = renderApp('/settings')
+  disposeApp = renderApp('/settings/sound')
 
   const soundSelect = await screen.findByLabelText('Odak bitiş sesi')
   expect(soundSelect).toHaveValue('chime')
@@ -233,7 +324,7 @@ test('should_switchInterfaceToEnglish_when_englishIsPicked', async () => {
     setLocale(locale)
     return Promise.resolve()
   })
-  disposeApp = renderApp('/settings')
+  disposeApp = renderApp('/settings/language')
 
   const language = await screen.findByLabelText('Dil', { selector: 'select' })
   expect(language).toHaveValue('tr')
@@ -242,10 +333,12 @@ test('should_switchInterfaceToEnglish_when_englishIsPicked', async () => {
   expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('en')
 
   disposeApp()
-  disposeApp = renderApp('/settings')
+  disposeApp = renderApp('/settings/focus')
   expect(await screen.findByRole('heading', { name: 'Settings', level: 1 })).toBeInTheDocument()
   expect(await screen.findByLabelText('Focus length (min)')).toHaveValue(25)
-  expect(screen.getByLabelText('Language', { selector: 'select' })).toHaveValue('en')
+  disposeApp()
+  disposeApp = renderApp('/settings/language')
+  expect(await screen.findByLabelText('Language', { selector: 'select' })).toHaveValue('en')
 
   reload.mockRestore()
   setLocale('tr')
