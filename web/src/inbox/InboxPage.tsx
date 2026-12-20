@@ -12,6 +12,7 @@ import {
 } from '../api/queries'
 import { todayInTimeZone } from '../lib/date'
 import { Button } from '../ui/Button'
+import { PageHeader } from '../ui/PageHeader'
 import { intlLocale, t } from '../i18n'
 
 const dateFormat = new Intl.DateTimeFormat(intlLocale(), { dateStyle: 'medium', timeStyle: 'short' })
@@ -147,9 +148,10 @@ export function InboxPage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1>{t('inbox.title')}</h1>
-      </header>
+      <PageHeader
+        title={t('inbox.title')}
+        meta={inbox.data && inbox.data.length > 0 ? t('inbox.count', { count: inbox.data.length }) : undefined}
+      />
 
       {inbox.isPending && (
         <p role="status" className="muted">{t('inbox.loading')}</p>
@@ -205,7 +207,7 @@ export function InboxPage() {
       )}
 
       {!inbox.isPending && !inbox.isError && items.length > 0 && (
-        <ul className="divide-y divide-line border-t border-b border-line">
+        <ul className="card divide-y divide-line px-4">
           {items.map((task) => {
             const isBusy = busyId === task.id
             return (

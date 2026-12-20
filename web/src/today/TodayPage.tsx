@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ExternalLink, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ExternalLink, Flag, Plus, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { getErrorMessage } from '../api/client'
@@ -35,6 +35,8 @@ import { useIsDesktop } from '../shell/useIsDesktop'
 import { TaskRowMenu } from '../tasks/TaskRowMenu'
 import { useTimer, useTimerCommands } from '../timer/TimerProvider'
 import { Button } from '../ui/Button'
+import { Card } from '../ui/Card'
+import { PageHeader } from '../ui/PageHeader'
 import { ExternalAnchor } from '../ui/ExternalLink'
 import { t } from '../i18n'
 
@@ -158,10 +160,25 @@ export function TodayPage() {
 
   return (
     <div className="space-y-8">
-      <header className="space-y-1">
-        <h1>{t('today.title')}</h1>
-        {todayDate && <p className="muted">{formatCalendarDateHeading(todayDate)}</p>}
-      </header>
+      <PageHeader
+        title={t('today.title')}
+        meta={todayDate
+          ? (
+              <>
+                <time dateTime={todayDate}>{formatCalendarDateHeading(todayDate)}</time>
+                {plannedTasks.length > 0 && <span>{` · ${t('today.taskCount', { count: plannedTasks.length })}`}</span>}
+              </>
+            )
+          : undefined}
+        actions={heroTask && !isLoading && !loadError
+          ? (
+              <Link to="/tasks" className="button">
+                <Plus className="size-4" aria-hidden="true" />
+                {t('today.pick')}
+              </Link>
+            )
+          : undefined}
+      />
 
       {!isLoading && !loadError && todayMilestone && (
         <section aria-label={t('today.milestone')}>
@@ -169,7 +186,7 @@ export function TodayPage() {
             type="button"
             onClick={handleTodayMilestoneClick}
             disabled={timerCommands.isPending}
-            className="flex w-full flex-wrap items-center justify-between gap-2 rounded-[10px] border border-line bg-surface px-4 py-2.5 text-left text-[0.9375rem] hover:border-hema"
+            className="card flex w-full flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-left text-[0.9375rem] hover:border-hema"
           >
             <span className="min-w-0 font-medium text-ink wrap-anywhere">
               {formatTodayMilestoneLine(todayMilestone.milestone)}
@@ -206,7 +223,7 @@ export function TodayPage() {
       )}
 
       {!isLoading && !loadError && plannedTasks.length === 0 && (
-        <section className="space-y-4 py-6">
+        <section className="card space-y-4 p-8 text-center">
           <p className="text-[1.25rem] font-semibold text-ink">{t('today.pickTitle')}</p>
           <p className="muted">
             {t('today.pickHint')}
@@ -220,11 +237,15 @@ export function TodayPage() {
       )}
 
       {!isLoading && !loadError && heroTask && (
-        <section aria-labelledby="today-hero-title" className="space-y-5 border-b border-line pb-8">
+        <Card as="section" aria-labelledby="today-hero-title" className="space-y-5 p-6">
           <div className="space-y-2">
+            <p className="inline-flex items-center gap-2 text-[0.8125rem] font-semibold text-hema">
+              <span aria-hidden="true" className="size-2 rounded-full bg-hema" />
+              {t('today.now')}
+            </p>
             <h2
               id="today-hero-title"
-              className="text-[1.625rem] font-semibold leading-[1.2] text-ink sm:text-[2.125rem]"
+              className="text-[1.375rem] leading-7 font-bold tracking-[-0.01em] text-ink sm:text-[1.625rem] sm:leading-8"
             >
               {heroTask.title}
             </h2>
@@ -242,8 +263,10 @@ export function TodayPage() {
           </div>
 
           {(heroTask.resumeNote || heroReturnHref) && (
-            <div className="space-y-1.5 border-l-2 border-line pl-4">
-              <p className="text-[0.875rem] font-semibold text-ink-soft">{t('timer.resumeNote')}</p>
+            <div className="flex gap-3 rounded-[10px] bg-surface-sunken p-3.5">
+              <Flag className="mt-0.5 size-[18px] shrink-0 text-dab" aria-hidden="true" />
+              <div className="min-w-0 space-y-1">
+              <p className="text-[0.8125rem] font-semibold text-ink-soft">{t('timer.resumeNote')}</p>
               {heroTask.resumeNote && (
                 <p className="text-[1rem] text-ink">{heroTask.resumeNote}</p>
               )}
@@ -258,6 +281,7 @@ export function TodayPage() {
                   </ExternalAnchor>
                 </p>
               )}
+              </div>
             </div>
           )}
 
@@ -290,18 +314,18 @@ export function TodayPage() {
               {t('today.removeFromToday')}
             </Button>
           </div>
-        </section>
+        </Card>
       )}
 
       {!isLoading && !loadError && plannedTasks.length > 0 && !heroTask && (
-        <section className="space-y-3 border-b border-line pb-6">
-          <p className="text-[1.25rem] font-semibold text-dab">{t('today.allDone')}</p>
+        <Card as="section" padded className="space-y-3">
+          <p className="text-[1.25rem] font-semibold text-sage">{t('today.allDone')}</p>
           <div>
             <Link to="/tasks" className="button">
               {t('today.pick')}
             </Link>
           </div>
-        </section>
+        </Card>
       )}
 
       {week.data && !isDesktop && (
@@ -313,14 +337,14 @@ export function TodayPage() {
       {runningRuns.length > 0 && (
         <section aria-labelledby="today-running-runs-title" className="space-y-2">
           <div className="flex items-baseline justify-between gap-2">
-            <h2 id="today-running-runs-title" className="text-[1rem] font-semibold text-ink-soft">
+            <h2 id="today-running-runs-title" className="text-[1rem] font-bold text-ink">
               {t('today.runningRuns')}
             </h2>
             <Link to="/history" className="text-[0.875rem] font-semibold text-hema hover:underline">
               {t('today.history')}
             </Link>
           </div>
-          <ul className="divide-y divide-line border-y border-line">
+          <ul className="card divide-y divide-line px-4">
             {runningRuns.map((run) => {
               const elapsed = formatFocusedSeconds(runDurationSeconds(run, nowMs)) || t('today.zeroMinutes')
               return (
@@ -338,8 +362,8 @@ export function TodayPage() {
 
       {dateReady && followUps.length > 0 && (
         <section aria-labelledby="today-follow-up-title" className="space-y-3">
-          <h2 id="today-follow-up-title" className="text-[1rem] font-semibold text-ink-soft">{t('today.followUpTime')}</h2>
-          <ul className="divide-y divide-line border-y border-line">
+          <h2 id="today-follow-up-title" className="text-[1rem] font-bold text-ink">{t('today.followUpTime')}</h2>
+          <ul className="card divide-y divide-line px-4">
             {followUps.map((task) => (
               <li key={task.id} className="flex items-start justify-between gap-3 py-3.5">
                 <div className="min-w-0 space-y-1 wrap-anywhere">
@@ -366,10 +390,10 @@ export function TodayPage() {
 
       {!isLoading && !loadError && remainingTasks.length > 0 && (
         <section aria-labelledby="today-list-title" className="space-y-3">
-          <h2 id="today-list-title" className="text-[1rem] font-semibold text-ink-soft">
+          <h2 id="today-list-title" className="text-[1rem] font-bold text-ink">
             {t('today.rest')}
           </h2>
-          <ul className="divide-y divide-line border-t border-b border-line">
+          <ul className="card divide-y divide-line px-4">
             {remainingTasks.map((task) => {
               const planIndex = orderedIds.indexOf(task.id)
               const isDone = task.status === 'DONE'

@@ -26,6 +26,7 @@ import { TagChip, TagLabel } from './TagChip'
 import { TaskEditSheet } from './TaskEditSheet'
 import { TaskRowMenu } from './TaskRowMenu'
 import { t } from '../i18n'
+import { PageHeader } from '../ui/PageHeader'
 
 interface TaskRowProps {
   task: Task
@@ -276,7 +277,7 @@ export function TasksPage() {
   }
 
   const renderRows = (tasks: Task[]) => (
-    <ul className="divide-y divide-line border-t border-b border-line">
+    <ul className="card divide-y divide-line px-4">
       {tasks.map((task) => (
         <TaskRow
           key={task.id}
@@ -306,7 +307,7 @@ export function TasksPage() {
     if (tasks.length === 0) return null
     return (
       <section aria-label={title} className="space-y-2">
-        <h2 className="text-[1rem] font-semibold text-ink-soft">{title}</h2>
+        <h2 className="text-[1rem] font-bold text-ink">{title}</h2>
         {renderRows(tasks)}
       </section>
     )
@@ -314,9 +315,7 @@ export function TasksPage() {
 
   return (
     <div className="space-y-7">
-      <header>
-        <h1>{t('tasks.title')}</h1>
-      </header>
+      <PageHeader title={t('tasks.title')} />
 
       <ProjectsSection
         projects={projects.data ?? []}
