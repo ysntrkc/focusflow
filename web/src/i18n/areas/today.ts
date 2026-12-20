@@ -3,6 +3,8 @@ import { defineMessages } from '../define'
 export const today = defineMessages(
   {
     'today.title': 'Bugün',
+    'today.taskCount': '{count} görev',
+    'today.now': 'Şu an',
     'today.milestone': 'Kilometre taşı',
     'today.lateOthers': '+{count} geride',
     'today.loading': 'Bugünün planı yükleniyor…',
@@ -30,6 +32,8 @@ export const today = defineMessages(
   },
   {
     'today.title': 'Today',
+    'today.taskCount': { one: '{count} task', other: '{count} tasks' },
+    'today.now': 'Now',
     'today.milestone': 'Milestone',
     'today.lateOthers': '+{count} behind',
     'today.loading': "Loading today's plan…",
