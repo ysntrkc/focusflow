@@ -3,7 +3,7 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --ff-ground: #F5F6F9;
   --ff-surface: #FFFFFF;
   --ff-ink: #1D1E2C;
@@ -16,19 +16,20 @@
   --ff-danger: #B3261E;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ff-ground: #10121A;
-    --ff-surface: #191C27;
-    --ff-ink: #E7E8EF;
-    --ff-ink-soft: #A3A6B8;
-    --ff-line: #2A2E3D;
-    --ff-hema: #9C98F0;
-    --ff-hema-ink: #10121A;
-    --ff-eosin: #F08DAA;
-    --ff-dab: #D29A63;
-    --ff-danger: #F2B8B5;
-  }
+/* data-theme is always set before the first paint (public/theme-init.js, then src/theme/theme.ts)
+   from the per-device choice: light, dark, or the OS preference. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ff-ground: #10121A;
+  --ff-surface: #191C27;
+  --ff-ink: #E7E8EF;
+  --ff-ink-soft: #A3A6B8;
+  --ff-line: #2A2E3D;
+  --ff-hema: #9C98F0;
+  --ff-hema-ink: #10121A;
+  --ff-eosin: #F08DAA;
+  --ff-dab: #D29A63;
+  --ff-danger: #F2B8B5;
 }
 
 @theme inline {

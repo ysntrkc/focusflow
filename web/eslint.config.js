@@ -26,4 +26,11 @@ export default tseslint.config(
       globals: { ...globals.serviceworker },
     },
   },
+  {
+    files: ['public/theme-init.js'],
+    languageOptions: {
+      sourceType: 'script',
+      globals: { ...globals.browser },
+    },
+  },
 )

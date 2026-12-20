@@ -137,6 +137,12 @@ the return link. Everything else in this list is phase 2.
   On wide screens (≥ 1024 px) the left navigation rail and the right timer panel stay fixed at
   full height while the page scrolls; the rail collapses to icons only, and that choice is kept
   per device in localStorage.
+- **Theme** (added 2026-12-20): Settings > Görünüm offers Sistem / Açık / Koyu, per device in
+  localStorage (`focusflow.theme`, default Sistem = follow the OS), not synced. `public/theme-init.js`
+  sets `data-theme` on `<html>` before the first paint (external file: the desktop CSP allows no
+  inline script); `src/theme/theme.ts` keeps it current when the OS or the choice changes. The
+  desktop main window also sets its native title-bar theme (`setTheme`, null for Sistem); the mini
+  timer picks the choice up from localStorage.
 
 **Later**
 

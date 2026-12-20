@@ -162,6 +162,7 @@ export const tauriNative: NativeBridge = {
     }
   },
   setWindowFullscreen: (fullscreen) => getCurrentWindow().setFullscreen(fullscreen),
+  setWindowTheme: (theme) => getCurrentWindow().setTheme(theme),
   getShortcutError: () => invoke<string | null>('shortcut_error_get').catch(() => null),
   onTrayAction: (handler) =>
     subscribeEvent<unknown>('tray-action', (payload) => {
