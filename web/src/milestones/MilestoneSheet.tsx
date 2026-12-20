@@ -11,6 +11,7 @@ import {
 import { Button } from '../ui/Button'
 import { Sheet } from '../ui/Sheet'
 import { TextField } from '../ui/TextField'
+import { t } from '../i18n'
 
 export interface MilestoneSheetProps {
   open: boolean
@@ -148,7 +149,7 @@ function MilestoneForm({
       <fieldset className="min-w-0 space-y-4" disabled={isPending}>
         <TextField
           id="milestone-title"
-          label="Başlık"
+          label={t('milestone.title')}
           maxLength={120}
           value={title}
           onChange={(event) => setTitle(event.target.value)}
@@ -158,7 +159,7 @@ function MilestoneForm({
         <div className="grid gap-4 sm:grid-cols-3">
           <TextField
             id="milestone-due-on"
-            label="Son tarih"
+            label={t('milestone.dueOn')}
             type="date"
             value={dueOn}
             onChange={(event) => setDueOn(event.target.value)}
@@ -166,23 +167,23 @@ function MilestoneForm({
           />
           <TextField
             id="milestone-estimate-hours"
-            label="Tahmini süre (saat)"
+            label={t('milestone.estimateHours')}
             type="number"
             min={1}
             max={2000}
             step={1}
-            placeholder="Örn. 10"
+            placeholder={t('milestone.estimatePlaceholder')}
             value={estimateHours}
             onChange={(event) => setEstimateHours(event.target.value)}
           />
           <TextField
             id="milestone-target-words"
-            label="Hedef kelime"
+            label={t('milestone.targetWords')}
             type="number"
             min={1}
             max={1000000}
             step={1}
-            placeholder="Örn. 20000"
+            placeholder={t('milestone.targetWordsPlaceholder')}
             value={targetWords}
             onChange={(event) => setTargetWords(event.target.value)}
           />
@@ -190,28 +191,28 @@ function MilestoneForm({
 
         {saveError && (
           <p role="alert" className="error">
-            {getErrorMessage(saveError, 'Kilometre taşı kaydedilemedi. Tekrar deneyin.')}
+            {getErrorMessage(saveError, t('milestone.saveFailed'))}
           </p>
         )}
 
         <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
           <Button variant="ghost" onClick={onClose}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button variant="primary" type="submit" disabled={!canSave || isPending}>
-            {isPending ? 'Kaydediliyor…' : 'Kaydet'}
+            {isPending ? t('common.saving') : t('common.save')}
           </Button>
         </div>
 
         {milestone && (
-          <section aria-label="Bağlı görevler" className="space-y-3 border-t border-line pt-4">
+          <section aria-label={t('milestone.linkedTasks')} className="space-y-3 border-t border-line pt-4">
             <div className="flex items-baseline justify-between gap-2">
               <h3 className="text-[0.875rem] font-semibold text-ink">
-                Bağlı görevler ({linkedCount})
+                {t('milestone.linkedTasksCount', { count: linkedCount })}
               </h3>
             </div>
             {linkedCount === 0 && (
-              <p className="muted">Bağlı görev yok — ilerleme görünmez</p>
+              <p className="muted">{t('milestone.noLinkedTasks')}</p>
             )}
             {openProjectTasks.length > 0 && (
               <ul className="divide-y divide-line border-y border-line">
@@ -236,7 +237,7 @@ function MilestoneForm({
             )}
             {linkError && (
               <p role="alert" className="error">
-                {getErrorMessage(linkError, 'Görev bağlantısı güncellenemedi. Tekrar deneyin.')}
+                {getErrorMessage(linkError, t('milestone.linkFailed'))}
               </p>
             )}
           </section>
@@ -246,24 +247,24 @@ function MilestoneForm({
           <div className="space-y-3 border-t border-line pt-4">
             <div className="flex flex-wrap items-center gap-2">
               <Button onClick={handleToggleDone} disabled={isPending}>
-                {milestone.doneAt === null ? 'Tamamlandı işaretle' : 'Yeniden aç'}
+                {milestone.doneAt === null ? t('milestone.markDone') : t('milestone.reopen')}
               </Button>
               {!confirmDelete && (
                 <Button variant="danger" onClick={() => setConfirmDelete(true)} disabled={isPending}>
-                  Kilometre taşını sil
+                  {t('milestone.delete')}
                 </Button>
               )}
             </div>
 
             {confirmDelete && (
               <div className="space-y-2">
-                <p className="text-[0.875rem] text-ink">Bu kilometre taşını silmek istiyor musunuz?</p>
+                <p className="text-[0.875rem] text-ink">{t('milestone.deleteConfirm')}</p>
                 <div className="flex flex-wrap items-center gap-2">
                   <Button variant="danger" onClick={handleConfirmDelete} disabled={deleteMilestone.isPending}>
-                    {deleteMilestone.isPending ? 'Siliniyor…' : 'Silmeyi onayla'}
+                    {deleteMilestone.isPending ? t('common.deleting') : t('common.confirmDelete')}
                   </Button>
                   <Button variant="ghost" onClick={() => setConfirmDelete(false)}>
-                    Vazgeç
+                    {t('common.cancel')}
                   </Button>
                 </div>
               </div>
@@ -271,7 +272,7 @@ function MilestoneForm({
 
             {deleteError && (
               <p role="alert" className="error">
-                {getErrorMessage(deleteError, 'Kilometre taşı silinemedi. Tekrar deneyin.')}
+                {getErrorMessage(deleteError, t('milestone.deleteFailed'))}
               </p>
             )}
           </div>
@@ -291,7 +292,7 @@ export function MilestoneSheet({
   return (
     <Sheet
       open={open}
-      title={milestone ? 'Kilometre taşını düzenle' : 'Yeni kilometre taşı'}
+      title={milestone ? t('milestone.edit') : t('milestone.new')}
       onClose={onClose}
     >
       {open && (

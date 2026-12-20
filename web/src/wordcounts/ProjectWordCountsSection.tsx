@@ -14,6 +14,7 @@ import {
   startOfDayInstantInTimeZone,
 } from '../lib/date'
 import { Button } from '../ui/Button'
+import { t } from '../i18n'
 
 export interface ProjectWordCountsSectionProps {
   project: Project
@@ -44,11 +45,11 @@ export function ProjectWordCountsSection({ project }: ProjectWordCountsSectionPr
 
   if (query.isError) {
     return (
-      <section aria-label="Kelime sayımı" className="space-y-2 border-b border-line pb-4">
+      <section aria-label={t('words.title')} className="space-y-2 border-b border-line pb-4">
         <p role="alert" className="error">
-          {getErrorMessage(query.error, 'Kelime sayımı yüklenemedi. Tekrar deneyin.')}
+          {getErrorMessage(query.error, t('words.loadFailed'))}
         </p>
-        <Button onClick={() => { void query.refetch() }}>Tekrar dene</Button>
+        <Button onClick={() => { void query.refetch() }}>{t('common.retry')}</Button>
       </section>
     )
   }
@@ -89,25 +90,25 @@ export function ProjectWordCountsSection({ project }: ProjectWordCountsSectionPr
   const latestDateLabel = formatShortCalendarDate(dateKeyInTimeZone(latestPoint.countedAt, timeZone ?? undefined))
 
   return (
-    <section aria-label="Kelime sayımı" className="space-y-3 border-b border-line pb-4">
+    <section aria-label={t('words.title')} className="space-y-3 border-b border-line pb-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[1rem] font-semibold text-ink">Kelime sayımı</h2>
+        <h2 className="text-[1rem] font-semibold text-ink">{t('words.title')}</h2>
         <span className="duration-num text-[0.9375rem] font-semibold text-ink">
-          {formatWordCount(latestPoint.words)} kelime
+          {t('words.count', { n: formatWordCount(latestPoint.words), count: latestPoint.words })}
         </span>
       </div>
 
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[0.875rem]">
         {todayChange && todayChange.delta !== undefined ? (
           <span className="duration-num text-dab">
-            Bugün: {formatWordDelta(todayChange.delta, Boolean(todayChange.fromFirst))}
+            {t('words.today', { delta: formatWordDelta(todayChange.delta, Boolean(todayChange.fromFirst)) })}
           </span>
         ) : (
-          <span className="muted">Bugün ölçüm yok</span>
+          <span className="muted">{t('words.noneToday')}</span>
         )}
         {periodChange && periodChange.delta !== undefined && (
           <span className="duration-num text-ink-soft">
-            Son 30 gün: {formatWordDelta(periodChange.delta, Boolean(periodChange.fromFirst))}
+            {t('words.last30', { delta: formatWordDelta(periodChange.delta, Boolean(periodChange.fromFirst)) })}
           </span>
         )}
       </div>
@@ -116,7 +117,10 @@ export function ProjectWordCountsSection({ project }: ProjectWordCountsSectionPr
         <svg
           viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
           role="img"
-          aria-label={`${project.name} kelime sayımı grafiği: son ölçüm ${formatWordCount(latestPoint.words)} kelime`}
+          aria-label={t('words.chart', {
+            project: project.name,
+            words: t('words.count', { n: formatWordCount(latestPoint.words), count: latestPoint.words }),
+          })}
           className="h-18 w-full overflow-visible text-hema"
           preserveAspectRatio="none"
         >

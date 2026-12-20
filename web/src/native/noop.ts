@@ -29,6 +29,7 @@ export const noopNative: NativeBridge = {
   setWindowFullscreen: () => Promise.resolve(),
   setWindowTheme: () => Promise.resolve(),
   getShortcutError: () => Promise.resolve(null),
+  setLocale: () => Promise.resolve(),
   onTrayAction: () => noopUnsubscribe,
   onShortcut: () => noopUnsubscribe,
   onMenuAction: () => noopUnsubscribe,

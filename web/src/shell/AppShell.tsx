@@ -30,7 +30,15 @@ import { syncIdleThresholdToNative } from '../desktop/idleSettings'
 import { UpdateBanner } from '../desktop/UpdateBanner'
 import { TimerBoundDesktopUpdaterProvider } from '../desktop/useUpdater'
 import { dateKeyInTimeZone, formatTimeInTimeZone } from '../lib/date'
-import { isNativeApp, onMenuAction, onShortcut, onSystemWake, onTrayAction, onWindowFocus } from '../native'
+import {
+  isNativeApp,
+  onMenuAction,
+  onShortcut,
+  onSystemWake,
+  onTrayAction,
+  onWindowFocus,
+  setNativeLocale,
+} from '../native'
 import { initShortcutErrorMonitor } from '../native/shortcutError'
 import {
   extractFailedSessionRanges,
@@ -42,16 +50,17 @@ import { NoticeProvider, useNotice } from './NoticeContext'
 import { isMacPlatform, isSettingsShortcut } from './settingsShortcut'
 import { useIsDesktop } from './useIsDesktop'
 import { useSidebarCollapsed } from './useSidebarCollapsed'
+import { getLocale, t } from '../i18n'
 
 const desktopNavItems = [
-  { to: '/', label: 'Bugün', icon: Sun, end: true },
-  { to: '/focus', label: 'Odak', icon: Clock, end: false },
-  { to: '/tasks', label: 'Görevler', icon: CheckSquare, end: false },
-  { to: '/inbox', label: 'Gelen kutusu', icon: Inbox, end: false },
-  { to: '/history', label: 'Geçmiş', icon: History, end: false },
-  { to: '/week', label: 'Haftalık özet', icon: CalendarDays, end: false },
-  { to: '/insights', label: 'Analiz', icon: BarChart3, end: false },
-  { to: '/settings', label: 'Ayarlar', icon: Settings, end: false },
+  { to: '/', label: t('nav.today'), icon: Sun, end: true },
+  { to: '/focus', label: t('nav.focus'), icon: Clock, end: false },
+  { to: '/tasks', label: t('nav.tasks'), icon: CheckSquare, end: false },
+  { to: '/inbox', label: t('nav.inbox'), icon: Inbox, end: false },
+  { to: '/history', label: t('nav.history'), icon: History, end: false },
+  { to: '/week', label: t('nav.week'), icon: CalendarDays, end: false },
+  { to: '/insights', label: t('nav.insights'), icon: BarChart3, end: false },
+  { to: '/settings', label: t('nav.settings'), icon: Settings, end: false },
 ] as const
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -128,6 +137,7 @@ function ShellLayout() {
   useEffect(() => {
     if (!isNativeApp()) return
     initShortcutErrorMonitor()
+    void setNativeLocale(getLocale()).catch(() => undefined)
     void syncIdleThresholdToNative().catch(() => undefined)
 
     const unsubscribeTray = onTrayAction((action) => {
@@ -214,7 +224,7 @@ function ShellLayout() {
           <button
             type="button"
             onClick={clearNotice}
-            aria-label="Bildirimi kapat"
+            aria-label={t('shell.dismissNotice')}
             className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-[8px] text-ink-soft hover:text-ink"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -243,7 +253,7 @@ function ShellLayout() {
               <button
                 type="button"
                 onClick={() => dismissFailedSync(entry.syncId)}
-                aria-label="Uyarıyı kapat"
+                aria-label={t('shell.dismissWarning')}
                 className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-[8px] text-ink-soft hover:text-ink"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -264,7 +274,7 @@ function ShellLayout() {
                 to="/history?add=1"
                 className="font-semibold text-hema underline"
               >
-                Geçmiş&apos;te elle ekle
+                {t('shell.addInHistory')}
               </Link>
             </p>
           </div>
@@ -277,7 +287,7 @@ function ShellLayout() {
     return (
       <div className="flex min-h-dvh bg-ground text-ink">
         <nav
-          aria-label="Ana gezinme"
+          aria-label={t('nav.main')}
           className={[
             'sticky top-0 flex h-dvh shrink-0 flex-col justify-between overflow-y-auto border-r border-line bg-ground py-6',
             sidebarCollapsed ? 'w-16 px-2' : 'w-52 px-3',
@@ -293,8 +303,8 @@ function ShellLayout() {
               <button
                 type="button"
                 onClick={toggleSidebar}
-                aria-label={sidebarCollapsed ? 'Kenar çubuğunu genişlet' : 'Kenar çubuğunu daralt'}
-                title={sidebarCollapsed ? 'Kenar çubuğunu genişlet' : 'Kenar çubuğunu daralt'}
+                aria-label={sidebarCollapsed ? t('shell.expandSidebar') : t('shell.collapseSidebar')}
+                title={sidebarCollapsed ? t('shell.expandSidebar') : t('shell.collapseSidebar')}
                 aria-expanded={!sidebarCollapsed}
                 className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-[8px] text-ink-soft hover:bg-surface hover:text-ink"
               >
@@ -325,14 +335,14 @@ function ShellLayout() {
             <button
               type="button"
               onClick={() => setCaptureOpen(true)}
-              aria-label={sidebarCollapsed ? 'Hızlı ekle' : undefined}
-              title={sidebarCollapsed ? 'Hızlı ekle (n)' : undefined}
+              aria-label={sidebarCollapsed ? t('shell.quickAdd') : undefined}
+              title={sidebarCollapsed ? t('shell.quickAddShortcut') : undefined}
               className={`button w-full text-ink-soft ${sidebarCollapsed ? 'justify-center px-0' : 'justify-start'}`}
             >
               <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
               {!sidebarCollapsed && (
                 <>
-                  <span>Hızlı ekle</span>
+                  <span>{t('shell.quickAdd')}</span>
                   <kbd className="ml-auto rounded border border-line px-1.5 py-0.5 text-[0.75rem] text-ink-soft">
                     n
                   </kbd>
@@ -365,7 +375,7 @@ function ShellLayout() {
         <div className="flex items-center gap-1">
           <NavLink
             to="/insights"
-            aria-label="Analiz"
+            aria-label={t('nav.insights')}
             className={({ isActive }) =>
               `inline-flex min-h-11 min-w-11 items-center justify-center rounded-[8px] no-underline ${isActive ? 'text-hema' : 'text-ink-soft'}`
             }
@@ -374,7 +384,7 @@ function ShellLayout() {
           </NavLink>
           <NavLink
             to="/inbox"
-            aria-label="Gelen kutusu"
+            aria-label={t('nav.inbox')}
             className={({ isActive }) =>
               `inline-flex min-h-11 min-w-11 items-center justify-center rounded-[8px] no-underline ${isActive ? 'text-hema' : 'text-ink-soft'}`
             }
@@ -383,7 +393,7 @@ function ShellLayout() {
           </NavLink>
           <NavLink
             to="/settings"
-            aria-label="Ayarlar"
+            aria-label={t('nav.settings')}
             className={({ isActive }) =>
               `inline-flex min-h-11 min-w-11 items-center justify-center rounded-[8px] no-underline ${isActive ? 'text-hema' : 'text-ink-soft'}`
             }
@@ -401,20 +411,20 @@ function ShellLayout() {
       </main>
 
       <nav
-        aria-label="Alt gezinme"
+        aria-label={t('nav.bottom')}
         className="fixed inset-x-0 bottom-0 z-30 flex items-center border-t border-line bg-surface px-1 pb-[env(safe-area-inset-bottom)]"
       >
         <NavLink to="/" end className={bottomLinkClass}>
           <Sun className="h-5 w-5" aria-hidden="true" />
-          <span>Bugün</span>
+          <span>{t('nav.today')}</span>
         </NavLink>
         <NavLink to="/focus" className={bottomLinkClass}>
           <Clock className="h-5 w-5" aria-hidden="true" />
-          <span>Odak</span>
+          <span>{t('nav.focus')}</span>
         </NavLink>
         <button
           type="button"
-          aria-label="Gelen kutusuna ekle"
+          aria-label={t('shell.addToInbox')}
           onClick={() => setCaptureOpen(true)}
           className="mx-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-[8px] bg-hema text-hema-ink"
         >
@@ -422,11 +432,11 @@ function ShellLayout() {
         </button>
         <NavLink to="/tasks" className={bottomLinkClass}>
           <CheckSquare className="h-5 w-5" aria-hidden="true" />
-          <span>Görevler</span>
+          <span>{t('nav.tasks')}</span>
         </NavLink>
         <NavLink to="/history" className={bottomLinkClass}>
           <History className="h-5 w-5" aria-hidden="true" />
-          <span>Geçmiş</span>
+          <span>{t('nav.history')}</span>
         </NavLink>
       </nav>
 

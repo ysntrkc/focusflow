@@ -8,6 +8,7 @@ import {
   openMainWindow,
   sendMiniAction,
 } from './bridge'
+import { t } from '../i18n'
 
 const INITIAL_MINI_STATE: MiniStatePayload = {
   status: 'IDLE',
@@ -20,7 +21,7 @@ const INITIAL_MINI_STATE: MiniStatePayload = {
   pausedRemainingMs: null,
   focusMinutes: null,
   taskTitle: null,
-  display: 'Hazır',
+  display: t('mini.ready'),
   revision: -1,
 }
 
@@ -42,22 +43,22 @@ function getSubtitle(state: MiniStatePayload): string {
   if (trimmed) return trimmed
   switch (state.phase) {
     case 'FOCUS':
-      return state.mode === 'FLOW' ? 'Akış' : 'Serbest odak'
+      return state.mode === 'FLOW' ? t('mini.flow') : t('mini.freeFocus')
     case 'SHORT_BREAK':
-      return 'Kısa mola'
+      return t('mini.shortBreak')
     case 'LONG_BREAK':
-      return 'Uzun mola'
+      return t('mini.longBreak')
   }
 }
 
 function getPrimaryAction(state: MiniStatePayload): { label: string; action: MiniAction; pause: boolean } {
   switch (state.status) {
     case 'IDLE':
-      return { label: 'Odaklan', action: 'start-focus', pause: false }
+      return { label: t('mini.focus'), action: 'start-focus', pause: false }
     case 'RUNNING':
-      return { label: 'Duraklat', action: 'pause', pause: true }
+      return { label: t('mini.pause'), action: 'pause', pause: true }
     case 'PAUSED':
-      return { label: 'Devam et', action: 'resume', pause: false }
+      return { label: t('mini.resume'), action: 'resume', pause: false }
   }
 }
 
@@ -166,8 +167,8 @@ export function MiniTimer() {
       <div className="flex shrink-0 flex-col gap-1 opacity-55 transition-opacity group-hover:opacity-100">
         <button
           type="button"
-          aria-label="Kapat"
-          title="Kapat"
+          aria-label={t('common.close')}
+          title={t('common.close')}
           onClick={() => { void closeMiniWindow().catch(() => undefined) }}
           className="inline-flex h-6 w-6 items-center justify-center rounded-[6px] text-ink-soft hover:bg-ground hover:text-ink"
         >
@@ -175,8 +176,8 @@ export function MiniTimer() {
         </button>
         <button
           type="button"
-          aria-label="Aç"
-          title="FocusFlow'u aç"
+          aria-label={t('mini.open')}
+          title={t('mini.openApp')}
           onClick={() => { void openMainWindow().catch(() => undefined) }}
           className="inline-flex h-6 w-6 items-center justify-center rounded-[6px] text-ink-soft hover:bg-ground hover:text-ink"
         >

@@ -4,6 +4,7 @@ import type { ChecklistItem } from '../api/phase1'
 import { uuidv7 } from '../lib/uuidv7'
 import { Button } from '../ui/Button'
 import { TextField } from '../ui/TextField'
+import { t } from '../i18n'
 
 export const MAX_CHECKLIST_ITEMS = 50
 const MAX_TEXT_LENGTH = 200
@@ -38,7 +39,7 @@ export function ChecklistEditor({ items, onChange, newText, onNewTextChange }: {
 
   return (
     <fieldset className="space-y-2 border-t border-line pt-2">
-      <legend className="text-[0.875rem] font-semibold">Kontrol listesi</legend>
+      <legend className="text-[0.875rem] font-semibold">{t('task.field.checklist')}</legend>
       {items.length > 0 && (
         <ul className="divide-y divide-line border-b border-line">
           {items.map((item, index) => (
@@ -50,7 +51,7 @@ export function ChecklistEditor({ items, onChange, newText, onNewTextChange }: {
                   onChange={(event) => updateItem(item.id, { done: event.target.checked })}
                   className="h-5 w-5"
                 />
-                <span className="sr-only">{item.text.trim() || `Liste maddesi ${index + 1}`} tamamlandı</span>
+                <span className="sr-only">{t('checklist.itemDone', { item: item.text.trim() || t('checklist.item', { n: index + 1 }) })}</span>
               </label>
               <TextField
                 ref={(input) => {
@@ -58,7 +59,7 @@ export function ChecklistEditor({ items, onChange, newText, onNewTextChange }: {
                   else itemInputs.current.delete(item.id)
                 }}
                 id={`checklist-${item.id}`}
-                label={`Liste maddesi ${index + 1}`}
+                label={t('checklist.item', { n: index + 1 })}
                 hideLabel
                 className="min-w-0 flex-1"
                 value={item.text}
@@ -71,7 +72,7 @@ export function ChecklistEditor({ items, onChange, newText, onNewTextChange }: {
               />
               <Button
                 variant="ghost"
-                aria-label={`${item.text.trim() || `Liste maddesi ${index + 1}`} sil`}
+                aria-label={t('checklist.deleteItem', { item: item.text.trim() || t('checklist.item', { n: index + 1 }) })}
                 className="min-w-11 shrink-0 px-2 text-danger"
                 onClick={() => removeItem(item.id, index)}
               >
@@ -85,7 +86,7 @@ export function ChecklistEditor({ items, onChange, newText, onNewTextChange }: {
         <TextField
           ref={newItemInput}
           id="checklist-new-item"
-          label="Yeni liste maddesi"
+          label={t('checklist.newItem')}
           className="min-w-0 flex-1"
           value={newText}
           maxLength={MAX_TEXT_LENGTH}
@@ -98,9 +99,9 @@ export function ChecklistEditor({ items, onChange, newText, onNewTextChange }: {
             }
           }}
         />
-        <Button onClick={addItem} disabled={isFull || !newText.trim()}>Ekle</Button>
+        <Button onClick={addItem} disabled={isFull || !newText.trim()}>{t('common.add')}</Button>
       </div>
-      {isFull && <p className="muted">Kontrol listesine en fazla 50 madde eklenebilir.</p>}
+      {isFull && <p className="muted">{t('checklist.full')}</p>}
     </fieldset>
   )
 }

@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { useNotice } from '../shell/NoticeContext'
 import { Button } from '../ui/Button'
 import { FocusCountdown } from './FocusCountdown'
+import { t } from '../i18n'
 
 const CONTROLS_IDLE_MS = 3000
 
@@ -121,7 +122,7 @@ export function FullscreenFocus({
     <section
       ref={rootRef}
       tabIndex={-1}
-      aria-label="Tam ekran odak"
+      aria-label={t('focus.fullscreenLabel')}
       className={`fixed inset-0 z-50 flex items-center justify-center outline-none ${washClass} ${controlsVisible ? '' : 'cursor-none'}`}
     >
       <div className="absolute left-6 top-6 max-w-[45vw] space-y-1 sm:left-10 sm:top-10">
@@ -143,7 +144,7 @@ export function FullscreenFocus({
           <button
             type="button"
             onClick={clearNotice}
-            aria-label="Bildirimi kapat"
+            aria-label={t('shell.dismissNotice')}
             className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-[8px] text-ink-soft hover:text-ink"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -155,8 +156,8 @@ export function FullscreenFocus({
         <button
           type="button"
           onClick={onExit}
-          aria-label="Tam ekrandan çık"
-          title="Tam ekrandan çık (Esc)"
+          aria-label={t('focus.exitFullscreen')}
+          title={t('focus.exitFullscreenTitle')}
           className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[8px] text-ink-soft hover:text-ink"
         >
           <Minimize2 className="h-5 w-5" aria-hidden="true" />
@@ -172,31 +173,31 @@ export function FullscreenFocus({
 
       <div
         role="group"
-        aria-label="Zamanlayıcı kontrolleri"
+        aria-label={t('focus.controls')}
         className={`absolute bottom-6 right-6 flex flex-wrap items-center justify-end gap-2.5 transition-opacity duration-300 sm:bottom-10 sm:right-10 ${fadeClass}`}
       >
         {isRunning && (
           <Button variant="primary" disabled={pending} onClick={onPause}>
-            Duraklat
+            {t('timer.pause')}
           </Button>
         )}
         {isPaused && (
           <Button variant="primary" disabled={pending} onClick={onResume}>
-            Devam et
+            {t('timer.resume')}
           </Button>
         )}
         {!isBreakPhase ? (
           <>
             <Button disabled={pending} onClick={onDistracted}>
-              {distractions > 0 ? `Dağıldım (${distractions})` : 'Dağıldım'}
+              {distractions > 0 ? t('timer.distractedCount', { count: distractions }) : t('timer.distracted')}
             </Button>
             <Button disabled={pending} onClick={onFinish}>
-              Bitir
+              {t('timer.finish')}
             </Button>
           </>
         ) : (
           <Button variant="ghost" disabled={pending} onClick={onSkipBreak}>
-            Molayı atla
+            {t('timer.skipBreak')}
           </Button>
         )}
       </div>

@@ -12,8 +12,9 @@ import {
 } from '../api/queries'
 import { todayInTimeZone } from '../lib/date'
 import { Button } from '../ui/Button'
+import { intlLocale, t } from '../i18n'
 
-const dateFormat = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium', timeStyle: 'short' })
+const dateFormat = new Intl.DateTimeFormat(intlLocale(), { dateStyle: 'medium', timeStyle: 'short' })
 
 type RetryAction =
   | { kind: 'add-to-today'; task: Task }
@@ -41,7 +42,7 @@ export function InboxPage() {
         })
 
     if (!resolvedSettings.timeZone) {
-      throw new Error('Saat dilimi yüklenemedi. Tekrar deneyin.')
+      throw new Error(t('inbox.timeZoneFailed'))
     }
 
     const resolvedDate = todayInTimeZone(resolvedSettings.timeZone)
@@ -89,8 +90,8 @@ export function InboxPage() {
           getErrorMessage(
             error,
             taskMovedToTodo
-              ? 'Görev bugünün planına eklenemedi. Tekrar deneyin.'
-              : 'Bugünün planı yüklenemedi. Tekrar deneyin.',
+              ? t('inbox.addToTodayFailed')
+              : t('inbox.dayPlanLoadFailed'),
           ),
         )
       }
@@ -118,7 +119,7 @@ export function InboxPage() {
       })
     } catch (error) {
       setRetryAction({ kind: 'plan-only', date, taskId })
-      setActionError(getErrorMessage(error, 'Görev bugünün planına eklenemedi. Tekrar deneyin.'))
+      setActionError(getErrorMessage(error, t('inbox.addToTodayFailed')))
     } finally {
       setBusyId(null)
     }
@@ -137,7 +138,7 @@ export function InboxPage() {
       })
     } catch (error) {
       if (!(error instanceof ApiError && error.status === 409)) {
-        setActionError(getErrorMessage(error, 'Görev güncellenemedi. Tekrar deneyin.'))
+        setActionError(getErrorMessage(error, t('inbox.updateFailed')))
       }
     } finally {
       setBusyId(null)
@@ -147,19 +148,19 @@ export function InboxPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1>Gelen kutusu</h1>
+        <h1>{t('inbox.title')}</h1>
       </header>
 
       {inbox.isPending && (
-        <p role="status" className="muted">Gelen kutusu yükleniyor…</p>
+        <p role="status" className="muted">{t('inbox.loading')}</p>
       )}
 
       {inbox.isError && (
         <div role="alert" className="space-y-2">
           <p className="error">
-            {getErrorMessage(inbox.error, 'Gelen kutusu yüklenemedi. Tekrar deneyin.')}
+            {getErrorMessage(inbox.error, t('inbox.loadFailed'))}
           </p>
-          <Button onClick={() => { void inbox.refetch() }}>Tekrar dene</Button>
+          <Button onClick={() => { void inbox.refetch() }}>{t('common.retry')}</Button>
         </div>
       )}
 
@@ -168,7 +169,7 @@ export function InboxPage() {
           <p className="error">{actionError}</p>
           {retryAction && (
             <Button disabled={busyId !== null} onClick={() => { void retryLastAction() }}>
-              Tekrar dene
+              {t('common.retry')}
             </Button>
           )}
         </div>
@@ -179,7 +180,7 @@ export function InboxPage() {
           <p className="error">
             {getErrorMessage(
               settings.error ?? dayPlan.error,
-              'Bugünün planı yüklenemedi. Tekrar deneyin.',
+              t('inbox.dayPlanLoadFailed'),
             )}
           </p>
           <Button
@@ -191,15 +192,15 @@ export function InboxPage() {
               }
             }}
           >
-            Tekrar dene
+            {t('common.retry')}
           </Button>
         </div>
       )}
 
       {!inbox.isPending && !inbox.isError && items.length === 0 && (
         <section className="space-y-2 py-6">
-          <p className="text-[1.25rem] font-semibold text-ink">Gelen kutusu boş</p>
-          <p className="muted">Aklına gelenleri hızlıca yakalayıp buradan sıraya alabilirsin.</p>
+          <p className="text-[1.25rem] font-semibold text-ink">{t('inbox.empty')}</p>
+          <p className="muted">{t('inbox.emptyHint')}</p>
         </section>
       )}
 
@@ -223,21 +224,21 @@ export function InboxPage() {
                     disabled={isBusy || settings.isError}
                     onClick={() => { void addToToday(task) }}
                   >
-                    Bugüne ekle
+                    {t('inbox.addToToday')}
                   </Button>
                   <Button
                     variant="secondary"
                     disabled={isBusy}
                     onClick={() => { void setStatus(task, 'TODO') }}
                   >
-                    Yapılacak
+                    {t('inbox.toTodo')}
                   </Button>
                   <Button
                     variant="ghost"
                     disabled={isBusy}
                     onClick={() => { void setStatus(task, 'DROPPED') }}
                   >
-                    Bırak
+                    {t('inbox.drop')}
                   </Button>
                 </div>
               </li>

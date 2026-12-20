@@ -11,9 +11,11 @@ import { useNotice } from '../shell/NoticeContext'
 import { Button } from '../ui/Button'
 import { TextField } from '../ui/TextField'
 import { DesktopSection } from './DesktopSection'
+import { LanguageSection } from './LanguageSection'
 import { SoundSection } from './SoundSection'
 import { TagsSection } from './TagsSection'
 import { ThemeSection } from './ThemeSection'
+import { t } from '../i18n'
 
 function getTimeZoneOptions(currentTimeZone: string): string[] {
   let zones: string[]
@@ -57,7 +59,7 @@ function SettingsForm({ initial }: { initial: UserSettings }) {
       },
       {
         onSuccess: () => {
-          showNotice('Ayarlar kaydedildi')
+          showNotice(t('settings.saved'))
         },
       },
     )
@@ -68,7 +70,7 @@ function SettingsForm({ initial }: { initial: UserSettings }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           id="settings-focus-minutes"
-          label="Odak süresi (dk)"
+          label={t('settings.focusMinutes')}
           type="number"
           min={1}
           max={180}
@@ -78,7 +80,7 @@ function SettingsForm({ initial }: { initial: UserSettings }) {
         />
         <TextField
           id="settings-short-break-minutes"
-          label="Kısa mola (dk)"
+          label={t('settings.shortBreakMinutes')}
           type="number"
           min={1}
           max={60}
@@ -88,7 +90,7 @@ function SettingsForm({ initial }: { initial: UserSettings }) {
         />
         <TextField
           id="settings-long-break-minutes"
-          label="Uzun mola (dk)"
+          label={t('settings.longBreakMinutes')}
           type="number"
           min={1}
           max={120}
@@ -98,7 +100,7 @@ function SettingsForm({ initial }: { initial: UserSettings }) {
         />
         <TextField
           id="settings-long-break-every"
-          label="Uzun mola aralığı (oturum)"
+          label={t('settings.longBreakEvery')}
           type="number"
           min={1}
           max={12}
@@ -111,7 +113,7 @@ function SettingsForm({ initial }: { initial: UserSettings }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           id="settings-weekly-goal-hours"
-          label="Haftalık hedef (saat)"
+          label={t('settings.weeklyGoalHours')}
           type="number"
           min={1}
           max={168}
@@ -120,7 +122,7 @@ function SettingsForm({ initial }: { initial: UserSettings }) {
           onChange={(event) => setWeeklyGoalHours(event.target.value)}
         />
         <div>
-          <label htmlFor="settings-time-zone">Saat dilimi</label>
+          <label htmlFor="settings-time-zone">{t('settings.timeZone')}</label>
           <select
             id="settings-time-zone"
             value={timeZone}
@@ -137,13 +139,13 @@ function SettingsForm({ initial }: { initial: UserSettings }) {
 
       {putSettings.isError && (
         <p role="alert" className="error">
-          {getErrorMessage(putSettings.error, 'Ayarlar kaydedilemedi. Değerleri kontrol edip tekrar deneyin.')}
+          {getErrorMessage(putSettings.error, t('settings.saveFailed'))}
         </p>
       )}
 
       <div>
         <Button variant="primary" type="submit" disabled={putSettings.isPending}>
-          {putSettings.isPending ? 'Kaydediliyor…' : 'Kaydet'}
+          {putSettings.isPending ? t('common.saving') : t('common.save')}
         </Button>
       </div>
     </form>
@@ -163,7 +165,7 @@ export function SettingsPage() {
     try {
       await signOut()
     } catch (error) {
-      setSignOutError(getErrorMessage(error, 'Çıkış yapılamadı. Tekrar deneyin.'))
+      setSignOutError(getErrorMessage(error, t('settings.signOutFailed')))
     } finally {
       setSigningOut(false)
     }
@@ -175,20 +177,20 @@ export function SettingsPage() {
   return (
     <div className="space-y-10">
       <header>
-        <h1>Ayarlar</h1>
+        <h1>{t('settings.title')}</h1>
       </header>
 
       <section aria-labelledby="timer-settings-title" className="space-y-4 border-b border-line pb-8">
-        <h2 id="timer-settings-title">Zamanlayıcı ve hedef</h2>
+        <h2 id="timer-settings-title">{t('settings.timerSection')}</h2>
         {settings.isPending && (
-          <p role="status" className="muted">Ayarlar yükleniyor…</p>
+          <p role="status" className="muted">{t('settings.loading')}</p>
         )}
         {settings.isError && (
           <div role="alert" className="space-y-2">
             <p className="error">
-              {getErrorMessage(settings.error, 'Ayarlar yüklenemedi. Tekrar deneyin.')}
+              {getErrorMessage(settings.error, t('settings.loadFailed'))}
             </p>
-            <Button onClick={() => { void settings.refetch() }}>Tekrar dene</Button>
+            <Button onClick={() => { void settings.refetch() }}>{t('common.retry')}</Button>
           </div>
         )}
         {!settings.isPending && !settings.isError && (
@@ -198,6 +200,8 @@ export function SettingsPage() {
 
       <ThemeSection />
 
+      <LanguageSection />
+
       <SoundSection />
 
       <TagsSection />
@@ -205,14 +209,14 @@ export function SettingsPage() {
       {isNativeApp() && <DesktopSection />}
 
       <section aria-labelledby="assistants-settings-title" className="space-y-3 border-b border-line pb-8">
-        <h2 id="assistants-settings-title">Asistanlar</h2>
+        <h2 id="assistants-settings-title">{t('settings.assistants')}</h2>
         <div className="border-y border-line">
           <Link
             to="/settings/assistants"
             className="flex min-h-11 items-center justify-between gap-3 py-3 text-ink no-underline hover:text-hema"
           >
             <span className="font-semibold">
-              Asistanlar{' '}
+              {t('settings.assistants')}{' '}
               <span className="font-normal text-ink-soft">— Claude, ChatGPT, Claude Code</span>
             </span>
             <ChevronRight className="h-4 w-4 shrink-0 text-ink-soft" aria-hidden="true" />
@@ -222,15 +226,15 @@ export function SettingsPage() {
 
       {user?.role === 'ADMIN' && (
         <section aria-labelledby="admin-settings-title" className="space-y-3 border-b border-line pb-8">
-          <h2 id="admin-settings-title">Yönetim</h2>
+          <h2 id="admin-settings-title">{t('settings.admin')}</h2>
           <p>
-            <Link to="/settings/invites">Davetleri yönet</Link>
+            <Link to="/settings/invites">{t('settings.manageInvites')}</Link>
           </p>
         </section>
       )}
 
       <section aria-labelledby="account-settings-title" className="space-y-4">
-        <h2 id="account-settings-title">Hesap</h2>
+        <h2 id="account-settings-title">{t('settings.account')}</h2>
         {user && (
           <p className="muted">
             {user.displayName} · {user.email}
@@ -242,7 +246,7 @@ export function SettingsPage() {
             disabled={signingOut}
             aria-describedby={signOutError ? 'logout-error' : undefined}
           >
-            {signingOut ? 'Çıkış yapılıyor…' : 'Çıkış yap'}
+            {signingOut ? t('settings.signingOut') : t('settings.signOut')}
           </Button>
           {signOutError && (
             <p className="error" id="logout-error" role="alert">

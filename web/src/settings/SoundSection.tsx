@@ -10,6 +10,7 @@ import {
   type SoundSettings,
 } from '../timer/soundSettings'
 import { Button } from '../ui/Button'
+import { t } from '../i18n'
 
 export function SoundSection() {
   const [settings, setSettings] = useState<SoundSettings>(readSoundSettings)
@@ -24,10 +25,10 @@ export function SoundSection() {
 
   return (
     <section aria-labelledby="sound-settings-title" className="space-y-4 border-b border-line pb-8">
-      <h2 id="sound-settings-title">Ses</h2>
+      <h2 id="sound-settings-title">{t('sound.title')}</h2>
 
       <div className="max-w-xs space-y-1.5">
-        <label htmlFor="sound-completion">Odak bitiş sesi</label>
+        <label htmlFor="sound-completion">{t('sound.completion')}</label>
         <div className="flex items-end gap-2">
           <select
             id="sound-completion"
@@ -51,14 +52,14 @@ export function SoundSection() {
             onClick={() => previewCompletionSound(settings.completionSound, settings.volume)}
           >
             <Volume2 className="h-4 w-4" aria-hidden="true" />
-            Dinle
+            {t('sound.preview')}
           </Button>
         </div>
       </div>
 
       <div className="max-w-xs space-y-1.5">
         <label htmlFor="sound-volume">
-          Ses düzeyi <span className="font-normal text-ink-soft">%{settings.volume}</span>
+          {t('sound.volume')} <span className="font-normal text-ink-soft">%{settings.volume}</span>
         </label>
         <input
           id="sound-volume"
@@ -79,10 +80,10 @@ export function SoundSection() {
           checked={settings.nudgeSound}
           onChange={(event) => update({ nudgeSound: event.target.checked })}
         />
-        Akış hatırlatmasında kısa ses çal
+        {t('sound.nudge')}
       </label>
 
-      <p className="muted">Bu ayarlar yalnızca bu cihazda saklanır.</p>
+      <p className="muted">{t('sound.deviceOnly')}</p>
     </section>
   )
 }

@@ -1,5 +1,6 @@
 import { MoreHorizontal } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { t } from '../i18n'
 
 export interface TaskRowMenuProps {
   taskTitle: string
@@ -96,7 +97,7 @@ export function TaskRowMenu({
       <button
         ref={triggerRef}
         type="button"
-        aria-label={`${taskTitle} menüsü`}
+        aria-label={t('tasks.menu', { title: taskTitle })}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
@@ -120,7 +121,7 @@ export function TaskRowMenu({
         <div
           ref={menuRef}
           role="menu"
-          aria-label={`${taskTitle} menüsü`}
+          aria-label={t('tasks.menu', { title: taskTitle })}
           tabIndex={-1}
           onKeyDown={handleMenuKey}
           className="absolute right-0 z-20 mt-1 min-w-44 rounded-[8px] border border-line bg-surface p-1 shadow-md"
@@ -136,7 +137,7 @@ export function TaskRowMenu({
             }}
             className="flex min-h-10 w-full items-center rounded-[6px] px-3 py-1.5 text-left text-[0.875rem] font-semibold text-ink hover:bg-ground disabled:opacity-45"
           >
-            5 dakika başla
+            {t('tasks.startFiveMin')}
           </button>
         </div>
       )}

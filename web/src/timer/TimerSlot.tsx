@@ -8,6 +8,7 @@ import { Button } from '../ui/Button'
 import { ExternalAnchor } from '../ui/ExternalLink'
 import { isFlowFocus, modePhaseLabel, phaseLabel } from './clock'
 import { useRemaining, useTimer, useTimerCommands } from './TimerProvider'
+import { t } from '../i18n'
 
 export interface TimerSlotProps {
   variant: 'strip' | 'panel'
@@ -76,7 +77,7 @@ export function TimerSlot({ variant }: TimerSlotProps) {
 
     return (
       <div
-        aria-label="Aktif zamanlayıcı"
+        aria-label={t('timer.active')}
         className={`flex items-center justify-between gap-3 border-b border-line px-4 py-1.5 ${washClass}`}
       >
         <Link
@@ -92,7 +93,7 @@ export function TimerSlot({ variant }: TimerSlotProps) {
           </span>
           {isOffline && (
             <span className="shrink-0 rounded border border-line bg-surface px-1.5 py-0.5 text-[0.75rem] font-semibold text-ink-soft">
-              Çevrimdışı
+              {t('timer.offline')}
             </span>
           )}
         </Link>
@@ -101,7 +102,7 @@ export function TimerSlot({ variant }: TimerSlotProps) {
           {isNativeApp() && (
             <button
               type="button"
-              aria-label="Mini zamanlayıcı"
+              aria-label={t('timer.mini')}
               onClick={() => { void toggleMini().catch(() => undefined) }}
               className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[8px] border border-line bg-surface text-ink-soft hover:border-ink-soft hover:text-ink"
             >
@@ -110,7 +111,7 @@ export function TimerSlot({ variant }: TimerSlotProps) {
           )}
           <button
             type="button"
-            aria-label={isRunning ? 'Duraklat' : 'Devam et'}
+            aria-label={isRunning ? t('timer.pause') : t('timer.resume')}
             disabled={commands.isPending}
             onClick={() => {
               if (isRunning) {
@@ -146,7 +147,7 @@ export function TimerSlot({ variant }: TimerSlotProps) {
   const panelPhaseText = isIdle
     ? phaseLabel(suggestedNextPhase)
     : isPaused
-      ? `${modePhaseLabel(snapshot.phase, snapshot.mode)} · Duraklatıldı`
+      ? t('timer.paused', { phase: modePhaseLabel(snapshot.phase, snapshot.mode) })
       : modePhaseLabel(snapshot.phase, snapshot.mode)
 
   const numeralColorClass = !isIdle
@@ -159,7 +160,7 @@ export function TimerSlot({ variant }: TimerSlotProps) {
 
   return (
     <aside
-      aria-label="Zamanlayıcı"
+      aria-label={t('timer.label')}
       className="sticky top-0 h-dvh w-72 shrink-0 overflow-y-auto border-l border-line bg-ground p-6"
     >
       <div className={`space-y-5 rounded-[16px] border border-line p-6 ${washClass}`}>
@@ -168,7 +169,7 @@ export function TimerSlot({ variant }: TimerSlotProps) {
             <p className="text-[0.875rem] font-semibold text-ink-soft">{panelPhaseText}</p>
             {isOffline && (
               <span className="rounded border border-line bg-surface px-1.5 py-0.5 text-[0.75rem] font-semibold text-ink-soft">
-                Çevrimdışı
+                {t('timer.offline')}
               </span>
             )}
           </div>
@@ -180,7 +181,7 @@ export function TimerSlot({ variant }: TimerSlotProps) {
           />
           {!isIdle && !isBreakPhase && (
             <p className="text-[0.875rem] font-semibold text-ink">
-              {activeTask?.title ?? (isFlow ? 'Akış' : 'Serbest odak')}
+              {activeTask?.title ?? (isFlow ? t('timer.flow') : t('timer.freeFocus'))}
             </p>
           )}
         </div>
@@ -199,7 +200,7 @@ export function TimerSlot({ variant }: TimerSlotProps) {
                   })
                 }}
               >
-                Odaklan
+                {t('timer.startFocus')}
               </Button>
             ) : (
               <Button
@@ -213,11 +214,11 @@ export function TimerSlot({ variant }: TimerSlotProps) {
                   })
                 }}
               >
-                {suggestedNextPhase === 'LONG_BREAK' ? 'Uzun mola başlat' : 'Kısa mola başlat'}
+                {suggestedNextPhase === 'LONG_BREAK' ? t('timer.startLongBreak') : t('timer.startShortBreak')}
               </Button>
             )}
             <Link to="/focus" className="button button-ghost w-full">
-              Odak sayfası
+              {t('timer.focusPage')}
             </Link>
             {isNativeApp() && (
               <Button
@@ -226,7 +227,7 @@ export function TimerSlot({ variant }: TimerSlotProps) {
                 onClick={() => { void toggleMini().catch(() => undefined) }}
               >
                 <PictureInPicture2 className="h-4 w-4" aria-hidden="true" />
-                <span>Mini zamanlayıcı</span>
+                <span>{t('timer.mini')}</span>
               </Button>
             )}
           </div>
@@ -240,7 +241,7 @@ export function TimerSlot({ variant }: TimerSlotProps) {
                 disabled={commands.isPending}
                 onClick={() => { void commands.pause() }}
               >
-                Duraklat
+                {t('timer.pause')}
               </Button>
             )}
             {isPaused && (
@@ -249,7 +250,7 @@ export function TimerSlot({ variant }: TimerSlotProps) {
                 disabled={commands.isPending}
                 onClick={() => { void commands.resume() }}
               >
-                Devam et
+                {t('timer.resume')}
               </Button>
             )}
             {!isFlow && (
@@ -257,7 +258,7 @@ export function TimerSlot({ variant }: TimerSlotProps) {
                 disabled={commands.isPending}
                 onClick={() => { void commands.extend(300) }}
               >
-                +5 dk
+                {t('timer.plusFive')}
               </Button>
             )}
             {!isBreakPhase ? (
@@ -266,13 +267,13 @@ export function TimerSlot({ variant }: TimerSlotProps) {
                   disabled={commands.isPending}
                   onClick={() => commands.incrementDistractions()}
                 >
-                  {distractions > 0 ? `Dağıldım (${distractions})` : 'Dağıldım'}
+                  {distractions > 0 ? t('timer.distractedCount', { count: distractions }) : t('timer.distracted')}
                 </Button>
                 <Button
                   disabled={commands.isPending}
                   onClick={() => { void commands.finish() }}
                 >
-                  Bitir
+                  {t('timer.finish')}
                 </Button>
               </>
             ) : (
@@ -281,7 +282,7 @@ export function TimerSlot({ variant }: TimerSlotProps) {
                 disabled={commands.isPending}
                 onClick={() => { void commands.discard() }}
               >
-                Molayı atla
+                {t('timer.skipBreak')}
               </Button>
             )}
             {isNativeApp() && (
@@ -290,7 +291,7 @@ export function TimerSlot({ variant }: TimerSlotProps) {
                 onClick={() => { void toggleMini().catch(() => undefined) }}
               >
                 <PictureInPicture2 className="h-4 w-4" aria-hidden="true" />
-                <span>Mini zamanlayıcı</span>
+                <span>{t('timer.mini')}</span>
               </Button>
             )}
           </div>
@@ -298,7 +299,7 @@ export function TimerSlot({ variant }: TimerSlotProps) {
 
         {!isIdle && !isBreakPhase && activeTask && (activeTask.resumeNote || returnHref) && (
           <div className="space-y-1.5 border-t border-line pt-4">
-            <p className="text-[0.875rem] font-semibold text-ink-soft">Kaldığın yer</p>
+            <p className="text-[0.875rem] font-semibold text-ink-soft">{t('timer.resumeNote')}</p>
             {activeTask.resumeNote && (
               <p className="text-[0.875rem] text-ink">{activeTask.resumeNote}</p>
             )}
@@ -308,7 +309,7 @@ export function TimerSlot({ variant }: TimerSlotProps) {
                   href={returnHref}
                   className="inline-flex items-center gap-1.5 text-[0.875rem] font-semibold text-hema"
                 >
-                  <span>Aç</span>
+                  <span>{t('timer.open')}</span>
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </ExternalAnchor>
               </p>

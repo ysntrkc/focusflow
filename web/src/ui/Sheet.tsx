@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { useId, useRef, type ReactNode } from 'react'
 import { useModalDialog } from './useModalDialog'
+import { t } from '../i18n'
 
 export interface SheetProps {
   open: boolean
@@ -41,7 +42,7 @@ export function Sheet({ open, title, onClose, children }: SheetProps) {
           <button
             type="button"
             onClick={onClose}
-            aria-label="Kapat"
+            aria-label={t('common.close')}
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[8px] text-ink-soft hover:text-ink lg:min-h-9 lg:min-w-9"
           >
             <X className="h-5 w-5" aria-hidden="true" />

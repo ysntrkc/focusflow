@@ -6,6 +6,7 @@ import { useNotice } from '../shell/NoticeContext'
 import { formatInstant } from '../timer/machine'
 import { Button } from '../ui/Button'
 import { Sheet } from '../ui/Sheet'
+import { t } from '../i18n'
 
 function ManualSessionForm({
   todayDate,
@@ -37,17 +38,17 @@ function ManualSessionForm({
       (!started.ok && started.reason === 'invalid_input')
       || (!ended.ok && ended.reason === 'invalid_input')
     ) {
-      setValidationError('Tarih, başlangıç ve bitiş saatini gir.')
+      setValidationError(t('manual.missing'))
       return
     }
     if (!started.ok || !ended.ok) {
-      setValidationError('Bu saat bu tarihte yok (saat değişimi)')
+      setValidationError(t('manual.nonexistentTime'))
       return
     }
     const startedAt = started.instant
     const endedAt = ended.instant
     if (endedAt.getTime() <= startedAt.getTime()) {
-      setValidationError('Bitiş saati başlangıçtan sonra olmalı.')
+      setValidationError(t('manual.endBeforeStart'))
       return
     }
 
@@ -73,8 +74,8 @@ function ManualSessionForm({
         onSuccess: (created) => {
           showNotice(
             created.overlaps
-              ? 'Oturum eklendi — çakışma incelemesi bekliyor'
-              : 'Oturum eklendi',
+              ? t('manual.addedOverlap')
+              : t('manual.added'),
           )
           onClose()
         },
@@ -84,13 +85,13 @@ function ManualSessionForm({
 
   const submitError = validationError
     ?? (createSession.error
-      ? getErrorMessage(createSession.error, 'Oturum eklenemedi. Tekrar dene.')
+      ? getErrorMessage(createSession.error, t('manual.addFailed'))
       : null)
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label htmlFor="manual-session-date">Tarih</label>
+        <label htmlFor="manual-session-date">{t('manual.date')}</label>
         <input
           id="manual-session-date"
           type="date"
@@ -103,7 +104,7 @@ function ManualSessionForm({
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label htmlFor="manual-session-start">Başlangıç</label>
+          <label htmlFor="manual-session-start">{t('manual.start')}</label>
           <input
             id="manual-session-start"
             type="time"
@@ -114,7 +115,7 @@ function ManualSessionForm({
           />
         </div>
         <div>
-          <label htmlFor="manual-session-end">Bitiş</label>
+          <label htmlFor="manual-session-end">{t('manual.end')}</label>
           <input
             id="manual-session-end"
             type="time"
@@ -127,14 +128,14 @@ function ManualSessionForm({
       </div>
 
       <div>
-        <label htmlFor="manual-session-task">Görev</label>
+        <label htmlFor="manual-session-task">{t('manual.task')}</label>
         <select
           id="manual-session-task"
           value={taskId}
           onChange={(event) => setTaskId(event.target.value)}
           disabled={createSession.isPending}
         >
-          <option value="">Görev seçmeden</option>
+          <option value="">{t('manual.noTask')}</option>
           {(activeTasksQuery.data ?? []).map((task) => (
             <option key={task.id} value={task.id}>
               {task.title}
@@ -144,11 +145,11 @@ function ManualSessionForm({
       </div>
 
       <div>
-        <label htmlFor="manual-session-note">Not</label>
+        <label htmlFor="manual-session-note">{t('manual.note')}</label>
         <textarea
           id="manual-session-note"
           rows={3}
-          placeholder="İsteğe bağlı not"
+          placeholder={t('manual.notePlaceholder')}
           value={note}
           onChange={(event) => setNote(event.target.value)}
           disabled={createSession.isPending}
@@ -159,10 +160,10 @@ function ManualSessionForm({
 
       <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
         <Button variant="ghost" onClick={onClose} disabled={createSession.isPending}>
-          Vazgeç
+          {t('common.cancel')}
         </Button>
         <Button variant="primary" type="submit" disabled={createSession.isPending}>
-          {createSession.isPending ? 'Ekleniyor…' : 'Kaydet'}
+          {createSession.isPending ? t('common.adding') : t('common.save')}
         </Button>
       </div>
     </form>
@@ -181,7 +182,7 @@ export function ManualSessionSheet({
   onClose: () => void
 }) {
   return (
-    <Sheet open={open} title="Oturum ekle" onClose={onClose}>
+    <Sheet open={open} title={t('manual.title')} onClose={onClose}>
       {open && (
         <ManualSessionForm
           key={`${todayDate}:${timeZone}`}

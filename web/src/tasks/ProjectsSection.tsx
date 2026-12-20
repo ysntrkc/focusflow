@@ -8,6 +8,7 @@ import { Button } from '../ui/Button'
 import { TextField } from '../ui/TextField'
 import { ProjectWordCountsSection } from '../wordcounts/ProjectWordCountsSection'
 import { DEFAULT_PROJECT_COLOR, PROJECT_SWATCHES, projectDisplayColor } from './projectSwatches'
+import { t } from '../i18n'
 
 export interface ProjectsSectionProps {
   projects: Project[]
@@ -80,7 +81,7 @@ function ProjectEditForm({
     <form onSubmit={handleSubmit} className="space-y-3">
       <TextField
         id={`edit-project-${project.id}`}
-        label="Proje adı"
+        label={t('projects.name')}
         value={editName}
         onChange={(event) => setEditName(event.target.value)}
         required
@@ -88,14 +89,14 @@ function ProjectEditForm({
       <SwatchPicker
         value={editColor}
         onChange={setEditColor}
-        groupLabel={`${project.name} rengi`}
+        groupLabel={t('projects.colorOf', { name: project.name })}
       />
       <div className="flex items-center gap-2">
         <Button variant="primary" type="submit" disabled={isPending}>
-          Kaydet
+          {t('common.save')}
         </Button>
         <Button variant="ghost" onClick={onCancel}>
-          Vazgeç
+          {t('common.cancel')}
         </Button>
       </div>
     </form>
@@ -165,7 +166,7 @@ export function ProjectsSection({
 
   const updateError = updateProject.error
     && !(updateProject.error instanceof ApiError && updateProject.error.status === 409)
-    ? getErrorMessage(updateProject.error, 'Proje güncellenemedi. Tekrar deneyin.')
+    ? getErrorMessage(updateProject.error, t('projects.updateFailed'))
     : null
 
   const filterButtonClass = (active: boolean) =>
@@ -177,7 +178,7 @@ export function ProjectsSection({
     ].join(' ')
 
   return (
-    <section aria-label="Projeler" className="space-y-3">
+    <section aria-label={t('projects.title')} className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -185,7 +186,7 @@ export function ProjectsSection({
           onClick={() => onSelectProject(null)}
           className={filterButtonClass(selectedProjectId === null)}
         >
-          Tümü
+          {t('common.all')}
         </button>
 
         {activeProjects.map((project) => (
@@ -211,7 +212,7 @@ export function ProjectsSection({
           onClick={() => setManageOpen((open) => !open)}
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>Projeler</span>
+          <span>{t('projects.title')}</span>
         </Button>
       </div>
 
@@ -221,25 +222,25 @@ export function ProjectsSection({
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <TextField
                 id="new-project-name"
-                label="Yeni proje"
-                placeholder="Örn. Tez, sınav hazırlığı, iş projesi"
+                label={t('projects.new')}
+                placeholder={t('projects.newPlaceholder')}
                 value={newName}
                 onChange={(event) => setNewName(event.target.value)}
                 className="flex-1"
                 required
               />
               <Button variant="primary" type="submit" disabled={createProject.isPending || !newName.trim()}>
-                Proje ekle
+                {t('projects.add')}
               </Button>
             </div>
             <SwatchPicker
               value={newColor}
               onChange={setNewColor}
-              groupLabel="Yeni proje rengi"
+              groupLabel={t('projects.newColor')}
             />
             {createProject.isError && (
               <p role="alert" className="error">
-                {getErrorMessage(createProject.error, 'Proje oluşturulamadı. Tekrar deneyin.')}
+                {getErrorMessage(createProject.error, t('projects.createFailed'))}
               </p>
             )}
           </form>
@@ -270,36 +271,38 @@ export function ProjectsSection({
                             {project.name}
                           </span>
                           {project.archived && (
-                            <span className="muted">Arşivde</span>
+                            <span className="muted">{t('projects.archived')}</span>
                           )}
                         </div>
                         <div className="flex items-center gap-1">
                           <Button
                             variant="ghost"
-                            aria-label={`${project.name} düzenle`}
+                            aria-label={t('projects.editNamed', { name: project.name })}
                             onClick={() => {
                               updateProject.reset()
                               setEditingId(project.id)
                             }}
                           >
                             <Pencil className="h-4 w-4" aria-hidden="true" />
-                            <span>Düzenle</span>
+                            <span>{t('common.edit')}</span>
                           </Button>
                           <Button
                             variant="ghost"
-                            aria-label={project.archived ? `${project.name} arşivden çıkar` : `${project.name} arşivle`}
+                            aria-label={project.archived
+                              ? t('projects.unarchiveNamed', { name: project.name })
+                              : t('projects.archiveNamed', { name: project.name })}
                             onClick={() => toggleArchive(project)}
                             disabled={updateProject.isPending}
                           >
                             {project.archived ? (
                               <>
                                 <ArchiveRestore className="h-4 w-4" aria-hidden="true" />
-                                <span>Arşivden çıkar</span>
+                                <span>{t('projects.unarchive')}</span>
                               </>
                             ) : (
                               <>
                                 <Archive className="h-4 w-4" aria-hidden="true" />
-                                <span>Arşivle</span>
+                                <span>{t('projects.archive')}</span>
                               </>
                             )}
                           </Button>

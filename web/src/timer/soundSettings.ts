@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 // Per-device sound preferences. Kept in localStorage like the desktop idle threshold: speakers,
 // volume and surroundings differ between a laptop and a phone, so these do not sync.
 
@@ -6,12 +7,12 @@ export const SOUND_SETTINGS_STORAGE_KEY = 'focusflow.sound'
 export type CompletionSound = 'chime' | 'bell' | 'rise' | 'digital' | 'wood' | 'off'
 
 export const COMPLETION_SOUND_OPTIONS: ReadonlyArray<{ value: CompletionSound; label: string }> = [
-  { value: 'chime', label: 'Sakin (iki nota)' },
-  { value: 'bell', label: 'Çan' },
-  { value: 'rise', label: 'Yükselen' },
-  { value: 'digital', label: 'Dijital' },
-  { value: 'wood', label: 'Tahta' },
-  { value: 'off', label: 'Kapalı' },
+  { value: 'chime', label: t('sound.option.chime') },
+  { value: 'bell', label: t('sound.option.bell') },
+  { value: 'rise', label: t('sound.option.rise') },
+  { value: 'digital', label: t('sound.option.digital') },
+  { value: 'wood', label: t('sound.option.wood') },
+  { value: 'off', label: t('sound.option.off') },
 ]
 
 export interface SoundSettings {

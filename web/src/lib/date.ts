@@ -1,3 +1,4 @@
+import { intlLocale, t } from '../i18n'
 export const DEFAULT_TIME_ZONE = 'Europe/Istanbul'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -84,7 +85,7 @@ export function formatCalendarDateHeading(dateIso: string): string {
   }
 
   try {
-    return new Intl.DateTimeFormat('tr-TR', {
+    return new Intl.DateTimeFormat(intlLocale(), {
       day: 'numeric',
       month: 'long',
       weekday: 'long',
@@ -98,7 +99,7 @@ export function formatCalendarDateHeading(dateIso: string): string {
 export function formatShortCalendarDate(dateIso: string, includeYear = false): string {
   const date = new Date(`${dateIso}T00:00:00Z`)
   if (Number.isNaN(date.getTime())) return dateIso
-  return new Intl.DateTimeFormat('tr-TR', {
+  return new Intl.DateTimeFormat(intlLocale(), {
     day: 'numeric',
     month: 'long',
     year: includeYear ? 'numeric' : undefined,
@@ -111,9 +112,9 @@ export function formatFocusedSeconds(seconds: number): string {
   if (totalMinutes < 1) return ''
   const hours = Math.floor(totalMinutes / 60)
   const minutes = totalMinutes % 60
-  if (hours === 0) return `${minutes} dk`
-  if (minutes === 0) return `${hours} sa`
-  return `${hours} sa ${minutes} dk`
+  if (hours === 0) return t('common.minutesShort', { minutes })
+  if (minutes === 0) return t('common.hoursShort', { hours })
+  return t('common.hoursMinutesShort', { hours, minutes })
 }
 
 export function dateKeyInTimeZone(isoInstant: string, timeZone: string = DEFAULT_TIME_ZONE): string {
@@ -261,7 +262,7 @@ export function formatTimeInTimeZone(isoInstant: string, timeZone: string = DEFA
   const date = new Date(isoInstant)
   if (Number.isNaN(date.getTime())) return ''
   try {
-    return new Intl.DateTimeFormat('tr-TR', {
+    return new Intl.DateTimeFormat(intlLocale(), {
       timeZone,
       hour: '2-digit',
       minute: '2-digit',
@@ -283,7 +284,7 @@ export function formatWeeklyHoursNumber(focusedSeconds: number): string {
   const hours = Math.max(0, focusedSeconds) / 3600
   const rounded = Math.round(hours * 10) / 10
   try {
-    return new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 }).format(rounded)
+    return new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 1 }).format(rounded)
   } catch {
     return String(rounded)
   }

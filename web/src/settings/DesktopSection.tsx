@@ -31,12 +31,13 @@ import {
   formatShortcutSaveError,
   recordShortcutKeyEvent,
 } from './shortcuts'
+import { t } from '../i18n'
 
 type ShortcutSlot = keyof ShortcutPair
 
 const SHORTCUT_LABELS: Record<ShortcutSlot, string> = {
-  toggle: 'Odak başlat / duraklat',
-  capture: 'Hızlı ekle',
+  toggle: t('desktop.shortcut.toggle'),
+  capture: t('desktop.shortcut.capture'),
 }
 
 export function DesktopSection() {
@@ -161,7 +162,7 @@ export function DesktopSection() {
     try {
       await syncIdleThresholdToNative(next)
     } catch {
-      setIdleError('Boşta kalma süresi uygulanamadı.')
+      setIdleError(t('desktop.idleApplyFailed'))
     }
   }
 
@@ -175,7 +176,7 @@ export function DesktopSection() {
       await setAutostart(next)
     } catch {
       setAutostartState(previous)
-      setAutostartError('Oturum açılış ayarı güncellenemedi.')
+      setAutostartError(t('desktop.autostartFailed'))
     } finally {
       setAutostartPending(false)
     }
@@ -205,26 +206,26 @@ export function DesktopSection() {
     && shortcuts.capture === DEFAULT_SHORTCUTS.capture
 
   const progressLabel = updater.status === 'installing'
-    ? 'Güncelleme yükleniyor…'
+    ? t('update.installing')
     : updater.progress?.percent !== null && updater.progress?.percent !== undefined
-      ? `İndiriliyor… %${updater.progress.percent}`
-      : 'İndiriliyor…'
+      ? t('update.downloadingPercent', { percent: updater.progress.percent })
+      : t('update.downloading')
 
   return (
     <section aria-labelledby="desktop-settings-title" className="space-y-6 border-b border-line pb-8">
-      <h2 id="desktop-settings-title">Masaüstü</h2>
+      <h2 id="desktop-settings-title">{t('desktop.title')}</h2>
 
       {storedShortcutError && (
         <div
           role="alert"
           className="rounded-[8px] border border-danger/40 bg-surface px-4 py-3 text-[0.875rem] text-ink"
         >
-          Genel kısayollar kaydedilemedi: {storedShortcutError}
+          {t('desktop.shortcutsFailed', { error: storedShortcutError })}
         </div>
       )}
 
       <div className="max-w-xs space-y-1.5">
-        <label htmlFor="desktop-idle-threshold">Boşta kalma süresi</label>
+        <label htmlFor="desktop-idle-threshold">{t('desktop.idleThreshold')}</label>
         <select
           id="desktop-idle-threshold"
           value={serializeIdleThresholdOption(idleThreshold)}
@@ -237,7 +238,7 @@ export function DesktopSection() {
           ))}
         </select>
         <p className="muted">
-          Odak sırasında bu süre boyunca giriş olmazsa döndüğünde sorulur.
+          {t('desktop.idleHint')}
         </p>
         {idleError && (
           <p role="alert" className="error">
@@ -250,9 +251,9 @@ export function DesktopSection() {
         <div className="flex items-center justify-between gap-4 rounded-[8px] border border-line bg-surface px-4 py-3">
           <div>
             <label htmlFor="desktop-autostart" className="cursor-pointer">
-              Oturum açıldığında başlat
+              {t('desktop.autostart')}
             </label>
-            <p className="muted">Uygulama sistem açılışında bildirim alanında gizli başlar.</p>
+            <p className="muted">{t('desktop.autostartHint')}</p>
           </div>
           <input
             id="desktop-autostart"
@@ -274,13 +275,13 @@ export function DesktopSection() {
 
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-[1rem] font-semibold text-ink">Genel kısayollar</h3>
+          <h3 className="text-[1rem] font-semibold text-ink">{t('desktop.shortcuts')}</h3>
           <Button
             variant="ghost"
             disabled={shortcutSavePending || isDefaultShortcuts}
             onClick={() => { void handleResetShortcuts() }}
           >
-            Varsayılana dön
+            {t('desktop.resetShortcuts')}
           </Button>
         </div>
 
@@ -295,7 +296,7 @@ export function DesktopSection() {
                   </p>
                   {isRecording ? (
                     <p role="status" className="muted">
-                      Yeni tuş kombinasyonuna bas (Esc ile iptal)
+                      {t('desktop.recording')}
                     </p>
                   ) : (
                     <p className="duration-num text-[0.875rem] text-ink-soft">
@@ -310,7 +311,7 @@ export function DesktopSection() {
                     setRecordingSlot(isRecording ? null : slot)
                   }}
                 >
-                  {isRecording ? 'İptal' : 'Değiştir'}
+                  {isRecording ? t('desktop.cancelRecording') : t('desktop.change')}
                 </Button>
               </div>
             )
@@ -326,20 +327,20 @@ export function DesktopSection() {
 
       <div className="space-y-2 border-t border-line pt-4">
         <p className="text-[0.875rem] font-semibold text-ink">
-          {appVersion ? `Sürüm ${appVersion}` : 'Uygulama sürümü'}
+          {appVersion ? t('desktop.version', { version: appVersion }) : t('desktop.appVersion')}
         </p>
 
         {updater.status === 'checking' && (
           <p role="status" className="muted">
-            Güncellemeler kontrol ediliyor…
+            {t('desktop.checking')}
           </p>
         )}
 
         {(updater.status === 'idle' || updater.status === 'up-to-date') && (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="muted">Uygulama güncel.</p>
+            <p className="muted">{t('desktop.upToDate')}</p>
             <Button variant="ghost" onClick={() => { void updater.checkNow() }}>
-              Güncellemeleri kontrol et
+              {t('desktop.checkUpdates')}
             </Button>
           </div>
         )}
@@ -347,10 +348,10 @@ export function DesktopSection() {
         {updater.status === 'check-error' && (
           <div className="flex flex-wrap items-center gap-3">
             <p role="status" className="muted">
-              Güncelleme kontrol edilemedi.
+              {t('update.checkFailed')}
             </p>
             <Button variant="ghost" onClick={() => { void updater.checkNow() }}>
-              Tekrar dene
+              {t('common.retry')}
             </Button>
           </div>
         )}
@@ -363,14 +364,14 @@ export function DesktopSection() {
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-3">
               <p className="text-[0.875rem] font-semibold text-ink">
-                {`Sürüm ${updater.availableUpdate.version} hazır — Yükle ve yeniden başlat`}
+                {t('update.ready', { version: updater.availableUpdate.version })}
               </p>
               <Button
                 variant="primary"
                 disabled={updater.isTimerActive || updater.isInstalling}
                 onClick={() => { void updater.installUpdate() }}
               >
-                {updater.isInstalling ? progressLabel : 'Yükle ve yeniden başlat'}
+                {updater.isInstalling ? progressLabel : t('update.install')}
               </Button>
             </div>
             {updater.isTimerActive && !updater.isInstalling && (
@@ -388,7 +389,7 @@ export function DesktopSection() {
                 disabled={updater.isTimerActive || updater.isInstalling}
                 onClick={() => { void updater.installUpdate() }}
               >
-                Tekrar dene
+                {t('common.retry')}
               </Button>
             )}
           </div>

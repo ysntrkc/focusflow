@@ -5,6 +5,8 @@ import type { ProblemDetail } from '../api/schema'
 import { SessionLoading, useAuth } from '../auth/AuthProvider'
 import { Button } from '../ui/Button'
 import { TextField } from '../ui/TextField'
+import { t } from '../i18n'
+import { LanguageToggle } from '../settings/LanguageSection'
 
 export function RegisterPage() {
   const { isLoading, register, user } = useAuth()
@@ -48,7 +50,7 @@ export function RegisterPage() {
         password,
       })
     } catch (error) {
-      setError(getErrorMessage(error, 'Kayıt tamamlanamadı. Lütfen tekrar deneyin.'))
+      setError(getErrorMessage(error, t('register.failed')))
       if (error instanceof ApiError) setFieldErrors(error.problem.errors)
     } finally {
       setPending(false)
@@ -66,7 +68,10 @@ export function RegisterPage() {
   return (
     <main className="mx-auto max-w-md px-5 py-12">
       <div className="panel space-y-6">
-        <h1>Kayıt ol</h1>
+        <div className="flex items-baseline justify-between gap-3">
+          <h1>{t('register.title')}</h1>
+          <LanguageToggle />
+        </div>
         <form
           className="space-y-4"
           onSubmit={(event) => { void submit(event) }}
@@ -75,7 +80,7 @@ export function RegisterPage() {
           <TextField
             id="invite-code"
             name="inviteCode"
-            label="Davet kodu"
+            label={t('register.code')}
             value={inviteCode}
             onChange={(event) => setInviteCode(event.target.value)}
             autoComplete="off"
@@ -86,7 +91,7 @@ export function RegisterPage() {
           <TextField
             id="display-name"
             name="displayName"
-            label="Görünen ad"
+            label={t('register.displayName')}
             autoComplete="nickname"
             required
             error={displayNameError || undefined}
@@ -94,7 +99,7 @@ export function RegisterPage() {
           <TextField
             id="register-email"
             name="email"
-            label="E-posta"
+            label={t('login.email')}
             type="email"
             autoComplete="email"
             required
@@ -103,21 +108,21 @@ export function RegisterPage() {
           <TextField
             id="register-password"
             name="password"
-            label="Parola"
+            label={t('login.password')}
             type="password"
             autoComplete="new-password"
             minLength={12}
             required
-            hint="En az 12 karakter kullanın."
+            hint={t('register.passwordHint')}
             error={passwordError || undefined}
           />
           {error && <p className="error" id="register-error" role="alert">{error}</p>}
           <Button variant="primary" className="w-full" type="submit" disabled={pending}>
-            {pending ? 'Kayıt yapılıyor…' : 'Kayıt ol'}
+            {pending ? t('register.pending') : t('register.title')}
           </Button>
         </form>
         <p className="text-[0.875rem]">
-          <Link to="/login">Giriş yap</Link>
+          <Link to="/login">{t('login.title')}</Link>
         </p>
       </div>
     </main>

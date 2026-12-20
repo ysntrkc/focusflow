@@ -4,9 +4,10 @@ import type { HeatmapCell, ProjectSeries, WeekBucket } from '../api/insights'
 import { useInsightsQuery, useProjectsQuery } from '../api/queries'
 import { formatFocusedSeconds } from '../lib/date'
 import { Button } from '../ui/Button'
+import { intlLocale, t } from '../i18n'
 
 const WEEK_OPTIONS = [4, 12, 26, 52] as const
-const WEEKDAY_LABELS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'] as const
+const WEEKDAY_LABELS = t('insights.weekdays').split(',')
 const HOUR_TICKS = [0, 6, 12, 18, 23] as const
 const FALLBACK_SERIES_COLORS = [
   '#3D3A8C',
@@ -25,9 +26,11 @@ function formatShortWeek(isoDate: string): string {
 
 function formatHoursAxis(seconds: number): string {
   const hours = seconds / 3600
-  if (hours === 0) return '0 sa'
-  if (hours < 10) return `${hours.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} sa`
-  return `${Math.round(hours)} sa`
+  if (hours === 0) return t('insights.hours', { hours: 0 })
+  if (hours < 10) {
+    return t('insights.hours', { hours: hours.toLocaleString(intlLocale(), { maximumFractionDigits: 1 }) })
+  }
+  return t('insights.hours', { hours: Math.round(hours) })
 }
 
 function HeatmapSection({ cells }: { cells: readonly HeatmapCell[] }) {
@@ -56,14 +59,14 @@ function HeatmapSection({ cells }: { cells: readonly HeatmapCell[] }) {
     <section aria-labelledby="insights-heatmap-heading" className="space-y-3">
       <div className="space-y-1">
         <h2 id="insights-heatmap-heading" className="text-[1.125rem] font-semibold text-ink">
-          En verimli saatler
+          {t('insights.bestHours')}
         </h2>
       </div>
 
       <div className="overflow-x-auto rounded-[12px] border border-line bg-surface p-4">
         <svg
           role="img"
-          aria-label="7 gün 24 saat odak yoğunluğu ısı haritası"
+          aria-label={t('insights.heatmap')}
           viewBox={`0 0 ${width} ${height}`}
           className="block h-auto w-full min-w-[460px]"
         >
@@ -99,9 +102,11 @@ function HeatmapSection({ cells }: { cells: readonly HeatmapCell[] }) {
                   const seconds = cell?.focusedSeconds ?? 0
                   const ratio = maxSeconds > 0 ? seconds / maxSeconds : 0
                   const opacity = seconds === 0 ? 0 : Math.min(1, 0.18 + ratio * 0.82)
-                  const durationText = seconds > 0 ? formatFocusedSeconds(seconds) : '0 dk'
+                  const durationText = seconds > 0 ? formatFocusedSeconds(seconds) : t('today.zeroMinutes')
                   const ratingText = cell?.avgRating !== null && cell?.avgRating !== undefined
-                    ? ` · Odak ${cell.avgRating.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}/5`
+                    ? t('insights.cellRating', {
+                      rating: cell.avgRating.toLocaleString(intlLocale(), { maximumFractionDigits: 1 }),
+                    })
                     : ''
                   const x = leftPad + hour * step
                   return (
@@ -140,7 +145,7 @@ function HeatmapSection({ cells }: { cells: readonly HeatmapCell[] }) {
       </div>
 
       <p className="text-[0.8125rem] text-ink-soft">
-        Oturumlar yerel saat diliminde kesiştikleri saatlere bölünür (saat bazında).
+        {t('insights.heatmapHint')}
       </p>
     </section>
   )
@@ -174,11 +179,11 @@ function WeeksBarChartSection({ weeks }: { weeks: readonly WeekBucket[] }) {
     <section aria-labelledby="insights-weeks-heading" className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="insights-weeks-heading" className="text-[1.125rem] font-semibold text-ink">
-          Haftalık odak ve hedef
+          {t('insights.weeklyGoal')}
         </h2>
         {goalSeconds > 0 && (
           <span className="duration-num text-[0.8125rem] text-eosin">
-            Hedef: {formatHoursAxis(goalSeconds)}
+            {t('insights.goal', { hours: formatHoursAxis(goalSeconds) })}
           </span>
         )}
       </div>
@@ -186,7 +191,7 @@ function WeeksBarChartSection({ weeks }: { weeks: readonly WeekBucket[] }) {
       <div className="overflow-x-auto rounded-[12px] border border-line bg-surface p-4">
         <svg
           role="img"
-          aria-label="Haftalık odak ve hedef sütun grafiği"
+          aria-label={t('insights.weeklyChart')}
           viewBox={`0 0 ${width} ${height}`}
           className="block h-auto w-full min-w-[420px]"
         >
@@ -214,7 +219,7 @@ function WeeksBarChartSection({ weeks }: { weeks: readonly WeekBucket[] }) {
             fill="var(--color-ink-soft)"
             fontSize="10"
           >
-            0 sa
+            {t('insights.hours', { hours: 0 })}
           </text>
 
           {weeks.map((bucket, idx) => {
@@ -235,7 +240,11 @@ function WeeksBarChartSection({ weeks }: { weeks: readonly WeekBucket[] }) {
                   fillOpacity={metGoal ? 0.92 : 0.45}
                 >
                   <title>
-                    {`${bucket.weekStart}: ${formatFocusedSeconds(bucket.focusedSeconds) || '0 dk'} (Hedef ${formatHoursAxis(bucket.goalSeconds)})`}
+                    {t('insights.weekBar', {
+                      week: bucket.weekStart,
+                      focused: formatFocusedSeconds(bucket.focusedSeconds) || t('today.zeroMinutes'),
+                      goal: formatHoursAxis(bucket.goalSeconds),
+                    })}
                   </title>
                 </rect>
                 {showLabel && (
@@ -315,17 +324,17 @@ function ProjectLinesSection({
   return (
     <section aria-labelledby="insights-projects-heading" className="space-y-3">
       <h2 id="insights-projects-heading" className="text-[1.125rem] font-semibold text-ink">
-        Projelere göre odak
+        {t('insights.byProject')}
       </h2>
 
       {coloredSeries.length === 0 ? (
-        <p className="muted">Bu dönemde kayıtlı proje odağı yok.</p>
+        <p className="muted">{t('insights.byProjectEmpty')}</p>
       ) : (
         <div className="space-y-3 rounded-[12px] border border-line bg-surface p-4">
           <div className="overflow-x-auto">
             <svg
               role="img"
-              aria-label="Projelere göre haftalık odak çizgi grafiği"
+              aria-label={t('insights.projectChart')}
               viewBox={`0 0 ${width} ${height}`}
               className="block h-auto w-full min-w-[420px]"
             >
@@ -353,7 +362,7 @@ function ProjectLinesSection({
                 fill="var(--color-ink-soft)"
                 fontSize="10"
               >
-                0 sa
+                {t('insights.hours', { hours: 0 })}
               </text>
 
               {weeks.map((bucket, idx) => {
@@ -406,7 +415,7 @@ function ProjectLinesSection({
                       return (
                         <circle key={idx} cx={x} cy={y} r={2.5} fill={color}>
                           <title>
-                            {`${item.name} · ${weekStart}: ${formatFocusedSeconds(sec) || '0 dk'}`}
+                            {`${item.name} · ${weekStart}: ${formatFocusedSeconds(sec) || t('today.zeroMinutes')}`}
                           </title>
                         </circle>
                       )
@@ -427,7 +436,7 @@ function ProjectLinesSection({
                 />
                 <span className="font-medium text-ink">{item.name}</span>
                 <span className="duration-num text-ink-soft">
-                  {formatFocusedSeconds(totalSeconds) || '0 dk'}
+                  {formatFocusedSeconds(totalSeconds) || t('today.zeroMinutes')}
                 </span>
               </li>
             ))}
@@ -453,14 +462,14 @@ export function InsightsPage() {
 
   const data = insightsQuery.data
   const loadError = insightsQuery.isError
-    ? getErrorMessage(insightsQuery.error, 'Analiz verileri yüklenemedi. Tekrar dene.')
+    ? getErrorMessage(insightsQuery.error, t('insights.loadFailed'))
     : null
 
   return (
     <div className="space-y-8">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1>Analiz</h1>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Hafta aralığı">
+        <h1>{t('insights.title')}</h1>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('insights.range')}>
           {WEEK_OPTIONS.map((option) => {
             const active = weeks === option
             return (
@@ -474,7 +483,7 @@ export function InsightsPage() {
                   active ? 'border-hema bg-hema/10 text-hema' : '',
                 ].join(' ')}
               >
-                {option} hafta
+                {t('insights.weeksOption', { count: option })}
               </button>
             )
           })}
@@ -482,13 +491,13 @@ export function InsightsPage() {
       </header>
 
       {insightsQuery.isPending && !data && (
-        <p role="status" className="muted">Analiz yükleniyor…</p>
+        <p role="status" className="muted">{t('insights.loading')}</p>
       )}
 
       {loadError && !data && (
         <div role="alert" className="space-y-3">
           <p className="error">{loadError}</p>
-          <Button onClick={() => { void insightsQuery.refetch() }}>Tekrar dene</Button>
+          <Button onClick={() => { void insightsQuery.refetch() }}>{t('common.retry')}</Button>
         </div>
       )}
 
@@ -499,23 +508,23 @@ export function InsightsPage() {
             className="rounded-[12px] border border-line bg-surface p-4"
           >
             <h2 id="insights-accuracy-heading" className="text-[0.875rem] font-semibold text-ink-soft">
-              Tahmin doğruluğu
+              {t('insights.accuracy')}
             </h2>
             {data.estimateAccuracy ? (
               <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <p className="duration-num text-[1.5rem] font-semibold text-ink">
-                  {data.estimateAccuracy.ratio.toLocaleString('tr-TR', {
+                  {data.estimateAccuracy.ratio.toLocaleString(intlLocale(), {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   })}×
                 </p>
                 <p className="text-[0.875rem] text-ink-soft">
-                  {data.estimateAccuracy.tasks} tamamlanan görevde gerçekleşen / tahmin oranı
+                  {t('insights.accuracyDetail', { count: data.estimateAccuracy.tasks })}
                 </p>
               </div>
             ) : (
               <p className="mt-1 text-[0.875rem] text-ink-soft">
-                Bu dönemde tahminli ve odaklı tamamlanan görev yok.
+                {t('insights.accuracyEmpty')}
               </p>
             )}
           </section>

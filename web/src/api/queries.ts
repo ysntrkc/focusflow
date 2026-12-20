@@ -75,6 +75,7 @@ import {
 } from './runs'
 import { getWeek } from './week'
 import { listProjectWordCounts } from './wordCounts'
+import { t } from '../i18n'
 
 export type TaskFilter = 'active' | 'done' | 'inbox' | 'all'
 export type DayPlanUpdater = (confirmedTaskIds: readonly string[]) => string[]
@@ -85,17 +86,17 @@ export interface DayPlanMutationVariables {
 }
 
 export class DayPlanNotLoadedError extends Error {
-  constructor(message = 'Bugünün planı henüz yüklenmedi. Tekrar deneyin.') {
+  constructor(message = t('common.dayPlanNotLoaded')) {
     super(message)
     this.name = 'DayPlanNotLoadedError'
   }
 }
 
-export const TASK_CONFLICT_NOTICE = 'Bu görev başka bir yerde değişti, son hali yüklendi'
-export const PROJECT_CONFLICT_NOTICE = 'Bu proje başka bir yerde değişti, son hali yüklendi'
-export const MILESTONE_CONFLICT_NOTICE = 'Bu kilometre taşı başka bir yerde değişti, son hali yüklendi'
-export const SESSION_CONFLICT_NOTICE = 'Bu oturum başka bir yerde değişti, son hali yüklendi'
-export const RUN_CONFLICT_NOTICE = 'Bu deney koşusu başka bir yerde değişti, son hali yüklendi'
+export const TASK_CONFLICT_NOTICE = t('common.conflict.task')
+export const PROJECT_CONFLICT_NOTICE = t('common.conflict.project')
+export const MILESTONE_CONFLICT_NOTICE = t('common.conflict.milestone')
+export const SESSION_CONFLICT_NOTICE = t('common.conflict.session')
+export const RUN_CONFLICT_NOTICE = t('common.conflict.run')
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000
 
@@ -169,7 +170,7 @@ export function runSerializedDayPlanUpdate(
 ): Promise<DayPlan> {
   if (!date) {
     return Promise.reject(
-      new DayPlanNotLoadedError('Saat dilimi yüklenmeden gün planı güncellenemez.'),
+      new DayPlanNotLoadedError(t('common.dayPlanNoTimeZone')),
     )
   }
 

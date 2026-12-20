@@ -5,6 +5,7 @@ import { formatTimeInTimeZone } from '../lib/date'
 import { Button } from '../ui/Button'
 import { Sheet } from '../ui/Sheet'
 import { useIdleQueue } from './useIdleQueue'
+import { t } from '../i18n'
 
 export function IdleSheet() {
   const settingsQuery = useSettingsQuery()
@@ -45,22 +46,22 @@ export function IdleSheet() {
   const toLabel = current ? formatTimeInTimeZone(current.toIso, timeZone) : ''
 
   return (
-    <Sheet open={current !== null} title="Boşta geçen süre" onClose={handleClose}>
+    <Sheet open={current !== null} title={t('idle.title')} onClose={handleClose}>
       {current && step === 'prompt' && (
         <div className="space-y-5">
           <p className="text-[1rem] text-ink">
-            {`${current.minutes} dk yoktun (${fromLabel}\u2013${toLabel}). Bu süre sayılsın mı?`}
+            {t('idle.prompt', { minutes: current.minutes, from: fromLabel, to: toLabel })}
           </p>
 
           {!canExclude && (
             <p role="status" className="muted">
-              Bağlantı gelince çıkarabilirsin
+              {t('idle.offline')}
             </p>
           )}
 
           {queuedCount > 1 && (
             <p className="muted">
-              Bekleyen {queuedCount - 1} aralık daha var.
+              {t('idle.morePending', { count: queuedCount - 1 })}
             </p>
           )}
 
@@ -72,13 +73,13 @@ export function IdleSheet() {
               disabled={isSubmitting}
               onClick={keepCurrent}
             >
-              Say
+              {t('idle.keep')}
             </Button>
             <Button
               disabled={!canExclude || isSubmitting}
               onClick={() => { void excludeCurrent() }}
             >
-              {isSubmitting ? 'Çıkarılıyor…' : 'Çıkar'}
+              {isSubmitting ? t('idle.excluding') : t('idle.exclude')}
             </Button>
           </div>
         </div>
@@ -87,7 +88,7 @@ export function IdleSheet() {
       {current && step === 'fallback' && (
         <div className="space-y-5">
           <p className="text-[1rem] text-ink">
-            Bu oturumu Geçmiş&apos;ten düzeltebilirsin
+            {t('idle.fallback')}
           </p>
 
           <div>
@@ -97,7 +98,7 @@ export function IdleSheet() {
               autoFocus
               onClick={acknowledgeFallback}
             >
-              Tamam
+              {t('idle.ok')}
             </Button>
           </div>
         </div>

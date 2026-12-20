@@ -19,12 +19,13 @@ import {
   type UpdateInfo,
 } from '../native'
 import { useTimer, useTimerCommands } from '../timer/TimerProvider'
+import { t } from '../i18n'
 
 export const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000
 export const UPDATE_TIMER_ACTIVE_REASON =
-  'Zamanlayıcı çalışırken veya duraklatılmışken güncelleme yüklenemez.'
+  t('update.timerActive')
 export const UPDATE_MANUAL_FALLBACK_TEXT =
-  'Yükleyiciyi GitHub sürüm sayfasından indirebilirsin.'
+  t('update.manualFallback')
 
 export type UpdaterStatus =
   | 'idle'
@@ -118,7 +119,7 @@ export function useUpdater({
       }
     } catch (err: unknown) {
       if (!mountedRef.current) return
-      setError(getUnknownErrorMessage(err, 'Güncelleme kontrol edilemedi.'))
+      setError(getUnknownErrorMessage(err, t('update.checkFailed')))
       setStatus((prev) => (prev === 'available' ? prev : 'check-error'))
     } finally {
       isCheckingRef.current = false
@@ -211,7 +212,7 @@ export function useUpdater({
       setStartBlockedRef.current(false)
       if (mountedRef.current) {
         setProgress(null)
-        setError(getUnknownErrorMessage(err, 'Güncelleme yüklenemedi.'))
+        setError(getUnknownErrorMessage(err, t('update.installFailed')))
         setStatus('install-error')
         setInstallErrorVisibleInBanner(true)
       }

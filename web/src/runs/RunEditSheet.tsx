@@ -6,6 +6,7 @@ import type { Run } from '../api/runs'
 import { Button } from '../ui/Button'
 import { Sheet } from '../ui/Sheet'
 import { TextField } from '../ui/TextField'
+import { t } from '../i18n'
 
 function toNullable(value: string): string | null {
   const trimmed = value.trim()
@@ -74,7 +75,7 @@ function RunEditForm({
 
   const saveError =
     updateRun.error && !(updateRun.error instanceof ApiError && updateRun.error.status === 409)
-      ? getErrorMessage(updateRun.error, 'Deney koşusu kaydedilemedi. Tekrar dene.')
+      ? getErrorMessage(updateRun.error, t('run.saveFailed'))
       : null
 
   const activeProjects = projects.filter((project) => !project.archived || project.id === run.projectId)
@@ -86,7 +87,7 @@ function RunEditForm({
     <form onSubmit={handleSubmit} className="space-y-4">
       <TextField
         id="run-edit-name"
-        label="Koşu adı"
+        label={t('run.name')}
         maxLength={120}
         required
         value={name}
@@ -95,14 +96,14 @@ function RunEditForm({
       />
 
       <div>
-        <label htmlFor="run-edit-project">Proje</label>
+        <label htmlFor="run-edit-project">{t('run.project')}</label>
         <select
           id="run-edit-project"
           value={projectId}
           onChange={(event) => setProjectId(event.target.value)}
           disabled={updateRun.isPending}
         >
-          <option value="">Proje yok</option>
+          <option value="">{t('run.noProject')}</option>
           {activeProjects.map((project) => (
             <option key={project.id} value={project.id}>
               {project.name}
@@ -112,14 +113,14 @@ function RunEditForm({
       </div>
 
       <div>
-        <label htmlFor="run-edit-task">Görev</label>
+        <label htmlFor="run-edit-task">{t('run.task')}</label>
         <select
           id="run-edit-task"
           value={taskId}
           onChange={(event) => setTaskId(event.target.value)}
           disabled={updateRun.isPending}
         >
-          <option value="">Görev yok</option>
+          <option value="">{t('run.noTask')}</option>
           {selectableTasks.map((task) => (
             <option key={task.id} value={task.id}>
               {task.title}
@@ -129,7 +130,7 @@ function RunEditForm({
       </div>
 
       <div>
-        <label htmlFor="run-edit-note">Not</label>
+        <label htmlFor="run-edit-note">{t('run.note')}</label>
         <textarea
           id="run-edit-note"
           rows={3}
@@ -154,16 +155,16 @@ function RunEditForm({
               disabled={updateRun.isPending}
               onClick={handleMarkFailed}
             >
-              Başarısız işaretle
+              {t('run.markFailed')}
             </Button>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="ghost" onClick={onClose} disabled={updateRun.isPending}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button variant="primary" type="submit" disabled={!canSave}>
-            {updateRun.isPending ? 'Kaydediliyor…' : 'Kaydet'}
+            {updateRun.isPending ? t('common.saving') : t('common.save')}
           </Button>
         </div>
       </div>
@@ -183,7 +184,7 @@ export function RunEditSheet({
   onClose: () => void
 }) {
   return (
-    <Sheet open={run !== null} title="Deney koşusunu düzenle" onClose={onClose}>
+    <Sheet open={run !== null} title={t('run.editTitle')} onClose={onClose}>
       {run && (
         <RunEditForm
           key={`${run.id}:${run.version}`}

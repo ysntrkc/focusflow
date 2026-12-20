@@ -17,26 +17,27 @@ import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { TextField } from '../ui/TextField'
 import { useCopy } from './useCopy'
+import { intlLocale, t } from '../i18n'
 
 type ExpiryOption = CreateApiTokenRequest['expiresInDays']
 type TokenScope = NonNullable<CreateApiTokenRequest['scopes']>[number]
 const EXPIRY_OPTIONS: readonly ExpiryOption[] = [30, 90, 365]
 const TOKEN_SCOPE_OPTIONS: readonly { value: TokenScope; label: string }[] = [
-  { value: 'read', label: 'Okuma (MCP)' },
-  { value: 'runs:write', label: 'Deney koşuları (yazma)' },
-  { value: 'words:write', label: 'Kelime sayımı (yazma)' },
+  { value: 'read', label: t('tokens.scope.read') },
+  { value: 'runs:write', label: t('tokens.scope.runs') },
+  { value: 'words:write', label: t('tokens.scope.words') },
 ]
 
 function formatInstantDate(iso: string, timeZone: string): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return iso
   try {
-    return new Intl.DateTimeFormat('tr-TR', {
+    return new Intl.DateTimeFormat(intlLocale(), {
       dateStyle: 'medium',
       timeZone,
     }).format(date)
   } catch {
-    return new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium' }).format(date)
+    return new Intl.DateTimeFormat(intlLocale(), { dateStyle: 'medium' }).format(date)
   }
 }
 
@@ -166,9 +167,9 @@ export function PersonalTokensSection() {
   return (
     <section aria-labelledby="personal-tokens-title" className="space-y-5">
       <div className="space-y-1">
-        <h2 id="personal-tokens-title" ref={headingRef} tabIndex={-1}>Kişisel tokenlar</h2>
+        <h2 id="personal-tokens-title" ref={headingRef} tabIndex={-1}>{t('tokens.title')}</h2>
         <p className="muted">
-          Asistanlar ve betikler için kapsam seçerek kişisel tokenlar oluşturabilirsin (en fazla 10 etkin token).
+          {t('tokens.intro')}
         </p>
       </div>
 
@@ -177,7 +178,7 @@ export function PersonalTokensSection() {
           <TextField
             ref={nameInputRef}
             id="personal-token-name"
-            label="Token adı"
+            label={t('tokens.name')}
             maxLength={60}
             required
             value={name}
@@ -185,7 +186,7 @@ export function PersonalTokensSection() {
             disabled={createToken.isPending}
           />
           <div>
-            <label htmlFor="personal-token-expiry">Süre</label>
+            <label htmlFor="personal-token-expiry">{t('tokens.expiry')}</label>
             <select
               id="personal-token-expiry"
               value={expiresInDays}
@@ -197,7 +198,7 @@ export function PersonalTokensSection() {
             >
               {EXPIRY_OPTIONS.map((days) => (
                 <option key={days} value={days}>
-                  {days} gün
+                  {t('tokens.days', { count: days })}
                 </option>
               ))}
             </select>
@@ -205,7 +206,7 @@ export function PersonalTokensSection() {
         </div>
 
         <fieldset className="space-y-2" disabled={createToken.isPending}>
-          <legend className="text-[0.875rem] font-semibold text-ink">Kapsamlar</legend>
+          <legend className="text-[0.875rem] font-semibold text-ink">{t('tokens.scopes')}</legend>
           <div className="flex flex-wrap gap-x-5 gap-y-2">
             {TOKEN_SCOPE_OPTIONS.map((option) => {
               const checked = scopes.includes(option.value)
@@ -226,13 +227,13 @@ export function PersonalTokensSection() {
             })}
           </div>
           {scopes.length === 0 && (
-            <p className="muted">En az bir kapsam seç.</p>
+            <p className="muted">{t('tokens.pickScope')}</p>
           )}
         </fieldset>
 
         {createToken.isError && (
           <p role="alert" className="error">
-            {getErrorMessage(createToken.error, 'Token oluşturulamadı. Tekrar dene.')}
+            {getErrorMessage(createToken.error, t('tokens.createFailed'))}
           </p>
         )}
 
@@ -242,26 +243,26 @@ export function PersonalTokensSection() {
             type="submit"
             disabled={createToken.isPending || !name.trim() || scopes.length === 0}
           >
-            {createToken.isPending ? 'Oluşturuluyor…' : 'Token oluştur'}
+            {createToken.isPending ? t('tokens.creating') : t('tokens.create')}
           </Button>
         </div>
       </form>
 
       {tokens.isPending && (
-        <p role="status" className="muted">Tokenlar yükleniyor…</p>
+        <p role="status" className="muted">{t('tokens.loading')}</p>
       )}
 
       {tokens.isError && (
         <div className="space-y-2">
           <p role="alert" className="error">
-            {getErrorMessage(tokens.error, 'Tokenlar yüklenemedi. Tekrar dene.')}
+            {getErrorMessage(tokens.error, t('tokens.loadFailed'))}
           </p>
-          <Button onClick={() => { void tokens.refetch() }}>Tekrar dene</Button>
+          <Button onClick={() => { void tokens.refetch() }}>{t('common.retry')}</Button>
         </div>
       )}
 
       {tokens.data && tokens.data.length === 0 && (
-        <p className="muted">Henüz kişisel token yok.</p>
+        <p className="muted">{t('tokens.empty')}</p>
       )}
 
       {tokens.data && tokens.data.length > 0 && (
@@ -283,7 +284,7 @@ export function PersonalTokensSection() {
                     </code>
                   </div>
                   {token.scopes && token.scopes.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-0.5" aria-label="Token kapsamları">
+                    <div className="flex flex-wrap gap-1.5 pt-0.5" aria-label={t('tokens.scopesLabel')}>
                       {token.scopes.map((scope) => (
                         <code
                           key={scope}
@@ -296,7 +297,7 @@ export function PersonalTokensSection() {
                   )}
                   {token.expiresAt && (
                     <p className="muted">
-                      Son geçerlilik:{' '}
+                      {t('tokens.expires')}{' '}
                       <time dateTime={token.expiresAt}>
                         {formatInstantDate(token.expiresAt, timeZone)}
                       </time>
@@ -305,13 +306,13 @@ export function PersonalTokensSection() {
                   <p className="muted">
                     {token.lastUsedAt ? (
                       <>
-                        Son kullanım:{' '}
+                        {t('apps.lastUsed')}{' '}
                         <time dateTime={token.lastUsedAt}>
                           {formatInstantDate(token.lastUsedAt, timeZone)}
                         </time>
                       </>
                     ) : (
-                      'Henüz kullanılmadı'
+                      t('apps.neverUsed')
                     )}
                   </p>
                 </div>
@@ -324,13 +325,13 @@ export function PersonalTokensSection() {
                       else revokeButtonRefs.current.delete(id)
                     }}
                     variant="danger"
-                    aria-label={token.name ? `${token.name} tokenını iptal et` : undefined}
+                    aria-label={token.name ? t('tokens.revokeNamed', { name: token.name }) : undefined}
                     onClick={() => {
                       revokeToken.reset()
                       setPendingRevoke(token)
                     }}
                   >
-                    İptal et
+                    {t('tokens.revoke')}
                   </Button>
                 )}
               </li>
@@ -341,14 +342,14 @@ export function PersonalTokensSection() {
 
       <Dialog
         open={createdToken !== null}
-        title="Kişisel token oluşturuldu"
+        title={t('tokens.createdTitle')}
         onClose={closeCreatedDialog}
       >
         {createdToken?.token && (
           <div className="space-y-4">
-            <p className="muted">Bunu bir daha göremeyeceksin</p>
+            <p className="muted">{t('tokens.onlyOnce')}</p>
             <div className="space-y-1.5">
-              <label htmlFor="created-personal-token">Token</label>
+              <label htmlFor="created-personal-token">{t('tokens.token')}</label>
               <input
                 id="created-personal-token"
                 type="text"
@@ -360,15 +361,15 @@ export function PersonalTokensSection() {
             </div>
             {copyError && (
               <p role="status" className="muted">
-                Kopyalanamadı. Tokenı seçip elle kopyala.
+                {t('tokens.copyFailed')}
               </p>
             )}
             <div className="flex flex-wrap justify-end gap-2">
               <Button onClick={() => { void copy(createdToken.token!) }}>
-                {copied ? 'Kopyalandı' : 'Kopyala'}
+                {copied ? t('guide.copied') : t('guide.copy')}
               </Button>
               <Button variant="primary" onClick={closeCreatedDialog}>
-                Tamam
+                {t('tokens.done')}
               </Button>
             </div>
           </div>
@@ -377,28 +378,28 @@ export function PersonalTokensSection() {
 
       <Dialog
         open={pendingRevoke !== null}
-        title="Tokenı iptal et"
+        title={t('tokens.revokeTitle')}
         onClose={closeRevokeDialog}
         dismissible={!revokeToken.isPending}
       >
         {pendingRevoke && (
           <div className="space-y-4">
             <p className="wrap-anywhere">
-              “{pendingRevoke.name ?? ''}” tokenı hemen geçersiz olacak. İptal etmek istiyor musun?
+              {t('tokens.revokeConfirm', { name: pendingRevoke.name ?? '' })}
             </p>
             {revokeToken.isError && (
               <p role="alert" className="error">
-                {getErrorMessage(revokeToken.error, 'Token iptal edilemedi. Tekrar dene.')}
+                {getErrorMessage(revokeToken.error, t('tokens.revokeFailed'))}
               </p>
             )}
             <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="ghost" disabled={revokeToken.isPending} onClick={closeRevokeDialog}>Vazgeç</Button>
+              <Button variant="ghost" disabled={revokeToken.isPending} onClick={closeRevokeDialog}>{t('common.cancel')}</Button>
               <Button
                 variant="danger"
                 disabled={revokeToken.isPending}
                 onClick={confirmRevoke}
               >
-                {revokeToken.isPending ? 'İptal ediliyor…' : 'İptal et'}
+                {revokeToken.isPending ? t('tokens.revoking') : t('tokens.revoke')}
               </Button>
             </div>
           </div>

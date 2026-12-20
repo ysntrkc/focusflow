@@ -5,6 +5,7 @@ import type { SessionResponse, UpdateSessionRequest } from '../api/timer'
 import { Button } from '../ui/Button'
 import { Sheet } from '../ui/Sheet'
 import { TextField } from '../ui/TextField'
+import { t } from '../i18n'
 
 const RATING_VALUES = [1, 2, 3, 4, 5] as const
 const MAX_DISTRACTIONS = 99
@@ -65,13 +66,13 @@ function SessionEditForm({
 
   const saveError = updateSession.error
     && !(updateSession.error instanceof ApiError && updateSession.error.status === 409)
-    ? getErrorMessage(updateSession.error, 'Oturum kaydedilemedi. Tekrar dene.')
+    ? getErrorMessage(updateSession.error, t('sessionEdit.saveFailed'))
     : null
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label htmlFor="session-edit-resume-note">Kaldığın yer</label>
+        <label htmlFor="session-edit-resume-note">{t('timer.resumeNote')}</label>
         <textarea
           id="session-edit-resume-note"
           rows={3}
@@ -82,7 +83,7 @@ function SessionEditForm({
 
       <TextField
         id="session-edit-return-link"
-        label="Dönüş bağlantısı"
+        label={t('complete.returnLink')}
         inputMode="url"
         placeholder="https://…"
         value={returnLink}
@@ -90,8 +91,8 @@ function SessionEditForm({
       />
 
       <div className="space-y-2">
-        <span className="block text-[0.875rem] font-semibold text-ink">Odak nasıldı?</span>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Odak nasıldı?">
+        <span className="block text-[0.875rem] font-semibold text-ink">{t('complete.howWasFocus')}</span>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('complete.howWasFocus')}>
           {RATING_VALUES.map((value) => {
             const selected = rating === value
             return (
@@ -115,12 +116,12 @@ function SessionEditForm({
 
       <TextField
         id="session-edit-distractions"
-        label="Dağılma sayısı"
+        label={t('sessionEdit.distractions')}
         type="number"
         inputMode="numeric"
         min={0}
         max={MAX_DISTRACTIONS}
-        placeholder="Boş bırakılabilir"
+        placeholder={t('sessionEdit.optional')}
         value={distractionsText}
         onChange={(event) => setDistractionsText(event.target.value)}
       />
@@ -129,10 +130,10 @@ function SessionEditForm({
 
       <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
         <Button variant="ghost" onClick={onClose} disabled={updateSession.isPending}>
-          Vazgeç
+          {t('common.cancel')}
         </Button>
         <Button variant="primary" type="submit" disabled={updateSession.isPending}>
-          {updateSession.isPending ? 'Kaydediliyor…' : 'Kaydet'}
+          {updateSession.isPending ? t('common.saving') : t('common.save')}
         </Button>
       </div>
     </form>
@@ -147,7 +148,7 @@ export function SessionEditSheet({
   onClose: () => void
 }) {
   return (
-    <Sheet open={session !== null} title="Oturumu düzenle" onClose={onClose}>
+    <Sheet open={session !== null} title={t('sessionEdit.title')} onClose={onClose}>
       {session && (
         <SessionEditForm
           key={`${session.id}:${session.version}`}

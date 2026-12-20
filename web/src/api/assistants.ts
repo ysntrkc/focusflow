@@ -1,5 +1,6 @@
 import { apiRequest } from './client'
 import type { components } from './types'
+import { t } from '../i18n'
 
 type Schemas = components['schemas']
 
@@ -25,7 +26,7 @@ async function requestConsentRedirect(path: string, body?: ApproveAuthorizationR
     ...(body ? { body } : {}),
   })
   if (!response.redirectTo) {
-    throw new Error('Sunucu yönlendirme adresi döndürmedi.')
+    throw new Error(t('common.consentNoRedirect'))
   }
   return response.redirectTo
 }

@@ -99,6 +99,7 @@ export interface NativeBridge {
   setWindowFullscreen: (fullscreen: boolean) => Promise<void>
   setWindowTheme: (theme: WindowTheme) => Promise<void>
   getShortcutError: () => Promise<string | null>
+  setLocale: (locale: string) => Promise<void>
   onTrayAction: (handler: (action: TrayAction) => void) => () => void
   onShortcut: (handler: (action: ShortcutAction) => void) => () => void
   onMenuAction: (handler: (action: MenuAction) => void) => () => void

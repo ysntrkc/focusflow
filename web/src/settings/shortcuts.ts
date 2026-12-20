@@ -1,5 +1,6 @@
+import { t } from '../i18n'
 export const INVALID_SHORTCUT_MESSAGE =
-  'En az iki farklı değiştirici tuş ve bir harf, rakam veya F1–F12 seç.'
+  t('desktop.shortcutInvalid')
 
 const MODIFIER_KEYS = new Set(['Control', 'Shift', 'Alt', 'Meta', 'AltGraph'])
 
@@ -97,9 +98,13 @@ export function formatShortcutSaveError(error: unknown): string {
         ? error.message.trim()
         : ''
 
-  if (!raw) return 'Kısayol kaydedilemedi.'
-  if (/already registered|in use|reserved/i.test(raw) && !raw.includes('başka bir uygulamada')) {
-    return 'Bu kısayol başka bir uygulamada kullanılıyor.'
+  if (!raw) return t('desktop.shortcutSaveFailed')
+  if (
+    /already registered|in use|reserved/i.test(raw)
+    && !raw.includes('başka bir uygulamada')
+    && !raw.includes('another app')
+  ) {
+    return t('desktop.shortcutInUse')
   }
   return raw
 }

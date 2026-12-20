@@ -17,14 +17,15 @@ import { TextField } from '../ui/TextField'
 import { ChecklistEditor, MAX_CHECKLIST_ITEMS } from './ChecklistEditor'
 import { parseTaskEstimateMinutes } from './estimateInput'
 import { TagChip } from './TagChip'
+import { t } from '../i18n'
 
 const statusOptions: { value: TaskStatus; label: string }[] = [
-  { value: 'DOING', label: 'Yapılıyor' },
-  { value: 'TODO', label: 'Yapılacak' },
-  { value: 'WAITING', label: 'Bekleniyor' },
-  { value: 'INBOX', label: 'Gelen kutusu' },
-  { value: 'DONE', label: 'Bitti' },
-  { value: 'DROPPED', label: 'Bırakıldı' },
+  { value: 'DOING', label: t('task.status.DOING') },
+  { value: 'TODO', label: t('task.status.TODO') },
+  { value: 'WAITING', label: t('task.status.WAITING') },
+  { value: 'INBOX', label: t('task.status.INBOX') },
+  { value: 'DONE', label: t('task.status.DONE') },
+  { value: 'DROPPED', label: t('task.status.DROPPED') },
 ]
 
 export interface TaskEditSheetProps {
@@ -75,20 +76,20 @@ function TaskServerChanges({ base, server, projects, milestones, tags }: {
   const milestoneTitle = milestones.find((milestone) => milestone.id === server.milestoneId)?.title
   const statusLabel = statusOptions.find((option) => option.value === server.status)?.label
   const fields = [
-    ['Başlık', base.title, server.title],
-    ['Proje', base.projectId, server.projectId, projectName],
-    ['Kilometre taşı', base.milestoneId, server.milestoneId, milestoneTitle],
-    ['Durum', base.status, server.status, statusLabel],
-    ['Ne bekleniyor?', base.waitingOn, server.waitingOn],
-    ['Takip tarihi', base.followUpOn, server.followUpOn],
-    ['Sonraki adım', base.nextStep, server.nextStep],
-    ['Notlar', base.notes, server.notes],
-    ['Bağlantı', base.link, server.link],
-    ['Son tarih', base.dueOn, server.dueOn],
-    ['Odak süresi (dk)', base.focusMinutes, server.focusMinutes],
-    ['Tahmini süre (dk)', base.estimateMinutes, server.estimateMinutes],
-    ['Kaldığın yer', base.resumeNote, server.resumeNote],
-    ['Dönüş bağlantısı', base.returnLink, server.returnLink],
+    [t('task.field.title'), base.title, server.title],
+    [t('task.field.project'), base.projectId, server.projectId, projectName],
+    [t('task.field.milestone'), base.milestoneId, server.milestoneId, milestoneTitle],
+    [t('task.field.status'), base.status, server.status, statusLabel],
+    [t('task.field.waitingOn'), base.waitingOn, server.waitingOn],
+    [t('task.field.followUpOn'), base.followUpOn, server.followUpOn],
+    [t('task.field.nextStep'), base.nextStep, server.nextStep],
+    [t('task.field.notes'), base.notes, server.notes],
+    [t('task.field.link'), base.link, server.link],
+    [t('task.field.dueOn'), base.dueOn, server.dueOn],
+    [t('task.field.focusMinutes'), base.focusMinutes, server.focusMinutes],
+    [t('task.field.estimateMinutes'), base.estimateMinutes, server.estimateMinutes],
+    [t('task.field.resumeNote'), base.resumeNote, server.resumeNote],
+    [t('task.field.returnLink'), base.returnLink, server.returnLink],
   ] as const
   const changedFields = fields.filter(([, before, after]) => before !== after)
   const checklistChanged = JSON.stringify(base.checklist) !== JSON.stringify(server.checklist)
@@ -96,35 +97,35 @@ function TaskServerChanges({ base, server, projects, milestones, tags }: {
 
   return (
     <>
-      <p className="font-semibold">Sunucudaki değişiklikler</p>
+      <p className="font-semibold">{t('task.serverChanges')}</p>
       <dl className="space-y-2 wrap-anywhere text-ink-soft">
         {changedFields.map(([label, , after, formatted]) => (
           <div key={label}>
             <dt className="font-semibold">{label}</dt>
-            <dd className="whitespace-pre-wrap">{formatted ?? after ?? 'Boş'}</dd>
+            <dd className="whitespace-pre-wrap">{formatted ?? after ?? t('task.empty')}</dd>
           </div>
         ))}
         {checklistChanged && (
           <div>
-            <dt className="font-semibold">Kontrol listesi</dt>
+            <dt className="font-semibold">{t('task.field.checklist')}</dt>
             <dd>{server.checklist.length ? (
               <ul className="list-disc pl-5">
                 {server.checklist.map((item) => (
-                  <li key={item.id}><span>{item.text}</span> ({item.done ? 'tamamlandı' : 'açık'})</li>
+                  <li key={item.id}><span>{item.text}</span> ({item.done ? t('task.itemDone') : t('task.itemOpen')})</li>
                 ))}
               </ul>
-            ) : 'Boş'}</dd>
+            ) : t('task.empty')}</dd>
           </div>
         )}
         {tagsChanged && (
           <div>
-            <dt className="font-semibold">Etiketler</dt>
-            <dd>{server.tagIds.map((id) => tags.find((tag) => tag.id === id)?.name ?? id).join(', ') || 'Boş'}</dd>
+            <dt className="font-semibold">{t('task.field.tags')}</dt>
+            <dd>{server.tagIds.map((id) => tags.find((tag) => tag.id === id)?.name ?? id).join(', ') || t('task.empty')}</dd>
           </div>
         )}
       </dl>
       {changedFields.length === 0 && !checklistChanged && !tagsChanged && (
-        <p className="muted">Düzenlenebilir alanlar aynı.</p>
+        <p className="muted">{t('task.sameFields')}</p>
       )}
     </>
   )
@@ -258,11 +259,11 @@ function TaskEditForm({
   }
 
   const updateError = updateTask.error && !(updateTask.error instanceof ApiError && updateTask.error.status === 409)
-    ? getErrorMessage(updateTask.error, 'Görev kaydedilemedi. Tekrar deneyin.')
+    ? getErrorMessage(updateTask.error, t('task.saveFailed'))
     : null
 
   const deleteError = deleteTask.error && !(deleteTask.error instanceof ApiError && deleteTask.error.status === 409)
-    ? getErrorMessage(deleteTask.error, 'Görev silinemedi. Tekrar deneyin.')
+    ? getErrorMessage(deleteTask.error, t('task.deleteFailed'))
     : null
 
   return (
@@ -284,18 +285,18 @@ function TaskEditForm({
                 tags={tags.data ?? []}
               />
             ) : serverTasks.isFetching ? (
-              <p role="status" className="muted">Sunucudaki hâli yükleniyor…</p>
+              <p role="status" className="muted">{t('task.serverLoading')}</p>
             ) : (
               <>
-                <p className="error">Görevin sunucudaki hâli alınamadı.</p>
-                <Button onClick={() => { void serverTasks.refetch() }}>Tekrar dene</Button>
+                <p className="error">{t('task.serverUnavailable')}</p>
+                <Button onClick={() => { void serverTasks.refetch() }}>{t('common.retry')}</Button>
               </>
             )}
           </RecordConflict>
         )}
         <TextField
           id="task-edit-title"
-          label="Başlık"
+          label={t('task.field.title')}
           value={title}
           onChange={(event) => changeField('title', event.target.value)}
           required
@@ -303,23 +304,23 @@ function TaskEditForm({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="task-edit-project">Proje</label>
+            <label htmlFor="task-edit-project">{t('task.field.project')}</label>
             <select
               id="task-edit-project"
               value={projectId}
               onChange={(event) => handleProjectChange(event.target.value)}
             >
-              <option value="">Proje yok</option>
+              <option value="">{t('task.noProject')}</option>
               {selectableProjects.map((project) => (
                 <option key={project.id} value={project.id}>
-                  {project.name}{project.archived ? ' (arşivde)' : ''}
+                  {project.name}{project.archived ? t('task.archivedSuffix') : ''}
                 </option>
               ))}
             </select>
           </div>
 
           <div>
-            <label htmlFor="task-edit-status">Durum</label>
+            <label htmlFor="task-edit-status">{t('task.field.status')}</label>
             <select
               id="task-edit-status"
               value={status}
@@ -336,15 +337,15 @@ function TaskEditForm({
 
         {projectId && (
           <div>
-            <label htmlFor="task-edit-milestone">Kilometre taşı</label>
+            <label htmlFor="task-edit-milestone">{t('task.field.milestone')}</label>
             <select
               id="task-edit-milestone"
               value={milestoneId}
               onChange={(event) => changeField('milestoneId', event.target.value)}
             >
-              <option value="">Kilometre taşı yok</option>
+              <option value="">{t('task.noMilestone')}</option>
               {milestoneId && !openMilestones.some((m) => m.id === milestoneId) && (
-                <option value={milestoneId}>Mevcut kilometre taşı</option>
+                <option value={milestoneId}>{t('task.currentMilestone')}</option>
               )}
               {openMilestones.map((milestone) => (
                 <option key={milestone.id} value={milestone.id}>
@@ -359,14 +360,14 @@ function TaskEditForm({
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField
               id="task-edit-waiting-on"
-              label="Ne bekleniyor?"
+              label={t('task.field.waitingOn')}
               value={waitingOn}
               maxLength={200}
               onChange={(event) => changeField('waitingOn', event.target.value)}
             />
             <TextField
               id="task-edit-follow-up"
-              label="Takip tarihi"
+              label={t('task.field.followUpOn')}
               type="date"
               value={followUpOn}
               onChange={(event) => changeField('followUpOn', event.target.value)}
@@ -376,13 +377,13 @@ function TaskEditForm({
 
         <TextField
           id="task-edit-next-step"
-          label="Sonraki adım"
+          label={t('task.field.nextStep')}
           value={nextStep}
           onChange={(event) => changeField('nextStep', event.target.value)}
         />
 
         <div>
-          <label htmlFor="task-edit-notes">Notlar</label>
+          <label htmlFor="task-edit-notes">{t('task.field.notes')}</label>
           <textarea
             id="task-edit-notes"
             rows={3}
@@ -393,7 +394,7 @@ function TaskEditForm({
 
         <TextField
           id="task-edit-link"
-          label="Bağlantı"
+          label={t('task.field.link')}
           inputMode="url"
           value={link}
           onChange={(event) => changeField('link', event.target.value)}
@@ -403,7 +404,7 @@ function TaskEditForm({
         <div className="grid gap-4 sm:grid-cols-3">
           <TextField
             id="task-edit-due-on"
-            label="Son tarih"
+            label={t('task.field.dueOn')}
             type="date"
             value={dueOn}
             onChange={(event) => changeField('dueOn', event.target.value)}
@@ -411,10 +412,10 @@ function TaskEditForm({
           <div className="space-y-1">
             <TextField
               id="task-edit-estimate-minutes"
-              label="Tahmini süre (dk / sa)"
+              label={t('task.field.estimateInput')}
               type="text"
               inputMode="text"
-              placeholder="Örn. 45 veya 1.5 sa"
+              placeholder={t('task.field.estimatePlaceholder')}
               value={estimateMinutes}
               onChange={(event) => changeField('estimateMinutes', event.target.value)}
             />
@@ -424,14 +425,14 @@ function TaskEditForm({
                 return <p role="alert" className="error text-[0.75rem]">{parsed.error}</p>
               }
               if (parsed.usedHours && parsed.minutes !== null) {
-                return <p className="muted text-[0.75rem]">= {parsed.minutes} dk</p>
+                return <p className="muted text-[0.75rem]">{t('task.minutesEquals', { minutes: parsed.minutes })}</p>
               }
               return null
             })()}
           </div>
           <TextField
             id="task-edit-focus-minutes"
-            label="Odak süresi (dk)"
+            label={t('task.field.focusMinutes')}
             type="number"
             min={1}
             max={180}
@@ -441,7 +442,7 @@ function TaskEditForm({
         </div>
 
         <div>
-          <label htmlFor="task-edit-resume-note">Kaldığın yer</label>
+          <label htmlFor="task-edit-resume-note">{t('task.field.resumeNote')}</label>
           <textarea
             id="task-edit-resume-note"
             rows={2}
@@ -452,7 +453,7 @@ function TaskEditForm({
 
         <TextField
           id="task-edit-return-link"
-          label="Dönüş bağlantısı"
+          label={t('task.field.returnLink')}
           inputMode="url"
           value={returnLink}
           onChange={(event) => changeField('returnLink', event.target.value)}
@@ -465,20 +466,20 @@ function TaskEditForm({
           newText={newItemText}
           onNewTextChange={(text) => changeField('newItemText', text)}
         />
-        {hasBlankItem && <p className="error">Liste maddesine metin yaz veya maddeyi sil.</p>}
-        {checklistFull && <p className="error">Yeni maddeyi kaydetmek için listeden bir madde sil veya metni temizle.</p>}
+        {hasBlankItem && <p className="error">{t('task.blankItem')}</p>}
+        {checklistFull && <p className="error">{t('task.checklistFull')}</p>}
 
         <fieldset className="space-y-2 border-t border-line pt-2">
-          <legend className="text-[0.875rem] font-semibold">Etiketler</legend>
-          {tags.isFetching && <p role="status" className="muted">Etiketler yükleniyor…</p>}
+          <legend className="text-[0.875rem] font-semibold">{t('task.field.tags')}</legend>
+          {tags.isFetching && <p role="status" className="muted">{t('task.tagsLoading')}</p>}
           {tags.isError && (
             <div className="space-y-2">
-              <p role="alert" className="error">Etiketler yüklenemedi. Tekrar dene.</p>
-              <Button onClick={() => { void tags.refetch() }}>Tekrar dene</Button>
+              <p role="alert" className="error">{t('task.tagsLoadFailed')}</p>
+              <Button onClick={() => { void tags.refetch() }}>{t('common.retry')}</Button>
             </div>
           )}
           {tags.isSuccess && !tags.isFetching && tags.data.length === 0 && (
-            <p className="muted">Ayarlar’dan etiket ekle.</p>
+            <p className="muted">{t('task.addTagsInSettings')}</p>
           )}
           <div className="flex flex-wrap gap-2">
             {tags.data?.map((tag) => (
@@ -500,31 +501,31 @@ function TaskEditForm({
 
         <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
           <Button variant="ghost" onClick={onClose}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button variant="primary" type="submit" disabled={Boolean(conflict) || !canSave}>
-            {updateTask.isPending ? 'Kaydediliyor…' : 'Kaydet'}
+            {updateTask.isPending ? t('common.saving') : t('common.save')}
           </Button>
         </div>
 
         <div className="border-t border-line pt-4">
           {!confirmDelete ? (
             <Button variant="danger" onClick={() => setConfirmDelete(true)} disabled={Boolean(conflict)}>
-              Görevi sil
+              {t('task.delete')}
             </Button>
           ) : (
             <div className="space-y-3">
-              <p className="text-[0.875rem] text-ink">Bu görevi silmek istiyor musunuz?</p>
+              <p className="text-[0.875rem] text-ink">{t('task.deleteConfirm')}</p>
               <div className="flex flex-wrap items-center gap-2">
                 <Button
                   variant="danger"
                   onClick={handleConfirmDelete}
                   disabled={deleteTask.isPending}
                 >
-                  {deleteTask.isPending ? 'Siliniyor…' : 'Silmeyi onayla'}
+                  {deleteTask.isPending ? t('common.deleting') : t('common.confirmDelete')}
                 </Button>
                 <Button variant="ghost" onClick={() => setConfirmDelete(false)}>
-                  Vazgeç
+                  {t('common.cancel')}
                 </Button>
               </div>
             </div>
@@ -537,7 +538,7 @@ function TaskEditForm({
 
 export function TaskEditSheet({ task, projects, onClose }: TaskEditSheetProps) {
   return (
-    <Sheet open={task !== null} title="Görevi düzenle" onClose={onClose}>
+    <Sheet open={task !== null} title={t('task.editTitle')} onClose={onClose}>
       {task && (
         <TaskEditForm
           key={task.id}

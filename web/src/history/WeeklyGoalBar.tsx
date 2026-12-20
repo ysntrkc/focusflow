@@ -1,4 +1,5 @@
 import { formatWeeklyHoursNumber } from '../lib/date'
+import { t } from '../i18n'
 
 export function ThinProgressBar({ value, max }: { value: number; max: number }) {
   const percent = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0
@@ -9,16 +10,16 @@ export function ThinProgressBar({ value, max }: { value: number; max: number }) 
   )
 }
 
-export function WeeklyGoalBar({ focusedSeconds, goalSeconds, label = 'Bu hafta' }: {
+export function WeeklyGoalBar({ focusedSeconds, goalSeconds, label = t('goal.thisWeek') }: {
   focusedSeconds: number
   goalSeconds: number
   label?: string
 }) {
   const goalHours = goalSeconds / 3600
   const focusedHours = Math.max(0, focusedSeconds) / 3600
-  const goalLabel = `${formatWeeklyHoursNumber(goalSeconds)} sa`
+  const goalLabel = t('goal.hours', { hours: formatWeeklyHoursNumber(goalSeconds) })
   const goalReached = focusedSeconds < 3600
-    ? `${Math.floor(Math.max(0, focusedSeconds) / 60)} dk`
+    ? t('common.minutesShort', { minutes: Math.floor(Math.max(0, focusedSeconds) / 60) })
     : formatWeeklyHoursNumber(focusedSeconds)
   const progressText = `${goalReached} / ${goalLabel}`
 
@@ -30,7 +31,7 @@ export function WeeklyGoalBar({ focusedSeconds, goalSeconds, label = 'Bu hafta' 
       </div>
       <div
         role="progressbar"
-        aria-label="Haftalık odak hedefi"
+        aria-label={t('goal.label')}
         aria-valuemin={0}
         aria-valuemax={goalHours}
         aria-valuenow={Math.min(goalHours, Math.round(focusedHours * 10) / 10)}

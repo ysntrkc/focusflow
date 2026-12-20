@@ -2,12 +2,13 @@ import type { Milestone, MilestoneForecast } from '../api/milestones'
 import type { Task } from '../api/phase1'
 import type { Week } from '../api/week'
 import { formatFocusedSeconds } from '../lib/date'
+import { intlLocale, t } from '../i18n'
 
 export function formatTaskProgress(focusedSeconds: number, estimateMinutes: number | null): string {
   const focused = formatFocusedSeconds(focusedSeconds)
   if (estimateMinutes === null) return focused
   const estimate = formatFocusedSeconds(estimateMinutes * 60)
-  return `${focused || '0 dk'} / ${estimate}`
+  return `${focused || t('today.zeroMinutes')} / ${estimate}`
 }
 
 export function formatWeekEstimateAccuracy(doneTasks: Week['tasksDone']): string | null {
@@ -24,67 +25,70 @@ export function formatWeekEstimateAccuracy(doneTasks: Week['tasksDone']): string
   if (totalEstimate === 0) return null
   const ratio = totalFocused / totalEstimate
   const percentDiff = Math.round((ratio - 1) * 100)
-  const formattedRatio = ratio.toFixed(1).replace('.', ',')
+  const formattedRatio = new Intl.NumberFormat(intlLocale(), {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(ratio)
   let detail: string
   if (percentDiff === 0) {
-    detail = 'tam tuttu'
+    detail = t('forecast.exact')
   } else if (percentDiff > 0) {
-    detail = `%${percentDiff} uzun sürdü`
+    detail = t('forecast.longer', { percent: percentDiff })
   } else {
-    detail = `%${Math.abs(percentDiff)} kısa sürdü`
+    detail = t('forecast.shorter', { percent: Math.abs(percentDiff) })
   }
-  return `Tahmin isabeti: ${formattedRatio} (${detail})`
+  return t('forecast.accuracy', { ratio: formattedRatio, detail })
 }
 
 export function formatForecastAmount(seconds: number): string {
   const abs = Math.max(0, Math.abs(seconds))
   if (abs < 3600) {
     const minutes = Math.max(1, Math.round(abs / 60))
-    return `${minutes} dk`
+    return t('common.minutesShort', { minutes })
   }
   const hours = Math.round(abs / 3600)
-  return `${hours} sa`
+  return t('common.hoursShort', { hours })
 }
 
 export function formatDaysLeft(daysLeft: number): string {
-  if (daysLeft === 0) return 'bugün'
-  if (daysLeft > 0) return `${daysLeft} gün kaldı`
-  return `${Math.abs(daysLeft)} gün gecikti`
+  if (daysLeft === 0) return t('forecast.today')
+  if (daysLeft > 0) return t('forecast.daysLeft', { count: daysLeft })
+  return t('forecast.daysLate', { count: Math.abs(daysLeft) })
 }
 
 export function formatForecastState(forecast: MilestoneForecast): string {
   let base: string
   switch (forecast.status) {
     case 'OVERDUE':
-      base = `${formatForecastAmount(forecast.remainingSeconds ?? 0)} iş kaldı`
+      base = t('forecast.remaining', { amount: formatForecastAmount(forecast.remainingSeconds ?? 0) })
       break
     case 'BEHIND':
-      base = `${formatForecastAmount(Math.abs(forecast.gapSeconds ?? 0))} geride`
+      base = t('forecast.behind', { amount: formatForecastAmount(Math.abs(forecast.gapSeconds ?? 0)) })
       break
     case 'AHEAD':
-      base = `${formatForecastAmount(forecast.gapSeconds ?? 0)} önde`
+      base = t('forecast.ahead', { amount: formatForecastAmount(forecast.gapSeconds ?? 0) })
       break
     case 'ON_TRACK':
-      base = 'yolunda'
+      base = t('forecast.onTrack')
       break
     case 'OVER_ESTIMATE':
-      base = 'tahmin aşıldı'
+      base = t('forecast.overEstimate')
       break
     case 'NO_ESTIMATE':
-      base = 'tahmin yok'
+      base = t('forecast.noEstimate')
       break
     case 'COMPLETE':
-      base = 'bitti mi?'
+      base = t('forecast.complete')
       break
     case 'DONE':
-      base = 'tamamlandı'
+      base = t('forecast.done')
       break
   }
-  return forecast.partial ? `${base} · tahmin eksik` : base
+  return forecast.partial ? t('forecast.partial', { base }) : base
 }
 
 export function formatMilestoneStatusLine(forecast: MilestoneForecast): string {
-  if (forecast.status === 'DONE') return 'Tamamlandı'
+  if (forecast.status === 'DONE') return t('forecast.doneStatus')
   return `${formatDaysLeft(forecast.daysLeft)}, ${formatForecastState(forecast)}`
 }
 

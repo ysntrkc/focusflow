@@ -4,14 +4,16 @@ import { ApiError, getErrorMessage } from '../api/client'
 import { useAuth } from '../auth/AuthProvider'
 import { Button } from '../ui/Button'
 import { TextField } from '../ui/TextField'
+import { t } from '../i18n'
+import { LanguageToggle } from '../settings/LanguageSection'
 
 function retryMessage(retryAfter: string | null) {
   const seconds = retryAfter && /^\d+$/.test(retryAfter)
     ? Number(retryAfter)
     : Math.ceil((Date.parse(retryAfter ?? '') - Date.now()) / 1000)
   return Number.isFinite(seconds) && seconds > 0
-    ? `Yeniden denemeden önce ${seconds} saniye bekleyin.`
-    : 'Yeniden denemeden önce biraz bekleyin.'
+    ? t('login.retryAfterSeconds', { seconds })
+    : t('login.retryLater')
 }
 
 export function LoginPage() {
@@ -33,7 +35,7 @@ export function LoginPage() {
     try {
       await signIn({ email: email.trim(), password })
     } catch (error) {
-      const message = getErrorMessage(error, 'Giriş yapılamadı. Lütfen tekrar deneyin.')
+      const message = getErrorMessage(error, t('login.failed'))
       setError(error instanceof ApiError && error.status === 429
         ? `${message} ${retryMessage(error.retryAfter)}`
         : message)
@@ -45,7 +47,10 @@ export function LoginPage() {
   return (
     <main className="mx-auto max-w-md px-5 py-12">
       <div className="panel space-y-6">
-        <h1>Giriş yap</h1>
+        <div className="flex items-baseline justify-between gap-3">
+          <h1>{t('login.title')}</h1>
+          <LanguageToggle />
+        </div>
         <form
           className="space-y-4"
           onSubmit={(event) => { void submit(event) }}
@@ -54,7 +59,7 @@ export function LoginPage() {
           <TextField
             id="login-email"
             name="email"
-            label="E-posta"
+            label={t('login.email')}
             type="email"
             autoComplete="username"
             required
@@ -62,18 +67,18 @@ export function LoginPage() {
           <TextField
             id="login-password"
             name="password"
-            label="Parola"
+            label={t('login.password')}
             type="password"
             autoComplete="current-password"
             required
           />
           {error && <p className="error" id="login-error" role="alert">{error}</p>}
           <Button variant="primary" className="w-full" type="submit" disabled={pending}>
-            {pending ? 'Giriş yapılıyor…' : 'Giriş yap'}
+            {pending ? t('login.pending') : t('login.title')}
           </Button>
         </form>
         <p className="text-[0.875rem]">
-          <Link to="/register">Davet koduyla kayıt ol</Link>
+          <Link to="/register">{t('login.register')}</Link>
         </p>
       </div>
     </main>

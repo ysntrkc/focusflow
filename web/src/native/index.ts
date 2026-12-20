@@ -201,6 +201,12 @@ export async function getShortcutError(): Promise<string | null> {
   return (await getBridge()).getShortcutError()
 }
 
+/** Tells the desktop shell which language to use for the tray, app menu and notifications. */
+export async function setNativeLocale(locale: string): Promise<void> {
+  if (!isNativeApp()) return
+  return (await getBridge()).setLocale(locale)
+}
+
 export function onTrayAction(handler: (action: TrayAction) => void): () => void {
   return subscribeAsync((bridge, cb) => bridge.onTrayAction(cb), handler)
 }

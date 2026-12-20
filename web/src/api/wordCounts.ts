@@ -1,5 +1,6 @@
 import { apiRequest } from './client'
 import type { components } from './types'
+import { t } from '../i18n'
 
 type Schemas = components['schemas']
 
@@ -35,8 +36,9 @@ export function formatWordCount(value: number): string {
 
 export function formatWordDelta(delta: number, fromFirst: boolean): string {
   const sign = delta >= 0 ? '+' : '-'
-  const base = `${sign}${formatWordCount(Math.abs(delta))} kelime`
-  return fromFirst ? `${base} (ilk ölçümden beri)` : base
+  const count = Math.abs(delta)
+  const base = t('common.words', { sign, n: formatWordCount(count), count })
+  return fromFirst ? t('common.sinceFirst', { base }) : base
 }
 
 export function computeSubPeriodWordChange(

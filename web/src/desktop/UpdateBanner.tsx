@@ -5,6 +5,7 @@ import {
   UPDATE_TIMER_ACTIVE_REASON,
   useDesktopUpdater,
 } from './useUpdater'
+import { t } from '../i18n'
 
 export function UpdateBanner() {
   const {
@@ -22,10 +23,10 @@ export function UpdateBanner() {
   if (!bannerVisible || !availableUpdate) return null
 
   const progressLabel = status === 'installing'
-    ? 'Güncelleme yükleniyor…'
+    ? t('update.installing')
     : progress?.percent !== null && progress?.percent !== undefined
-      ? `İndiriliyor… %${progress.percent}`
-      : 'İndiriliyor…'
+      ? t('update.downloadingPercent', { percent: progress.percent })
+      : t('update.downloading')
 
   return (
     <div
@@ -35,7 +36,7 @@ export function UpdateBanner() {
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="font-semibold">
-          {`Sürüm ${availableUpdate.version} hazır — Yükle ve yeniden başlat`}
+          {t('update.ready', { version: availableUpdate.version })}
         </p>
         <div className="flex items-center gap-2">
           <Button
@@ -43,13 +44,13 @@ export function UpdateBanner() {
             disabled={isTimerActive || isInstalling}
             onClick={() => { void installUpdate() }}
           >
-            {isInstalling ? progressLabel : 'Yükle ve yeniden başlat'}
+            {isInstalling ? progressLabel : t('update.install')}
           </Button>
           {!isInstalling && (
             <button
               type="button"
               onClick={dismissBanner}
-              aria-label="Güncelleme bildirimini kapat"
+              aria-label={t('update.dismiss')}
               className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-[8px] text-ink-soft hover:text-ink"
             >
               <X className="h-4 w-4" aria-hidden="true" />
