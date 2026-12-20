@@ -29,7 +29,7 @@ function SummaryRows({ title, empty, children }: {
     <section aria-labelledby={titleId} className="space-y-2">
       <h2 id={titleId}>{title}</h2>
       {empty ? <p className="muted">{empty}</p> : (
-        <ul className="divide-y divide-line border-y border-line">{children}</ul>
+        <ul className="card divide-y divide-line px-4">{children}</ul>
       )}
     </section>
   )
