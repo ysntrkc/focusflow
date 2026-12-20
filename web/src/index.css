@@ -4,43 +4,57 @@
 
 :root {
   color-scheme: light;
-  --ff-ground: #F5F6F9;
+  --ff-ground: #F4F5F8;
   --ff-surface: #FFFFFF;
-  --ff-ink: #1D1E2C;
+  --ff-surface-sunken: #ECEEF4;
+  --ff-ink: #1B1C2A;
   --ff-ink-soft: #5B5E72;
-  --ff-line: #DDE0EA;
+  --ff-ink-faint: #6B6E82;
+  --ff-line: #E1E4EC;
   --ff-hema: #3D3A8C;
   --ff-hema-ink: #FFFFFF;
+  --ff-hema-soft: #E4E3F7;
   --ff-eosin: #C2486F;
+  --ff-sage: #2F7D5B;
   --ff-dab: #8C5A2E;
   --ff-danger: #B3261E;
+  --ff-shadow-card: 0 1px 2px rgb(20 22 40 / 0.05);
 }
 
 /* data-theme is always set before the first paint (public/theme-init.js, then src/theme/theme.ts)
    from the per-device choice: light, dark, or the OS preference. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --ff-ground: #10121A;
-  --ff-surface: #191C27;
+  --ff-ground: #0F1117;
+  --ff-surface: #1A1D28;
+  --ff-surface-sunken: #13151D;
   --ff-ink: #E7E8EF;
   --ff-ink-soft: #A3A6B8;
-  --ff-line: #2A2E3D;
-  --ff-hema: #9C98F0;
+  --ff-ink-faint: #8A8EA3;
+  --ff-line: #262A38;
+  --ff-hema: #A39FF5;
   --ff-hema-ink: #10121A;
+  --ff-hema-soft: #25244A;
   --ff-eosin: #F08DAA;
+  --ff-sage: #7CC9A3;
   --ff-dab: #D29A63;
   --ff-danger: #F2B8B5;
+  --ff-shadow-card: none;
 }
 
 @theme inline {
   --color-ground: var(--ff-ground);
   --color-surface: var(--ff-surface);
+  --color-surface-sunken: var(--ff-surface-sunken);
   --color-ink: var(--ff-ink);
   --color-ink-soft: var(--ff-ink-soft);
+  --color-ink-faint: var(--ff-ink-faint);
   --color-line: var(--ff-line);
   --color-hema: var(--ff-hema);
   --color-hema-ink: var(--ff-hema-ink);
+  --color-hema-soft: var(--ff-hema-soft);
   --color-eosin: var(--ff-eosin);
+  --color-sage: var(--ff-sage);
   --color-dab: var(--ff-dab);
   --color-danger: var(--ff-danger);
 
@@ -48,6 +62,7 @@
   --font-mono: 'Atkinson Hyperlegible Mono Variable', 'Atkinson Hyperlegible Mono', ui-monospace, SFMono-Regular, monospace;
 
   --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
   --radius-overlay: 1rem;
 }
 
@@ -202,6 +217,27 @@
   .button-ghost:hover:not(:disabled) {
     border-color: transparent;
     color: var(--ff-ink);
+  }
+
+  .card {
+    border-radius: var(--radius-card);
+    border: 1px solid var(--ff-line);
+    background-color: var(--ff-surface);
+    box-shadow: var(--ff-shadow-card);
+  }
+
+  .kbd {
+    display: inline-flex;
+    min-width: 1.25rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 5px;
+    border: 1px solid var(--ff-line);
+    padding: 0.0625rem 0.375rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.4;
+    color: var(--ff-ink-soft);
   }
 
   .duration-num {
