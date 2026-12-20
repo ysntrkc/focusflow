@@ -243,7 +243,9 @@ export function HistoryPage() {
           {t('history.weekSummary')}
         </Link>
         {week.data && (
-          <WeeklyGoalBar focusedSeconds={week.data.focusedSeconds} goalSeconds={week.data.goalSeconds} />
+          <div className="card p-4">
+            <WeeklyGoalBar focusedSeconds={week.data.focusedSeconds} goalSeconds={week.data.goalSeconds} />
+          </div>
         )}
       </header>
 
@@ -292,7 +294,7 @@ export function HistoryPage() {
             return (
               <section key={group.day} aria-labelledby={headingId} className="space-y-2">
                 <div className="flex items-baseline justify-between gap-3">
-                  <h2 id={headingId} className="text-[1rem] font-semibold text-ink-soft">
+                  <h2 id={headingId} className="text-[1rem] font-bold text-ink">
                     {formatCalendarDateHeading(group.day)}
                   </h2>
                   {group.focusedSeconds > 0 && (
@@ -309,7 +311,7 @@ export function HistoryPage() {
                   nowMs={nowMs}
                 />
                 {group.sessions.length > 0 && (
-                  <ul className="divide-y divide-line border-t border-b border-line">
+                  <ul className="card divide-y divide-line px-4">
                   {group.sessions.map((session) => {
                     const startText = formatTimeInTimeZone(session.startedAt, timeZone)
                     const endText = formatTimeInTimeZone(session.endedAt, timeZone)
@@ -452,7 +454,7 @@ export function HistoryPage() {
                 </ul>
                 )}
                 {group.runs.length > 0 && (
-                  <ul aria-label={t('history.runs')} className="divide-y divide-line border-t border-b border-line">
+                  <ul aria-label={t('history.runs')} className="card divide-y divide-line px-4">
                     {group.runs.map((run) => {
                       const startText = formatTimeInTimeZone(run.startedAt, timeZone)
                       const endText = run.finishedAt

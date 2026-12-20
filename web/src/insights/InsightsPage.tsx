@@ -63,7 +63,7 @@ function HeatmapSection({ cells }: { cells: readonly HeatmapCell[] }) {
         </h2>
       </div>
 
-      <div className="overflow-x-auto rounded-[12px] border border-line bg-surface p-4">
+      <div className="overflow-x-auto card p-4">
         <svg
           role="img"
           aria-label={t('insights.heatmap')}
@@ -188,7 +188,7 @@ function WeeksBarChartSection({ weeks }: { weeks: readonly WeekBucket[] }) {
         )}
       </div>
 
-      <div className="overflow-x-auto rounded-[12px] border border-line bg-surface p-4">
+      <div className="overflow-x-auto card p-4">
         <svg
           role="img"
           aria-label={t('insights.weeklyChart')}
@@ -330,7 +330,7 @@ function ProjectLinesSection({
       {coloredSeries.length === 0 ? (
         <p className="muted">{t('insights.byProjectEmpty')}</p>
       ) : (
-        <div className="space-y-3 rounded-[12px] border border-line bg-surface p-4">
+        <div className="space-y-3 card p-4">
           <div className="overflow-x-auto">
             <svg
               role="img"
@@ -505,7 +505,7 @@ export function InsightsPage() {
         <div className="space-y-8">
           <section
             aria-labelledby="insights-accuracy-heading"
-            className="rounded-[12px] border border-line bg-surface p-4"
+            className="card p-4"
           >
             <h2 id="insights-accuracy-heading" className="text-[0.875rem] font-semibold text-ink-soft">
               {t('insights.accuracy')}
