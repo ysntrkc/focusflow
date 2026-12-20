@@ -175,9 +175,13 @@ behaviour on the server. Target layout:
 - **Left rail:** search / command palette (`Cmd/Ctrl+K`), then two groups, *Work* (Today, Focus,
   Tasks, Inbox with a pending-count badge) and *Look back* (History, Week, Insights). Pinned to the
   bottom: Quick capture, and under it Settings, which also carries the account.
-- **"Now" panel** on the right of Today only (timer with a progress ring, today's total and
-  sessions, the next task). Elsewhere the running timer is a small live pill in the rail above
-  Quick capture; the Focus page shows neither. A per-device setting keeps the panel on every page.
+- **"Now" panel** on the right of Today only (timer with a progress ring, task and intent, pause or
+  resume, distracted, +5 min, finish or skip break, then today's focus and the weekly goal; on
+  desktop Today itself no longer repeats the goal bar). Elsewhere the running timer is a small live
+  pill in the rail above Quick capture (ring, time, phase, task, pause/resume; it links to Focus);
+  the Focus page shows neither. Settings > Görünüm "Şimdi panelini her sayfada göster" (per
+  device, `focusflow.nowPanelEverywhere`) keeps the panel on every page.
+- **Clock digits** use the sans face with tabular numerals, not the mono face.
 - **Settings** get their own category navigation (App: focus and breaks, appearance, language and
   region, sound; Workspace: tags; Connections: desktop, assistants; Account: account,
   administration) with one route per category (`/settings/focus`, `/appearance`, `/language`,
@@ -186,7 +190,7 @@ behaviour on the server. Target layout:
   `/settings` opens the last category used on this device (default focus); on mobile it is the
   category list and each category is its own page with a back link. Focus has presets
   (25/5/15, 50/10/20, 90/20/30) and a preview of one cycle.
-- **Phase colours:** focus `hema`, flow `eosin`, breaks `sage`.
+- **Phase colours:** focus `hema`, flow `eosin`, breaks `sage` (timer numerals, rings, washes, the mini timer and the goal bar in `sage`).
 
 Colour tokens (`web/src/index.css`, light / dark):
 

@@ -31,6 +31,7 @@ import {
 } from '../milestones/forecast'
 import { runDurationSeconds } from '../runs/DayTimelineBar'
 import { TaskEditSheet } from '../tasks/TaskEditSheet'
+import { useIsDesktop } from '../shell/useIsDesktop'
 import { TaskRowMenu } from '../tasks/TaskRowMenu'
 import { useTimer, useTimerCommands } from '../timer/TimerProvider'
 import { Button } from '../ui/Button'
@@ -61,6 +62,8 @@ export function TodayPage() {
   }, [runningRuns.length])
 
   const week = useWeekQuery(weekStartDate(todayDate))
+  // On desktop the Now panel beside Today carries the weekly goal.
+  const isDesktop = useIsDesktop()
 
   const isLoading = settings.isPending || (dateReady && dayPlan.isPending) || activeTasks.isPending
   const loadError = settings.error ?? dayPlan.error ?? activeTasks.error
@@ -301,7 +304,7 @@ export function TodayPage() {
         </section>
       )}
 
-      {week.data && (
+      {week.data && !isDesktop && (
         <section aria-label={t('today.weeklyProgress')}>
           <WeeklyGoalBar focusedSeconds={week.data.focusedSeconds} goalSeconds={week.data.goalSeconds} />
         </section>

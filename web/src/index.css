@@ -241,13 +241,11 @@
   }
 
   .duration-num {
-    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
   }
 
   .timer-hero-num {
-    font-family: var(--font-mono);
     font-size: clamp(5rem, 22vw, 11rem);
     font-weight: 300;
     line-height: 1;
@@ -274,8 +272,12 @@
     background-color: color-mix(in srgb, var(--ff-hema) 6%, var(--ff-surface));
   }
 
-  .timer-wash-break {
+  .timer-wash-flow {
     background-color: color-mix(in srgb, var(--ff-eosin) 6%, var(--ff-surface));
+  }
+
+  .timer-wash-break {
+    background-color: color-mix(in srgb, var(--ff-sage) 7%, var(--ff-surface));
   }
 
   .ff-sheet[open] {
