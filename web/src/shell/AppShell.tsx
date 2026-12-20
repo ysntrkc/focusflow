@@ -1,13 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query'
 import {
   BarChart3,
-  CalendarDays,
   CheckSquare,
   Clock,
   History,
   Inbox,
-  PanelLeftClose,
-  PanelLeftOpen,
   Plus,
   Settings,
   Sun,
@@ -50,18 +47,8 @@ import { NoticeProvider, useNotice } from './NoticeContext'
 import { isMacPlatform, isSettingsShortcut } from './settingsShortcut'
 import { useIsDesktop } from './useIsDesktop'
 import { useSidebarCollapsed } from './useSidebarCollapsed'
+import { DesktopRail } from './DesktopRail'
 import { getLocale, t } from '../i18n'
-
-const desktopNavItems = [
-  { to: '/', label: t('nav.today'), icon: Sun, end: true },
-  { to: '/focus', label: t('nav.focus'), icon: Clock, end: false },
-  { to: '/tasks', label: t('nav.tasks'), icon: CheckSquare, end: false },
-  { to: '/inbox', label: t('nav.inbox'), icon: Inbox, end: false },
-  { to: '/history', label: t('nav.history'), icon: History, end: false },
-  { to: '/week', label: t('nav.week'), icon: CalendarDays, end: false },
-  { to: '/insights', label: t('nav.insights'), icon: BarChart3, end: false },
-  { to: '/settings', label: t('nav.settings'), icon: Settings, end: false },
-] as const
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
@@ -196,15 +183,6 @@ function ShellLayout() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [captureOpen])
 
-  const railLinkClass = ({ isActive }: { isActive: boolean }) =>
-    [
-      'flex min-h-11 items-center gap-3 rounded-[8px] py-2 text-[0.875rem] font-semibold no-underline lg:min-h-10',
-      sidebarCollapsed ? 'justify-center px-0' : 'px-3',
-      isActive
-        ? 'bg-hema/10 text-hema'
-        : 'text-ink-soft hover:bg-surface hover:text-ink',
-    ].join(' ')
-
   const bottomLinkClass = ({ isActive }: { isActive: boolean }) =>
     [
       'flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[0.75rem] font-semibold no-underline',
@@ -286,71 +264,11 @@ function ShellLayout() {
   if (isDesktop) {
     return (
       <div className="flex min-h-dvh bg-ground text-ink">
-        <nav
-          aria-label={t('nav.main')}
-          className={[
-            'sticky top-0 flex h-dvh shrink-0 flex-col justify-between overflow-y-auto border-r border-line bg-ground py-6',
-            sidebarCollapsed ? 'w-16 px-2' : 'w-52 px-3',
-          ].join(' ')}
-        >
-          <div className="space-y-6">
-            <div
-              className={`flex min-h-9 items-center ${sidebarCollapsed ? 'justify-center' : 'justify-between pl-3'}`}
-            >
-              {!sidebarCollapsed && (
-                <p className="text-[1rem] font-semibold text-ink">FocusFlow</p>
-              )}
-              <button
-                type="button"
-                onClick={toggleSidebar}
-                aria-label={sidebarCollapsed ? t('shell.expandSidebar') : t('shell.collapseSidebar')}
-                title={sidebarCollapsed ? t('shell.expandSidebar') : t('shell.collapseSidebar')}
-                aria-expanded={!sidebarCollapsed}
-                className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-[8px] text-ink-soft hover:bg-surface hover:text-ink"
-              >
-                {sidebarCollapsed ? (
-                  <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
-            </div>
-            <div className="space-y-1">
-              {desktopNavItems.map(({ to, label, icon: Icon, end }) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  end={end}
-                  className={railLinkClass}
-                  aria-label={sidebarCollapsed ? label : undefined}
-                  title={sidebarCollapsed ? label : undefined}
-                >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  {!sidebarCollapsed && <span>{label}</span>}
-                </NavLink>
-              ))}
-            </div>
-          </div>
-          <div className={sidebarCollapsed ? '' : 'px-3'}>
-            <button
-              type="button"
-              onClick={() => setCaptureOpen(true)}
-              aria-label={sidebarCollapsed ? t('shell.quickAdd') : undefined}
-              title={sidebarCollapsed ? t('shell.quickAddShortcut') : undefined}
-              className={`button w-full text-ink-soft ${sidebarCollapsed ? 'justify-center px-0' : 'justify-start'}`}
-            >
-              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {!sidebarCollapsed && (
-                <>
-                  <span>{t('shell.quickAdd')}</span>
-                  <kbd className="ml-auto rounded border border-line px-1.5 py-0.5 text-[0.75rem] text-ink-soft">
-                    n
-                  </kbd>
-                </>
-              )}
-            </button>
-          </div>
-        </nav>
+        <DesktopRail
+          collapsed={sidebarCollapsed}
+          onToggle={toggleSidebar}
+          onQuickAdd={() => setCaptureOpen(true)}
+        />
 
         <main className="min-w-0 flex-1 px-8 py-10">
           <div className="max-w-[44rem]">
