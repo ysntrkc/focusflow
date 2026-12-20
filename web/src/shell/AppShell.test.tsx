@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest'
 import { todayInTimeZone } from '../lib/date'
-import { apiUrl, defaultSettings, defaultTimerHandlers, tokens } from '../test/fixtures'
+import { apiUrl, defaultSettings, defaultTimerHandlers, makeTask, tokens } from '../test/fixtures'
 import { renderApp } from '../test/renderApp'
 import { SIDEBAR_COLLAPSED_STORAGE_KEY } from './useSidebarCollapsed'
 
@@ -118,4 +118,54 @@ test('should_start_collapsed_when_collapse_was_saved', async () => {
   expect(within(rail).getByRole('button', { name: 'Kenar çubuğunu genişlet' })).toBeVisible()
   expect(within(rail).queryByText('Analiz')).toBeNull()
   window.localStorage.removeItem(SIDEBAR_COLLAPSED_STORAGE_KEY)
+})
+
+test('should_group_rail_links_and_pin_quick_add_above_settings_when_viewport_is_wide', async () => {
+  mockMatchMedia(true)
+  disposeApp = renderApp('/')
+
+  const rail = await screen.findByRole('navigation', { name: 'Ana gezinme' })
+  const work = within(rail).getByRole('group', { name: 'Çalış' })
+  const review = within(rail).getByRole('group', { name: 'Geriye bak' })
+  expect(within(work).getAllByRole('link').map((link) => link.textContent)).toEqual([
+    'Bugün',
+    'Odak',
+    'Görevler',
+    'Gelen kutusu',
+  ])
+  expect(within(review).getAllByRole('link').map((link) => link.textContent)).toEqual([
+    'Geçmiş',
+    'Haftalık özet',
+    'Analiz',
+  ])
+
+  const quickAdd = within(rail).getByRole('button', { name: /Hızlı ekle/ })
+  const settings = within(rail).getByRole('link', { name: 'Ayarlar' })
+  expect(within(work).queryByRole('link', { name: 'Ayarlar' })).toBeNull()
+  expect(within(review).queryByRole('link', { name: 'Ayarlar' })).toBeNull()
+  expect(quickAdd.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  const railLinks = within(rail).getAllByRole('link')
+  expect(railLinks.at(-1)).toBe(settings)
+})
+
+test('should_show_pending_count_on_inbox_link_when_inbox_has_items', async () => {
+  server.use(
+    http.get(apiUrl('/tasks'), ({ request }) => {
+      const statuses = new URL(request.url).searchParams.getAll('status')
+      if (statuses.length === 1 && statuses[0] === 'INBOX') {
+        return HttpResponse.json([
+          makeTask({ id: 'inbox-1', title: 'Bir', status: 'INBOX' }),
+          makeTask({ id: 'inbox-2', title: 'İki', status: 'INBOX' }),
+          makeTask({ id: 'inbox-3', title: 'Üç', status: 'INBOX' }),
+        ])
+      }
+      return HttpResponse.json([])
+    }),
+  )
+  mockMatchMedia(true)
+  disposeApp = renderApp('/')
+
+  const rail = await screen.findByRole('navigation', { name: 'Ana gezinme' })
+  const inbox = await within(rail).findByRole('link', { name: 'Gelen kutusu, 3 bekleyen' })
+  expect(within(inbox).getByTestId('inbox-badge')).toHaveTextContent('3')
 })

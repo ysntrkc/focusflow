@@ -167,7 +167,7 @@ test('partitions offline captures by user id so Bob login never flushes Alice pr
   const visitor = userEvent.setup()
   disposeApp = renderApp('/settings')
 
-  expect(await screen.findByText(/Alice/)).toBeVisible()
+  expect((await screen.findAllByText(/Alice/))[0]).toBeVisible()
   await visitor.keyboard('n')
   const captureInput = await screen.findByLabelText('Görev başlığı')
   await visitor.type(captureInput, 'Alice gizli notu{Enter}')
