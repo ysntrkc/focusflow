@@ -1,0 +1,110 @@
+[
+  {
+    "at": "2026-12-15T09:00:00Z",
+    "command": {
+      "commandId": "019b0000-0000-7000-8000-000000000065",
+      "type": "START",
+      "expectedVersion": 0,
+      "sessionId": "019b0000-0000-7000-8000-000000000001",
+      "phase": "FOCUS",
+      "durationSeconds": 60,
+      "intent": "Draft the introduction"
+    },
+    "expect": {
+      "statusCode": 200,
+      "version": 1,
+      "status": "RUNNING",
+      "phase": "FOCUS",
+      "sessionId": "019b0000-0000-7000-8000-000000000001",
+      "taskId": null,
+      "startedAt": "2026-12-15T09:00:00Z",
+      "endsAt": "2026-12-15T09:01:00Z",
+      "pausedRemainingSeconds": null,
+      "focusedSeconds": 0,
+      "cycleIndex": 0,
+      "suggestedNextPhase": "FOCUS",
+      "lastCompletedSessionId": null,
+      "serverTime": "2026-12-15T09:00:00Z",
+      "storedSessions": []
+    }
+  },
+  {
+    "at": "2026-12-15T09:00:59Z",
+    "expire": true,
+    "expect": {
+      "statusCode": 200,
+      "version": 1,
+      "status": "RUNNING",
+      "phase": "FOCUS",
+      "sessionId": "019b0000-0000-7000-8000-000000000001",
+      "taskId": null,
+      "startedAt": "2026-12-15T09:00:00Z",
+      "endsAt": "2026-12-15T09:01:00Z",
+      "pausedRemainingSeconds": null,
+      "focusedSeconds": 59,
+      "cycleIndex": 0,
+      "suggestedNextPhase": "FOCUS",
+      "lastCompletedSessionId": null,
+      "serverTime": "2026-12-15T09:00:59Z",
+      "storedSessions": []
+    }
+  },
+  {
+    "at": "2026-12-15T09:01:00Z",
+    "expire": true,
+    "expect": {
+      "statusCode": 200,
+      "version": 2,
+      "status": "IDLE",
+      "phase": "FOCUS",
+      "sessionId": null,
+      "taskId": null,
+      "startedAt": null,
+      "endsAt": null,
+      "pausedRemainingSeconds": null,
+      "focusedSeconds": 0,
+      "cycleIndex": 1,
+      "suggestedNextPhase": "SHORT_BREAK",
+      "lastCompletedSessionId": "019b0000-0000-7000-8000-000000000001",
+      "serverTime": "2026-12-15T09:01:00Z",
+      "storedSessions": [
+        {
+          "id": "019b0000-0000-7000-8000-000000000001",
+          "startedAt": "2026-12-15T09:00:00Z",
+          "endedAt": "2026-12-15T09:01:00Z",
+          "outcome": "COMPLETED",
+          "intent": "Draft the introduction",
+          "focusedSeconds": 60,
+          "segments": [
+            {
+              "taskId": null,
+              "startedAt": "2026-12-15T09:00:00Z",
+              "endedAt": "2026-12-15T09:01:00Z"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "at": "2026-12-15T09:01:20Z",
+    "expire": true,
+    "expect": {
+      "statusCode": 200,
+      "version": 2,
+      "status": "IDLE",
+      "phase": "FOCUS",
+      "sessionId": null,
+      "taskId": null,
+      "startedAt": null,
+      "endsAt": null,
+      "pausedRemainingSeconds": null,
+      "focusedSeconds": 0,
+      "cycleIndex": 1,
+      "suggestedNextPhase": "SHORT_BREAK",
+      "lastCompletedSessionId": "019b0000-0000-7000-8000-000000000001",
+      "serverTime": "2026-12-15T09:01:20Z",
+      "storedSessions": []
+    }
+  }
+]

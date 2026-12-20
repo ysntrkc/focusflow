@@ -1,0 +1,577 @@
+[
+  {
+    "at": "2026-12-15T08:00:00Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000500", "type": "START", "expectedVersion": 0, "sessionId": "019b0000-0000-7000-8000-000000000001", "phase": "FOCUS", "durationSeconds": 300, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 1, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T08:01:15Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000501", "type": "EXCLUDE", "expectedVersion": 1, "sessionId": "019b0000-0000-7000-8000-000000000001", "from": "2026-12-15T08:00:30Z", "to": "2026-12-15T08:01:00Z"},
+    "expect": {"statusCode": 200, "version": 2, "storedSessions": [], "endsAt": "2026-12-15T08:05:30Z", "segmentStartedAt": "2026-12-15T08:01:00Z", "segments": [{"taskId": "019b0000-0000-7000-8000-000000000002", "startedAt": "2026-12-15T08:00:00Z", "endedAt": "2026-12-15T08:00:30Z"}], "focusedSeconds": 45, "taskId": "019b0000-0000-7000-8000-000000000002"}
+  },
+  {
+    "at": "2026-12-15T08:01:16Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000502", "type": "EXCLUDE", "expectedVersion": 2, "sessionId": "019b0000-0000-7000-8000-000000000001", "from": "2026-12-15T08:00:40Z", "to": "2026-12-15T08:00:55Z"},
+    "expect": {"statusCode": 422, "version": 2, "storedSessions": [], "endsAt": "2026-12-15T08:05:30Z", "code": "INVALID_EXCLUDE"}
+  },
+  {
+    "at": "2026-12-15T08:01:17Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000503", "type": "EXCLUDE", "expectedVersion": 2, "sessionId": "019b0000-0000-7000-8000-000000000001", "from": "2026-12-15T08:01:01Z", "to": "2026-12-15T08:01:18Z"},
+    "expect": {"statusCode": 422, "version": 2, "storedSessions": [], "endsAt": "2026-12-15T08:05:30Z", "code": "INVALID_EXCLUDE"}
+  },
+  {
+    "at": "2026-12-15T08:01:18Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000504", "type": "EXCLUDE", "expectedVersion": 2, "sessionId": "019b0000-0000-7000-8000-000000000003", "from": "2026-12-15T08:01:01Z", "to": "2026-12-15T08:01:10Z"},
+    "expect": {"statusCode": 409, "version": 2, "storedSessions": [], "endsAt": "2026-12-15T08:05:30Z"}
+  },
+  {
+    "at": "2026-12-15T08:01:30Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000050a", "type": "SWITCH_TASK", "expectedVersion": 2, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"storedSessions": [], "statusCode": 200, "version": 3}
+  },
+  {
+    "at": "2026-12-15T08:01:45Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000050b", "type": "EXCLUDE", "expectedVersion": 3, "sessionId": "019b0000-0000-7000-8000-000000000001", "from": "2026-12-15T08:01:25Z", "to": "2026-12-15T08:01:40Z"},
+    "expect": {"storedSessions": [], "statusCode": 200, "version": 4, "endsAt": "2026-12-15T08:05:45Z", "segmentStartedAt": "2026-12-15T08:01:40Z", "segments": [{"taskId": "019b0000-0000-7000-8000-000000000002", "startedAt": "2026-12-15T08:00:00Z", "endedAt": "2026-12-15T08:00:30Z"}, {"taskId": "019b0000-0000-7000-8000-000000000002", "startedAt": "2026-12-15T08:01:00Z", "endedAt": "2026-12-15T08:01:25Z"}], "focusedSeconds": 60, "taskId": "019b0000-0000-7000-8000-000000000003"}
+  },
+  {
+    "at": "2026-12-15T08:02:00Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000505", "type": "PAUSE", "expectedVersion": 4},
+    "expect": {"storedSessions": [], "statusCode": 200, "version": 5, "pausedRemainingSeconds": 225}
+  },
+  {
+    "at": "2026-12-15T08:02:15Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000506", "type": "EXCLUDE", "expectedVersion": 5, "sessionId": "019b0000-0000-7000-8000-000000000001", "from": "2026-12-15T08:01:50Z", "to": "2026-12-15T08:02:10Z"},
+    "expect": {"storedSessions": [], "statusCode": 200, "version": 6, "pausedRemainingSeconds": 235, "segments": [{"taskId": "019b0000-0000-7000-8000-000000000002", "startedAt": "2026-12-15T08:00:00Z", "endedAt": "2026-12-15T08:00:30Z"}, {"taskId": "019b0000-0000-7000-8000-000000000002", "startedAt": "2026-12-15T08:01:00Z", "endedAt": "2026-12-15T08:01:25Z"}, {"taskId": "019b0000-0000-7000-8000-000000000003", "startedAt": "2026-12-15T08:01:40Z", "endedAt": "2026-12-15T08:01:50Z"}], "focusedSeconds": 65}
+  },
+  {
+    "at": "2026-12-15T08:02:16Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000507", "type": "EXCLUDE", "expectedVersion": 6, "sessionId": "019b0000-0000-7000-8000-000000000001", "from": "2026-12-15T08:01:43Z", "to": "2026-12-15T08:01:47Z"},
+    "expect": {"storedSessions": [], "statusCode": 200, "version": 7, "pausedRemainingSeconds": 239, "segments": [{"taskId": "019b0000-0000-7000-8000-000000000002", "startedAt": "2026-12-15T08:00:00Z", "endedAt": "2026-12-15T08:00:30Z"}, {"taskId": "019b0000-0000-7000-8000-000000000002", "startedAt": "2026-12-15T08:01:00Z", "endedAt": "2026-12-15T08:01:25Z"}, {"taskId": "019b0000-0000-7000-8000-000000000003", "startedAt": "2026-12-15T08:01:40Z", "endedAt": "2026-12-15T08:01:43Z"}, {"taskId": "019b0000-0000-7000-8000-000000000003", "startedAt": "2026-12-15T08:01:47Z", "endedAt": "2026-12-15T08:01:50Z"}], "focusedSeconds": 61}
+  },
+  {
+    "at": "2026-12-15T08:02:20Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000508", "type": "RESUME", "expectedVersion": 7},
+    "expect": {"storedSessions": [], "statusCode": 200, "version": 8, "endsAt": "2026-12-15T08:06:19Z"}
+  },
+  {
+    "at": "2026-12-15T08:06:19Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000509", "type": "EXCLUDE", "expectedVersion": 8, "sessionId": "019b0000-0000-7000-8000-000000000001", "from": "2026-12-15T08:02:30Z", "to": "2026-12-15T08:02:40Z"},
+    "expect": {"statusCode": 409, "version": 9, "storedSessions": [{"id": "019b0000-0000-7000-8000-000000000001", "startedAt": "2026-12-15T08:00:00Z", "endedAt": "2026-12-15T08:06:19Z", "outcome": "AUTO_COMPLETED", "attendedUntil": "2026-12-15T08:02:20Z", "focusedSeconds": 300, "segments": [{"taskId": "019b0000-0000-7000-8000-000000000002", "startedAt": "2026-12-15T08:00:00Z", "endedAt": "2026-12-15T08:00:30Z"}, {"taskId": "019b0000-0000-7000-8000-000000000002", "startedAt": "2026-12-15T08:01:00Z", "endedAt": "2026-12-15T08:01:25Z"}, {"taskId": "019b0000-0000-7000-8000-000000000003", "startedAt": "2026-12-15T08:01:40Z", "endedAt": "2026-12-15T08:01:43Z"}, {"taskId": "019b0000-0000-7000-8000-000000000003", "startedAt": "2026-12-15T08:01:47Z", "endedAt": "2026-12-15T08:01:50Z"}, {"taskId": "019b0000-0000-7000-8000-000000000003", "startedAt": "2026-12-15T08:02:20Z", "endedAt": "2026-12-15T08:06:19Z"}]}], "status": "IDLE", "lastCompletedSessionId": "019b0000-0000-7000-8000-000000000001"}
+  },
+  {
+    "at": "2026-12-15T09:00:00Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-0000000003e8", "type": "START", "expectedVersion": 9, "taskId": "019b0000-0000-7000-8000-000000000002", "sessionId": "019b0000-0000-7000-8000-000000000004", "phase": "FOCUS", "durationSeconds": 180},
+    "expect": {"statusCode": 200, "version": 10, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:01Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-0000000003e9", "type": "SWITCH_TASK", "expectedVersion": 10, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 11, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:02Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-0000000003ea", "type": "SWITCH_TASK", "expectedVersion": 11, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 12, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:03Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-0000000003eb", "type": "SWITCH_TASK", "expectedVersion": 12, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 13, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:04Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-0000000003ec", "type": "SWITCH_TASK", "expectedVersion": 13, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 14, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:05Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-0000000003ed", "type": "SWITCH_TASK", "expectedVersion": 14, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 15, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:06Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-0000000003ee", "type": "SWITCH_TASK", "expectedVersion": 15, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 16, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:07Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-0000000003ef", "type": "SWITCH_TASK", "expectedVersion": 16, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 17, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:08Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-0000000003f0", "type": "SWITCH_TASK", "expectedVersion": 17, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 18, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:09Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-0000000003f1", "type": "SWITCH_TASK", "expectedVersion": 18, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 19, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:10Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-0000000003f2", "type": "SWITCH_TASK", "expectedVersion": 19, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 20, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:11Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-0000000003f3", "type": "SWITCH_TASK", "expectedVersion": 20, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 21, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:12Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-0000000003f4", "type": "SWITCH_TASK", "expectedVersion": 21, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 22, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:13Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-0000000003f5", "type": "SWITCH_TASK", "expectedVersion": 22, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 23, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:14Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-0000000003f6", "type": "SWITCH_TASK", "expectedVersion": 23, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 24, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:15Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-0000000003f7", "type": "SWITCH_TASK", "expectedVersion": 24, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 25, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:16Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-0000000003f8", "type": "SWITCH_TASK", "expectedVersion": 25, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 26, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:17Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-0000000003f9", "type": "SWITCH_TASK", "expectedVersion": 26, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 27, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:18Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-0000000003fa", "type": "SWITCH_TASK", "expectedVersion": 27, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 28, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:19Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-0000000003fb", "type": "SWITCH_TASK", "expectedVersion": 28, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 29, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:20Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-0000000003fc", "type": "SWITCH_TASK", "expectedVersion": 29, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 30, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:21Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-0000000003fd", "type": "SWITCH_TASK", "expectedVersion": 30, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 31, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:22Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-0000000003fe", "type": "SWITCH_TASK", "expectedVersion": 31, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 32, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:23Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-0000000003ff", "type": "SWITCH_TASK", "expectedVersion": 32, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 33, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:24Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000400", "type": "SWITCH_TASK", "expectedVersion": 33, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 34, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:25Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000401", "type": "SWITCH_TASK", "expectedVersion": 34, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 35, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:26Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000402", "type": "SWITCH_TASK", "expectedVersion": 35, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 36, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:27Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000403", "type": "SWITCH_TASK", "expectedVersion": 36, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 37, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:28Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000404", "type": "SWITCH_TASK", "expectedVersion": 37, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 38, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:29Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000405", "type": "SWITCH_TASK", "expectedVersion": 38, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 39, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:30Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000406", "type": "SWITCH_TASK", "expectedVersion": 39, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 40, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:31Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000407", "type": "SWITCH_TASK", "expectedVersion": 40, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 41, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:32Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000408", "type": "SWITCH_TASK", "expectedVersion": 41, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 42, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:33Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000409", "type": "SWITCH_TASK", "expectedVersion": 42, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 43, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:34Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000040a", "type": "SWITCH_TASK", "expectedVersion": 43, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 44, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:35Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000040b", "type": "SWITCH_TASK", "expectedVersion": 44, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 45, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:36Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000040c", "type": "SWITCH_TASK", "expectedVersion": 45, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 46, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:37Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000040d", "type": "SWITCH_TASK", "expectedVersion": 46, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 47, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:38Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000040e", "type": "SWITCH_TASK", "expectedVersion": 47, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 48, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:39Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000040f", "type": "SWITCH_TASK", "expectedVersion": 48, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 49, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:40Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000410", "type": "SWITCH_TASK", "expectedVersion": 49, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 50, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:41Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000411", "type": "SWITCH_TASK", "expectedVersion": 50, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 51, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:42Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000412", "type": "SWITCH_TASK", "expectedVersion": 51, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 52, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:43Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000413", "type": "SWITCH_TASK", "expectedVersion": 52, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 53, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:44Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000414", "type": "SWITCH_TASK", "expectedVersion": 53, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 54, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:45Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000415", "type": "SWITCH_TASK", "expectedVersion": 54, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 55, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:46Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000416", "type": "SWITCH_TASK", "expectedVersion": 55, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 56, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:47Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000417", "type": "SWITCH_TASK", "expectedVersion": 56, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 57, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:48Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000418", "type": "SWITCH_TASK", "expectedVersion": 57, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 58, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:49Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000419", "type": "SWITCH_TASK", "expectedVersion": 58, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 59, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:50Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000041a", "type": "SWITCH_TASK", "expectedVersion": 59, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 60, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:51Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000041b", "type": "SWITCH_TASK", "expectedVersion": 60, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 61, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:52Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000041c", "type": "SWITCH_TASK", "expectedVersion": 61, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 62, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:53Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000041d", "type": "SWITCH_TASK", "expectedVersion": 62, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 63, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:54Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000041e", "type": "SWITCH_TASK", "expectedVersion": 63, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 64, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:55Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000041f", "type": "SWITCH_TASK", "expectedVersion": 64, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 65, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:56Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000420", "type": "SWITCH_TASK", "expectedVersion": 65, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 66, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:57Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000421", "type": "SWITCH_TASK", "expectedVersion": 66, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 67, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:58Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000422", "type": "SWITCH_TASK", "expectedVersion": 67, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 68, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:59Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000423", "type": "SWITCH_TASK", "expectedVersion": 68, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 69, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:00Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000424", "type": "SWITCH_TASK", "expectedVersion": 69, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 70, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:01Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000425", "type": "SWITCH_TASK", "expectedVersion": 70, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 71, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:02Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000426", "type": "SWITCH_TASK", "expectedVersion": 71, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 72, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:03Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000427", "type": "SWITCH_TASK", "expectedVersion": 72, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 73, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:04Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000428", "type": "SWITCH_TASK", "expectedVersion": 73, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 74, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:05Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000429", "type": "SWITCH_TASK", "expectedVersion": 74, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 75, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:06Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000042a", "type": "SWITCH_TASK", "expectedVersion": 75, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 76, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:07Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000042b", "type": "SWITCH_TASK", "expectedVersion": 76, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 77, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:08Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000042c", "type": "SWITCH_TASK", "expectedVersion": 77, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 78, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:09Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000042d", "type": "SWITCH_TASK", "expectedVersion": 78, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 79, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:10Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000042e", "type": "SWITCH_TASK", "expectedVersion": 79, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 80, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:11Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000042f", "type": "SWITCH_TASK", "expectedVersion": 80, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 81, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:12Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000430", "type": "SWITCH_TASK", "expectedVersion": 81, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 82, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:13Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000431", "type": "SWITCH_TASK", "expectedVersion": 82, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 83, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:14Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000432", "type": "SWITCH_TASK", "expectedVersion": 83, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 84, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:15Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000433", "type": "SWITCH_TASK", "expectedVersion": 84, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 85, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:16Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000434", "type": "SWITCH_TASK", "expectedVersion": 85, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 86, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:17Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000435", "type": "SWITCH_TASK", "expectedVersion": 86, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 87, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:18Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000436", "type": "SWITCH_TASK", "expectedVersion": 87, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 88, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:19Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000437", "type": "SWITCH_TASK", "expectedVersion": 88, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 89, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:20Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000438", "type": "SWITCH_TASK", "expectedVersion": 89, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 90, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:21Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000439", "type": "SWITCH_TASK", "expectedVersion": 90, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 91, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:22Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000043a", "type": "SWITCH_TASK", "expectedVersion": 91, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 92, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:23Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000043b", "type": "SWITCH_TASK", "expectedVersion": 92, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 93, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:24Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000043c", "type": "SWITCH_TASK", "expectedVersion": 93, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 94, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:25Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000043d", "type": "SWITCH_TASK", "expectedVersion": 94, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 95, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:26Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000043e", "type": "SWITCH_TASK", "expectedVersion": 95, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 96, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:27Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000043f", "type": "SWITCH_TASK", "expectedVersion": 96, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 97, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:28Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000440", "type": "SWITCH_TASK", "expectedVersion": 97, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 98, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:29Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000441", "type": "SWITCH_TASK", "expectedVersion": 98, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 99, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:30Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000442", "type": "SWITCH_TASK", "expectedVersion": 99, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 100, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:31Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000443", "type": "SWITCH_TASK", "expectedVersion": 100, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 101, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:32Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000444", "type": "SWITCH_TASK", "expectedVersion": 101, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 102, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:33Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000445", "type": "SWITCH_TASK", "expectedVersion": 102, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 103, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:34Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000446", "type": "SWITCH_TASK", "expectedVersion": 103, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 104, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:35Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000447", "type": "SWITCH_TASK", "expectedVersion": 104, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 105, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:36Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000448", "type": "SWITCH_TASK", "expectedVersion": 105, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 106, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:37Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000449", "type": "SWITCH_TASK", "expectedVersion": 106, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 107, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:38Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000044a", "type": "SWITCH_TASK", "expectedVersion": 107, "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 108, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:39Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000044b", "type": "SWITCH_TASK", "expectedVersion": 108, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 109, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:41Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000600", "type": "EXCLUDE", "expectedVersion": 109, "sessionId": "019b0000-0000-7000-8000-000000000004", "from": "2026-12-15T09:01:40Z", "to": "2026-12-15T09:01:41Z"},
+    "expect": {"statusCode": 422, "version": 109, "status": "RUNNING", "segmentStartedAt": "2026-12-15T09:01:39Z", "endsAt": "2026-12-15T09:03:00Z", "storedSessions": [], "code": "SEGMENT_LIMIT"}
+  },
+  {
+    "at": "2026-12-15T09:01:44Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000601", "type": "PAUSE", "expectedVersion": 109},
+    "expect": {"statusCode": 200, "version": 110, "status": "PAUSED", "pausedRemainingSeconds": 76, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:01:45Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000602", "type": "EXCLUDE", "expectedVersion": 110, "sessionId": "019b0000-0000-7000-8000-000000000004", "from": "2026-12-15T09:01:40Z", "to": "2026-12-15T09:01:44Z"},
+    "expect": {"statusCode": 422, "version": 110, "status": "PAUSED", "pausedRemainingSeconds": 76, "storedSessions": [], "code": "SEGMENT_LIMIT"}
+  }
+]

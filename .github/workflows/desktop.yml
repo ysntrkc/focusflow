@@ -1,0 +1,271 @@
+name: Desktop
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - 'desktop-v*'
+    paths:
+      - 'desktop/**'
+      - 'web/**'
+      - '.github/workflows/desktop.yml'
+  pull_request:
+    paths:
+      - 'desktop/**'
+      - 'web/**'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/desktop-v') }}
+
+permissions:
+  contents: read
+
+jobs:
+  check-ubuntu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Linux Tauri dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            desktop/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+
+      - name: Install web and desktop JS dependencies
+        run: |
+          npm --prefix web ci
+          npm --prefix desktop ci
+
+      - name: Build web frontend for Tauri
+        working-directory: web
+        env:
+          VITE_NATIVE: tauri
+          VITE_API_ORIGIN: https://focusflow.ysntrkc.dev
+        run: npm run build
+
+      - name: Check Rust formatting
+        working-directory: desktop/src-tauri
+        run: cargo fmt --check
+
+      - name: Run Clippy
+        working-directory: desktop/src-tauri
+        run: cargo clippy -- -D warnings
+
+      - name: Run Rust tests
+        working-directory: desktop/src-tauri
+        run: cargo test
+
+      - name: Build Tauri debug binary
+        working-directory: desktop
+        run: npx tauri build --debug --no-bundle
+
+  check-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+
+      - name: Ensure frontendDist directory exists for cargo check
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path web/dist | Out-Null
+          New-Item -ItemType File -Force -Path web/dist/index.html | Out-Null
+
+      - name: Check Windows Rust build
+        working-directory: desktop/src-tauri
+        run: cargo check
+
+  create-release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/desktop-v')
+    needs: [check-ubuntu, check-windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      release_id: ${{ steps.create.outputs.release_id }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Verify desktop tag version
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import tomllib
+          from pathlib import Path
+
+          tag = os.environ["TAG_NAME"]
+          for filename in ("desktop/package.json", "desktop/src-tauri/Cargo.toml",
+                           "desktop/src-tauri/tauri.conf.json"):
+              contents = Path(filename).read_text(encoding="utf-8")
+              if filename.endswith(".toml"):
+                  version = tomllib.loads(contents)["package"]["version"]
+              else:
+                  version = json.loads(contents)["version"]
+              if tag != f"desktop-v{version}":
+                  raise SystemExit(f"{tag} does not match {filename} version {version}")
+          PY
+
+      - name: Create draft GitHub Release
+        id: create
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          release_id=$(gh api \
+            --method POST \
+            -H "Accept: application/vnd.github+json" \
+            "/repos/${GITHUB_REPOSITORY}/releases" \
+            -f tag_name="${TAG_NAME}" \
+            -f name="FocusFlow Desktop ${TAG_NAME}" \
+            -f body="FocusFlow Desktop for macOS (universal .dmg) and Windows (NSIS .exe). See desktop/README.md for first-run install instructions." \
+            -F draft=true \
+            -F prerelease=false \
+            --jq '.id')
+          if [ -z "${release_id}" ]; then
+            echo "Failed to create draft GitHub Release" >&2
+            exit 1
+          fi
+          echo "release_id=${release_id}" >> "${GITHUB_OUTPUT}"
+
+  release:
+    if: >-
+      !cancelled() &&
+      needs.check-ubuntu.result == 'success' &&
+      needs.check-windows.result == 'success' &&
+      (
+        (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/desktop-v') && needs.create-release.result == 'success') ||
+        (github.event_name == 'workflow_dispatch' && needs.create-release.result == 'skipped')
+      )
+    needs: [check-ubuntu, check-windows, create-release]
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
+            args: --target universal-apple-darwin --bundles app,dmg
+            artifact_path: desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          - platform: windows-latest
+            rust_targets: ''
+            args: --bundles nsis
+            artifact_path: desktop/src-tauri/target/release/bundle/nsis/*.exe
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            desktop/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_targets }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+
+      - name: Install web and desktop JS dependencies
+        run: |
+          npm --prefix web ci
+          npm --prefix desktop ci
+
+      - name: Build web frontend for Tauri
+        working-directory: web
+        env:
+          VITE_NATIVE: tauri
+          VITE_API_ORIGIN: https://focusflow.ysntrkc.dev
+        run: npm run build
+
+      - name: Build and upload bundles to draft GitHub Release
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/desktop-v')
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: desktop
+          releaseId: ${{ needs.create-release.outputs.release_id }}
+          args: ${{ matrix.args }}
+          uploadUpdaterJson: false
+          uploadUpdaterSignatures: true
+
+      - name: Check updater artifacts exist
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/desktop-v')
+        shell: bash
+        working-directory: desktop/src-tauri/target
+        run: |
+          if [ "${RUNNER_OS}" = "macOS" ]; then
+            dir=universal-apple-darwin/release/bundle/macos
+            suffixes=(.app.tar.gz .app.tar.gz.sig)
+          else
+            dir=release/bundle/nsis
+            suffixes=(.exe .exe.sig)
+          fi
+          for suffix in "${suffixes[@]}"; do
+            found=$(find "${dir}" -maxdepth 1 -type f -name "*${suffix}" -print)
+            if [ -z "${found}" ]; then
+              echo "Missing updater artifact: ${dir}/*${suffix}" >&2
+              exit 1
+            fi
+            echo "Found ${found}"
+          done
+
+      - name: Build bundles (dry run)
+        if: github.event_name == 'workflow_dispatch'
+        uses: tauri-apps/tauri-action@v1
+        with:
+          projectPath: desktop
+          args: >-
+            ${{ matrix.args }} --config '{"bundle":{"createUpdaterArtifacts":false}}'
+
+      - name: Upload dry-run bundle artifacts
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: focusflow-desktop-${{ matrix.platform }}
+          path: ${{ matrix.artifact_path }}
+          if-no-files-found: error

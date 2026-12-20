@@ -1,0 +1,364 @@
+[
+  {
+    "at": "2026-12-15T09:00:00Z",
+    "command": {
+      "commandId": "019b0000-0000-7000-8000-000000000065",
+      "type": "START",
+      "expectedVersion": 0,
+      "sessionId": "019b0000-0000-7000-8000-000000000001",
+      "phase": "FOCUS",
+      "durationSeconds": 60
+    },
+    "expect": {
+      "statusCode": 200,
+      "version": 1,
+      "status": "RUNNING",
+      "phase": "FOCUS",
+      "sessionId": "019b0000-0000-7000-8000-000000000001",
+      "taskId": null,
+      "startedAt": "2026-12-15T09:00:00Z",
+      "endsAt": "2026-12-15T09:01:00Z",
+      "pausedRemainingSeconds": null,
+      "focusedSeconds": 0,
+      "cycleIndex": 0,
+      "suggestedNextPhase": "FOCUS",
+      "lastCompletedSessionId": null,
+      "serverTime": "2026-12-15T09:00:00Z",
+      "storedSessions": []
+    }
+  },
+  {
+    "at": "2026-12-15T09:01:00Z",
+    "expire": true,
+    "expect": {
+      "statusCode": 200,
+      "version": 2,
+      "status": "IDLE",
+      "phase": "FOCUS",
+      "sessionId": null,
+      "taskId": null,
+      "startedAt": null,
+      "endsAt": null,
+      "pausedRemainingSeconds": null,
+      "focusedSeconds": 0,
+      "cycleIndex": 1,
+      "suggestedNextPhase": "SHORT_BREAK",
+      "lastCompletedSessionId": "019b0000-0000-7000-8000-000000000001",
+      "serverTime": "2026-12-15T09:01:00Z",
+      "storedSessions": [
+        {
+          "id": "019b0000-0000-7000-8000-000000000001",
+          "startedAt": "2026-12-15T09:00:00Z",
+          "endedAt": "2026-12-15T09:01:00Z",
+          "outcome": "COMPLETED",
+          "intent": null,
+          "focusedSeconds": 60,
+          "segments": [
+            {
+              "taskId": null,
+              "startedAt": "2026-12-15T09:00:00Z",
+              "endedAt": "2026-12-15T09:01:00Z"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "at": "2026-12-15T09:01:30Z",
+    "command": {
+      "commandId": "019b0000-0000-7000-8000-000000000066",
+      "type": "START",
+      "expectedVersion": 2,
+      "sessionId": "019b0000-0000-7000-8000-000000000002",
+      "phase": "SHORT_BREAK",
+      "durationSeconds": 60
+    },
+    "expect": {
+      "statusCode": 200,
+      "version": 3,
+      "status": "RUNNING",
+      "phase": "SHORT_BREAK",
+      "sessionId": "019b0000-0000-7000-8000-000000000002",
+      "taskId": null,
+      "startedAt": "2026-12-15T09:01:30Z",
+      "endsAt": "2026-12-15T09:02:30Z",
+      "pausedRemainingSeconds": null,
+      "focusedSeconds": 0,
+      "cycleIndex": 1,
+      "suggestedNextPhase": "SHORT_BREAK",
+      "lastCompletedSessionId": "019b0000-0000-7000-8000-000000000001",
+      "serverTime": "2026-12-15T09:01:30Z",
+      "storedSessions": []
+    }
+  },
+  {
+    "at": "2026-12-15T09:02:30Z",
+    "expire": true,
+    "expect": {
+      "statusCode": 200,
+      "version": 4,
+      "status": "IDLE",
+      "phase": "SHORT_BREAK",
+      "sessionId": null,
+      "taskId": null,
+      "startedAt": null,
+      "endsAt": null,
+      "pausedRemainingSeconds": null,
+      "focusedSeconds": 0,
+      "cycleIndex": 1,
+      "suggestedNextPhase": "FOCUS",
+      "lastCompletedSessionId": "019b0000-0000-7000-8000-000000000001",
+      "serverTime": "2026-12-15T09:02:30Z",
+      "storedSessions": []
+    }
+  },
+  {
+    "at": "2026-12-15T09:02:40Z",
+    "command": {
+      "commandId": "019b0000-0000-7000-8000-000000000067",
+      "type": "START",
+      "expectedVersion": 4,
+      "sessionId": "019b0000-0000-7000-8000-000000000003",
+      "phase": "FOCUS",
+      "durationSeconds": 60
+    },
+    "expect": {
+      "statusCode": 200,
+      "version": 5,
+      "status": "RUNNING",
+      "phase": "FOCUS",
+      "sessionId": "019b0000-0000-7000-8000-000000000003",
+      "taskId": null,
+      "startedAt": "2026-12-15T09:02:40Z",
+      "endsAt": "2026-12-15T09:03:40Z",
+      "pausedRemainingSeconds": null,
+      "focusedSeconds": 0,
+      "cycleIndex": 1,
+      "suggestedNextPhase": "FOCUS",
+      "lastCompletedSessionId": "019b0000-0000-7000-8000-000000000001",
+      "serverTime": "2026-12-15T09:02:40Z",
+      "storedSessions": []
+    }
+  },
+  {
+    "at": "2026-12-15T09:03:40Z",
+    "expire": true,
+    "expect": {
+      "statusCode": 200,
+      "version": 6,
+      "status": "IDLE",
+      "phase": "FOCUS",
+      "sessionId": null,
+      "taskId": null,
+      "startedAt": null,
+      "endsAt": null,
+      "pausedRemainingSeconds": null,
+      "focusedSeconds": 0,
+      "cycleIndex": 2,
+      "suggestedNextPhase": "SHORT_BREAK",
+      "lastCompletedSessionId": "019b0000-0000-7000-8000-000000000003",
+      "serverTime": "2026-12-15T09:03:40Z",
+      "storedSessions": [
+        {
+          "id": "019b0000-0000-7000-8000-000000000003",
+          "startedAt": "2026-12-15T09:02:40Z",
+          "endedAt": "2026-12-15T09:03:40Z",
+          "outcome": "COMPLETED",
+          "intent": null,
+          "focusedSeconds": 60,
+          "segments": [
+            {
+              "taskId": null,
+              "startedAt": "2026-12-15T09:02:40Z",
+              "endedAt": "2026-12-15T09:03:40Z"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "at": "2026-12-15T09:03:50Z",
+    "command": {
+      "commandId": "019b0000-0000-7000-8000-000000000068",
+      "type": "START",
+      "expectedVersion": 6,
+      "sessionId": "019b0000-0000-7000-8000-000000000004",
+      "phase": "FOCUS",
+      "durationSeconds": 60
+    },
+    "expect": {
+      "statusCode": 200,
+      "version": 7,
+      "status": "RUNNING",
+      "phase": "FOCUS",
+      "sessionId": "019b0000-0000-7000-8000-000000000004",
+      "taskId": null,
+      "startedAt": "2026-12-15T09:03:50Z",
+      "endsAt": "2026-12-15T09:04:50Z",
+      "pausedRemainingSeconds": null,
+      "focusedSeconds": 0,
+      "cycleIndex": 2,
+      "suggestedNextPhase": "SHORT_BREAK",
+      "lastCompletedSessionId": "019b0000-0000-7000-8000-000000000003",
+      "serverTime": "2026-12-15T09:03:50Z",
+      "storedSessions": []
+    }
+  },
+  {
+    "at": "2026-12-15T09:04:50Z",
+    "expire": true,
+    "expect": {
+      "statusCode": 200,
+      "version": 8,
+      "status": "IDLE",
+      "phase": "FOCUS",
+      "sessionId": null,
+      "taskId": null,
+      "startedAt": null,
+      "endsAt": null,
+      "pausedRemainingSeconds": null,
+      "focusedSeconds": 0,
+      "cycleIndex": 3,
+      "suggestedNextPhase": "SHORT_BREAK",
+      "lastCompletedSessionId": "019b0000-0000-7000-8000-000000000004",
+      "serverTime": "2026-12-15T09:04:50Z",
+      "storedSessions": [
+        {
+          "id": "019b0000-0000-7000-8000-000000000004",
+          "startedAt": "2026-12-15T09:03:50Z",
+          "endedAt": "2026-12-15T09:04:50Z",
+          "outcome": "COMPLETED",
+          "intent": null,
+          "focusedSeconds": 60,
+          "segments": [
+            {
+              "taskId": null,
+              "startedAt": "2026-12-15T09:03:50Z",
+              "endedAt": "2026-12-15T09:04:50Z"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "at": "2026-12-15T09:05:00Z",
+    "command": {
+      "commandId": "019b0000-0000-7000-8000-000000000069",
+      "type": "START",
+      "expectedVersion": 8,
+      "sessionId": "019b0000-0000-7000-8000-000000000005",
+      "phase": "FOCUS",
+      "durationSeconds": 60
+    },
+    "expect": {
+      "statusCode": 200,
+      "version": 9,
+      "status": "RUNNING",
+      "phase": "FOCUS",
+      "sessionId": "019b0000-0000-7000-8000-000000000005",
+      "taskId": null,
+      "startedAt": "2026-12-15T09:05:00Z",
+      "endsAt": "2026-12-15T09:06:00Z",
+      "pausedRemainingSeconds": null,
+      "focusedSeconds": 0,
+      "cycleIndex": 3,
+      "suggestedNextPhase": "SHORT_BREAK",
+      "lastCompletedSessionId": "019b0000-0000-7000-8000-000000000004",
+      "serverTime": "2026-12-15T09:05:00Z",
+      "storedSessions": []
+    }
+  },
+  {
+    "at": "2026-12-15T09:06:00Z",
+    "expire": true,
+    "expect": {
+      "statusCode": 200,
+      "version": 10,
+      "status": "IDLE",
+      "phase": "FOCUS",
+      "sessionId": null,
+      "taskId": null,
+      "startedAt": null,
+      "endsAt": null,
+      "pausedRemainingSeconds": null,
+      "focusedSeconds": 0,
+      "cycleIndex": 4,
+      "suggestedNextPhase": "LONG_BREAK",
+      "lastCompletedSessionId": "019b0000-0000-7000-8000-000000000005",
+      "serverTime": "2026-12-15T09:06:00Z",
+      "storedSessions": [
+        {
+          "id": "019b0000-0000-7000-8000-000000000005",
+          "startedAt": "2026-12-15T09:05:00Z",
+          "endedAt": "2026-12-15T09:06:00Z",
+          "outcome": "COMPLETED",
+          "intent": null,
+          "focusedSeconds": 60,
+          "segments": [
+            {
+              "taskId": null,
+              "startedAt": "2026-12-15T09:05:00Z",
+              "endedAt": "2026-12-15T09:06:00Z"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "at": "2026-12-15T09:06:20Z",
+    "command": {
+      "commandId": "019b0000-0000-7000-8000-00000000006a",
+      "type": "START",
+      "expectedVersion": 10,
+      "sessionId": "019b0000-0000-7000-8000-000000000006",
+      "phase": "LONG_BREAK",
+      "durationSeconds": 120
+    },
+    "expect": {
+      "statusCode": 200,
+      "version": 11,
+      "status": "RUNNING",
+      "phase": "LONG_BREAK",
+      "sessionId": "019b0000-0000-7000-8000-000000000006",
+      "taskId": null,
+      "startedAt": "2026-12-15T09:06:20Z",
+      "endsAt": "2026-12-15T09:08:20Z",
+      "pausedRemainingSeconds": null,
+      "focusedSeconds": 0,
+      "cycleIndex": 4,
+      "suggestedNextPhase": "LONG_BREAK",
+      "lastCompletedSessionId": "019b0000-0000-7000-8000-000000000005",
+      "serverTime": "2026-12-15T09:06:20Z",
+      "storedSessions": []
+    }
+  },
+  {
+    "at": "2026-12-15T09:06:40Z",
+    "command": {
+      "commandId": "019b0000-0000-7000-8000-00000000006b",
+      "type": "DISCARD",
+      "expectedVersion": 11
+    },
+    "expect": {
+      "statusCode": 200,
+      "version": 12,
+      "status": "IDLE",
+      "phase": "LONG_BREAK",
+      "sessionId": null,
+      "taskId": null,
+      "startedAt": null,
+      "endsAt": null,
+      "pausedRemainingSeconds": null,
+      "focusedSeconds": 0,
+      "cycleIndex": 4,
+      "suggestedNextPhase": "FOCUS",
+      "lastCompletedSessionId": "019b0000-0000-7000-8000-000000000005",
+      "serverTime": "2026-12-15T09:06:40Z",
+      "storedSessions": []
+    }
+  }
+]

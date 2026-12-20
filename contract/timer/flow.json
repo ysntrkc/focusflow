@@ -1,0 +1,195 @@
+[
+  {
+    "at": "2026-12-15T07:59:55Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000800", "type": "START", "expectedVersion": 0, "sessionId": "019b0000-0000-7000-8000-000000000700", "phase": "FOCUS"},
+    "expect": {"statusCode": 422, "code": "DURATION_REQUIRED", "version": 0, "status": "IDLE", "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T07:59:56Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000801", "type": "START", "expectedVersion": 0, "sessionId": "019b0000-0000-7000-8000-000000000700", "phase": "FOCUS", "mode": "FLOW", "durationSeconds": 1500},
+    "expect": {"statusCode": 422, "code": "FLOW_DURATION", "version": 0, "status": "IDLE", "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T07:59:57Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000802", "type": "START", "expectedVersion": 0, "sessionId": "019b0000-0000-7000-8000-000000000700", "phase": "SHORT_BREAK", "mode": "FLOW"},
+    "expect": {"statusCode": 422, "code": "BUSINESS_RULE_VIOLATION", "version": 0, "status": "IDLE", "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T08:00:00Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000803", "type": "START", "expectedVersion": 0, "sessionId": "019b0000-0000-7000-8000-000000000701", "phase": "FOCUS", "mode": "FLOW", "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 1, "status": "RUNNING", "phase": "FOCUS", "mode": "FLOW", "sessionId": "019b0000-0000-7000-8000-000000000701", "startedAt": "2026-12-15T08:00:00Z", "endsAt": "2026-12-15T11:00:00Z", "focusedSeconds": 0, "suggestedBreakSeconds": null, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T08:10:00Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000804", "type": "EXTEND", "expectedVersion": 1, "extendSeconds": 300},
+    "expect": {"statusCode": 422, "code": "FLOW_EXTEND", "version": 1, "status": "RUNNING", "mode": "FLOW", "endsAt": "2026-12-15T11:00:00Z", "focusedSeconds": 600, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T08:30:00Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000805", "type": "PAUSE", "expectedVersion": 1},
+    "expect": {"statusCode": 200, "version": 2, "status": "PAUSED", "mode": "FLOW", "endsAt": null, "pausedRemainingSeconds": 9000, "focusedSeconds": 1800, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T09:00:00Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000806", "type": "EXTEND", "expectedVersion": 2, "extendSeconds": 300},
+    "expect": {"statusCode": 422, "code": "FLOW_EXTEND", "version": 2, "status": "PAUSED", "mode": "FLOW", "pausedRemainingSeconds": 9000, "focusedSeconds": 1800, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T10:00:00Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000807", "type": "RESUME", "expectedVersion": 2},
+    "expect": {"statusCode": 200, "version": 3, "status": "RUNNING", "mode": "FLOW", "endsAt": "2026-12-15T12:30:00Z", "pausedRemainingSeconds": null, "focusedSeconds": 1800, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T10:20:00Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000808", "type": "FINISH", "expectedVersion": 3},
+    "expect": {
+      "statusCode": 200,
+      "version": 4,
+      "status": "IDLE",
+      "mode": "TIMED",
+      "cycleIndex": 1,
+      "suggestedNextPhase": "SHORT_BREAK",
+      "suggestedBreakSeconds": 600,
+      "lastCompletedSessionId": "019b0000-0000-7000-8000-000000000701",
+      "storedSessions": [
+        {
+          "id": "019b0000-0000-7000-8000-000000000701",
+          "startedAt": "2026-12-15T08:00:00Z",
+          "endedAt": "2026-12-15T10:20:00Z",
+          "outcome": "COMPLETED",
+          "mode": "FLOW",
+          "attendedUntil": null,
+          "focusedSeconds": 3000,
+          "segments": [
+            {"taskId": "019b0000-0000-7000-8000-000000000002", "startedAt": "2026-12-15T08:00:00Z", "endedAt": "2026-12-15T08:30:00Z"},
+            {"taskId": "019b0000-0000-7000-8000-000000000002", "startedAt": "2026-12-15T10:00:00Z", "endedAt": "2026-12-15T10:20:00Z"}
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "at": "2026-12-15T10:21:00Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000809", "type": "START", "expectedVersion": 4, "sessionId": "019b0000-0000-7000-8000-000000000702", "phase": "SHORT_BREAK", "durationSeconds": 600},
+    "expect": {"statusCode": 200, "version": 5, "status": "RUNNING", "phase": "SHORT_BREAK", "mode": "TIMED", "suggestedBreakSeconds": null, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T10:31:00Z",
+    "expire": true,
+    "expect": {"statusCode": 200, "version": 6, "status": "IDLE", "suggestedNextPhase": "FOCUS", "suggestedBreakSeconds": null, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T11:00:00Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000080a", "type": "START", "expectedVersion": 6, "sessionId": "019b0000-0000-7000-8000-000000000703", "phase": "FOCUS", "mode": "FLOW"},
+    "expect": {"statusCode": 200, "version": 7, "status": "RUNNING", "mode": "FLOW", "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T11:00:45Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000080b", "type": "FINISH", "expectedVersion": 7},
+    "expect": {"statusCode": 200, "version": 8, "status": "IDLE", "cycleIndex": 1, "suggestedNextPhase": "FOCUS", "suggestedBreakSeconds": null, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T11:05:00Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000080c", "type": "START", "expectedVersion": 8, "sessionId": "019b0000-0000-7000-8000-000000000704", "phase": "FOCUS", "mode": "FLOW"},
+    "expect": {"statusCode": 200, "version": 9, "status": "RUNNING", "mode": "FLOW", "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T11:15:00Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000080d", "type": "FINISH", "expectedVersion": 9},
+    "expect": {
+      "statusCode": 200,
+      "version": 10,
+      "status": "IDLE",
+      "cycleIndex": 2,
+      "suggestedNextPhase": "SHORT_BREAK",
+      "suggestedBreakSeconds": 300,
+      "storedSessions": [
+        {
+          "id": "019b0000-0000-7000-8000-000000000704",
+          "outcome": "COMPLETED",
+          "mode": "FLOW",
+          "focusedSeconds": 600,
+          "attendedUntil": null
+        }
+      ]
+    }
+  },
+  {
+    "at": "2026-12-15T12:00:00Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000080e", "type": "START", "expectedVersion": 10, "sessionId": "019b0000-0000-7000-8000-000000000705", "phase": "FOCUS", "mode": "FLOW", "taskId": "019b0000-0000-7000-8000-000000000002"},
+    "expect": {"statusCode": 200, "version": 11, "status": "RUNNING", "mode": "FLOW", "endsAt": "2026-12-15T15:00:00Z", "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T12:15:00Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-00000000080f", "type": "SWITCH_TASK", "expectedVersion": 11, "taskId": "019b0000-0000-7000-8000-000000000003"},
+    "expect": {"statusCode": 200, "version": 12, "status": "RUNNING", "mode": "FLOW", "taskId": "019b0000-0000-7000-8000-000000000003", "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T14:59:00Z",
+    "presence": true,
+    "expect": {"statusCode": 204, "version": 12, "status": "RUNNING", "mode": "FLOW", "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T15:00:00Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000810", "type": "EXTEND", "expectedVersion": 12, "extendSeconds": 300},
+    "expect": {
+      "statusCode": 409,
+      "version": 13,
+      "status": "IDLE",
+      "mode": "TIMED",
+      "cycleIndex": 3,
+      "suggestedNextPhase": "SHORT_BREAK",
+      "suggestedBreakSeconds": 1800,
+      "lastCompletedSessionId": "019b0000-0000-7000-8000-000000000705",
+      "storedSessions": [
+        {
+          "id": "019b0000-0000-7000-8000-000000000705",
+          "startedAt": "2026-12-15T12:00:00Z",
+          "endedAt": "2026-12-15T15:00:00Z",
+          "outcome": "AUTO_COMPLETED",
+          "mode": "FLOW",
+          "attendedUntil": "2026-12-15T12:15:00Z",
+          "focusedSeconds": 10800
+        }
+      ]
+    }
+  },
+  {
+    "at": "2026-12-15T16:00:00Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000811", "type": "START", "expectedVersion": 13, "sessionId": "019b0000-0000-7000-8000-000000000706", "phase": "FOCUS", "mode": "FLOW"},
+    "expect": {"statusCode": 200, "version": 14, "status": "RUNNING", "mode": "FLOW", "endsAt": "2026-12-15T19:00:00Z", "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T16:20:00Z",
+    "command": {"commandId": "019b0000-0000-7000-8000-000000000812", "type": "EXCLUDE", "expectedVersion": 14, "sessionId": "019b0000-0000-7000-8000-000000000706", "from": "2026-12-15T16:05:00Z", "to": "2026-12-15T16:10:00Z"},
+    "expect": {"statusCode": 200, "version": 15, "status": "RUNNING", "mode": "FLOW", "endsAt": "2026-12-15T19:05:00Z", "focusedSeconds": 900, "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T19:04:00Z",
+    "presence": true,
+    "expect": {"statusCode": 204, "version": 15, "status": "RUNNING", "mode": "FLOW", "storedSessions": []}
+  },
+  {
+    "at": "2026-12-15T19:05:00Z",
+    "expire": true,
+    "expect": {
+      "statusCode": 200,
+      "version": 16,
+      "status": "IDLE",
+      "cycleIndex": 4,
+      "suggestedNextPhase": "LONG_BREAK",
+      "suggestedBreakSeconds": 1800,
+      "storedSessions": [
+        {
+          "id": "019b0000-0000-7000-8000-000000000706",
+          "startedAt": "2026-12-15T16:00:00Z",
+          "endedAt": "2026-12-15T19:05:00Z",
+          "outcome": "AUTO_COMPLETED",
+          "mode": "FLOW",
+          "attendedUntil": "2026-12-15T16:20:00Z",
+          "focusedSeconds": 10800
+        }
+      ]
+    }
+  }
+]

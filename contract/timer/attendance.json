@@ -1,0 +1,122 @@
+[
+  {
+    "at": "2026-12-15T09:00:00Z",
+    "command": {
+      "commandId": "019b0000-0000-7000-8000-000000000501",
+      "type": "START",
+      "expectedVersion": 0,
+      "sessionId": "019b0000-0000-7000-8000-000000000001",
+      "phase": "FOCUS",
+      "durationSeconds": 600,
+      "intent": "Draft"
+    },
+    "expect": {
+      "statusCode": 200,
+      "version": 1,
+      "segments": [],
+      "segmentStartedAt": "2026-12-15T09:00:00Z",
+      "intent": "Draft",
+      "longBreakEvery": 4,
+      "storedSessions": []
+    }
+  },
+  {
+    "at": "2026-12-15T09:02:00Z",
+    "command": {
+      "commandId": "019b0000-0000-7000-8000-000000000502",
+      "type": "PAUSE",
+      "expectedVersion": 1
+    },
+    "expect": {
+      "statusCode": 200,
+      "version": 2,
+      "segmentStartedAt": null,
+      "segments": [
+        {
+          "taskId": null,
+          "startedAt": "2026-12-15T09:00:00Z",
+          "endedAt": "2026-12-15T09:02:00Z"
+        }
+      ]
+    }
+  },
+  {
+    "at": "2026-12-15T09:03:00Z",
+    "command": {
+      "commandId": "019b0000-0000-7000-8000-000000000503",
+      "type": "RESUME",
+      "expectedVersion": 2
+    },
+    "expect": {
+      "statusCode": 200,
+      "version": 3,
+      "segmentStartedAt": "2026-12-15T09:03:00Z",
+      "endsAt": "2026-12-15T09:11:00Z"
+    }
+  },
+  {
+    "at": "2026-12-15T09:08:59Z",
+    "presence": true,
+    "expect": {
+      "statusCode": 204,
+      "version": 3,
+      "status": "RUNNING",
+      "storedSessions": []
+    }
+  },
+  {
+    "at": "2026-12-15T09:11:01Z",
+    "presence": true,
+    "expect": {
+      "statusCode": 204,
+      "version": 4,
+      "status": "IDLE",
+      "storedSessions": [
+        {
+          "id": "019b0000-0000-7000-8000-000000000001",
+          "endedAt": "2026-12-15T09:11:00Z",
+          "outcome": "AUTO_COMPLETED",
+          "attendedUntil": "2026-12-15T09:08:59Z",
+          "focusedSeconds": 600
+        }
+      ]
+    }
+  },
+  {
+    "at": "2026-12-15T09:12:00Z",
+    "command": {
+      "commandId": "019b0000-0000-7000-8000-000000000504",
+      "type": "START",
+      "expectedVersion": 4,
+      "sessionId": "019b0000-0000-7000-8000-000000000002",
+      "phase": "FOCUS",
+      "durationSeconds": 180
+    },
+    "expect": {
+      "statusCode": 200,
+      "version": 5
+    }
+  },
+  {
+    "at": "2026-12-15T09:13:00Z",
+    "presence": true,
+    "expect": {
+      "statusCode": 204,
+      "version": 5
+    }
+  },
+  {
+    "at": "2026-12-15T09:15:00Z",
+    "expire": true,
+    "expect": {
+      "statusCode": 200,
+      "version": 6,
+      "storedSessions": [
+        {
+          "outcome": "COMPLETED",
+          "attendedUntil": null
+        }
+      ]
+    }
+  }
+]

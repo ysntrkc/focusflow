@@ -1,0 +1,24 @@
+[Unit]
+Description=FocusFlow API
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+User=focusflow
+Group=focusflow
+WorkingDirectory=/opt/focusflow
+EnvironmentFile=/etc/focusflow/focusflow.env
+# The host has 1 GB of RAM shared with other sites: small heap, serial GC, small stacks.
+ExecStart=/usr/bin/java -Xmx256m -Xss512k -XX:+UseSerialGC -XX:MaxMetaspaceSize=160m \
+  -XX:ReservedCodeCacheSize=48m -jar /opt/focusflow/current/focusflow-api.jar \
+  --spring.profiles.active=prod
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

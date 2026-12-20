@@ -1,0 +1,64 @@
+[
+  {
+    "at": "2026-12-15T09:00:00Z",
+    "command": {
+      "commandId": "019b0000-0000-7000-8000-000000000091",
+      "type": "START",
+      "expectedVersion": 0,
+      "sessionId": "019b0000-0000-7000-8000-000000000001",
+      "phase": "FOCUS",
+      "durationSeconds": 120
+    },
+    "expect": {"status": "RUNNING"}
+  },
+  {
+    "at": "2026-12-15T09:01:05Z",
+    "command": {
+      "commandId": "019b0000-0000-7000-8000-000000000092",
+      "type": "PAUSE",
+      "expectedVersion": 1
+    },
+    "expect": {"status": "PAUSED"}
+  },
+  {
+    "at": "2026-12-15T09:01:00Z",
+    "command": {
+      "commandId": "019b0000-0000-7000-8000-000000000093",
+      "type": "RESUME",
+      "expectedVersion": 2
+    },
+    "expect": {
+      "status": "RUNNING",
+      "segmentStartedAt": "2026-12-15T09:01:05Z",
+      "endsAt": "2026-12-15T09:02:00Z"
+    }
+  },
+  {
+    "at": "2026-12-15T09:01:02Z",
+    "command": {
+      "commandId": "019b0000-0000-7000-8000-000000000094",
+      "type": "SWITCH_TASK",
+      "expectedVersion": 3,
+      "taskId": "019b0000-0000-7000-8000-00000000000a"
+    },
+    "expect": {
+      "segmentStartedAt": "2026-12-15T09:01:05Z"
+    }
+  },
+  {
+    "at": "2026-12-15T09:02:00Z",
+    "expire": true,
+    "expect": {
+      "status": "IDLE",
+      "storedSessions": [
+        {
+          "focusedSeconds": 120,
+          "segments": [
+            {"startedAt": "2026-12-15T09:00:00Z", "endedAt": "2026-12-15T09:01:05Z"},
+            {"startedAt": "2026-12-15T09:01:05Z", "endedAt": "2026-12-15T09:02:00Z", "taskId": "019b0000-0000-7000-8000-00000000000a"}
+          ]
+        }
+      ]
+    }
+  }
+]
