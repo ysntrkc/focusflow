@@ -81,13 +81,18 @@ public class AppGraph(
         auth.signIn(email.trim(), password)
     }
 
-    /** Signs out and removes everything the account left on the device. */
+    /**
+     * Signs out and removes everything the account left on the device. It runs in the app's scope:
+     * the screen that asked for it leaves as soon as the state changes, before the rows are gone.
+     */
     public suspend fun signOut() {
-        val userId = auth.currentUser?.id
-        val ending = session
-        auth.signOut()
-        ending?.closeAndJoin()
-        if (userId != null) database.signOutDao().clearUser(userId)
+        scope.launch {
+            val userId = auth.currentUser?.id
+            val ending = session
+            auth.signOut()
+            ending?.closeAndJoin()
+            if (userId != null) database.signOutDao().clearUser(userId)
+        }.join()
     }
 
     private suspend fun onAuthState(state: AuthState) {
