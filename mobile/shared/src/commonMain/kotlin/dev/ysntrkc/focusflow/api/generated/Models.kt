@@ -3,6 +3,7 @@
 
 package dev.ysntrkc.focusflow.api.generated
 
+import dev.ysntrkc.focusflow.api.Patch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -548,41 +549,41 @@ public data class TokenPairResponse(
 
 @Serializable
 public data class UpdateMilestoneRequest(
-    @SerialName("done") public val done: Boolean? = null,
-    @SerialName("dueOn") public val dueOn: String? = null,
-    @SerialName("estimateHours") public val estimateHours: Int? = null,
-    @SerialName("targetWords") public val targetWords: Int? = null,
-    @SerialName("title") public val title: String? = null,
+    @SerialName("done") public val done: Patch<Boolean> = Patch.Absent,
+    @SerialName("dueOn") public val dueOn: Patch<String> = Patch.Absent,
+    @SerialName("estimateHours") public val estimateHours: Patch<Int?> = Patch.Absent,
+    @SerialName("targetWords") public val targetWords: Patch<Int?> = Patch.Absent,
+    @SerialName("title") public val title: Patch<String> = Patch.Absent,
 )
 
 @Serializable
 public data class UpdateProfileRequest(
-    @SerialName("displayName") public val displayName: String? = null,
+    @SerialName("displayName") public val displayName: Patch<String> = Patch.Absent,
 )
 
 @Serializable
 public data class UpdateProjectRequest(
-    @SerialName("archived") public val archived: Boolean? = null,
-    @SerialName("color") public val color: String? = null,
-    @SerialName("name") public val name: String? = null,
+    @SerialName("archived") public val archived: Patch<Boolean> = Patch.Absent,
+    @SerialName("color") public val color: Patch<String> = Patch.Absent,
+    @SerialName("name") public val name: Patch<String> = Patch.Absent,
 )
 
 @Serializable
 public data class UpdateRunRequest(
-    @SerialName("name") public val name: String? = null,
-    @SerialName("note") public val note: String? = null,
-    @SerialName("projectId") public val projectId: String? = null,
-    @SerialName("status") public val status: RunStatus? = null,
-    @SerialName("taskId") public val taskId: String? = null,
+    @SerialName("name") public val name: Patch<String> = Patch.Absent,
+    @SerialName("note") public val note: Patch<String?> = Patch.Absent,
+    @SerialName("projectId") public val projectId: Patch<String?> = Patch.Absent,
+    @SerialName("status") public val status: Patch<RunStatus?> = Patch.Absent,
+    @SerialName("taskId") public val taskId: Patch<String?> = Patch.Absent,
 )
 
 @Serializable
 public data class UpdateSessionRequest(
-    @SerialName("distractions") public val distractions: Int? = null,
-    @SerialName("intent") public val intent: String? = null,
-    @SerialName("rating") public val rating: Int? = null,
-    @SerialName("resumeNote") public val resumeNote: String? = null,
-    @SerialName("returnLink") public val returnLink: String? = null,
+    @SerialName("distractions") public val distractions: Patch<Int?> = Patch.Absent,
+    @SerialName("intent") public val intent: Patch<String?> = Patch.Absent,
+    @SerialName("rating") public val rating: Patch<Int?> = Patch.Absent,
+    @SerialName("resumeNote") public val resumeNote: Patch<String?> = Patch.Absent,
+    @SerialName("returnLink") public val returnLink: Patch<String?> = Patch.Absent,
 )
 
 @Serializable
@@ -597,28 +598,28 @@ public data class UpdateSettingsRequest(
 
 @Serializable
 public data class UpdateTagRequest(
-    @SerialName("color") public val color: String? = null,
-    @SerialName("name") public val name: String? = null,
+    @SerialName("color") public val color: Patch<String> = Patch.Absent,
+    @SerialName("name") public val name: Patch<String> = Patch.Absent,
 )
 
 @Serializable
 public data class UpdateTaskRequest(
-    @SerialName("checklist") public val checklist: List<ChecklistItem>? = null,
-    @SerialName("dueOn") public val dueOn: String? = null,
-    @SerialName("estimateMinutes") public val estimateMinutes: Int? = null,
-    @SerialName("focusMinutes") public val focusMinutes: Int? = null,
-    @SerialName("followUpOn") public val followUpOn: String? = null,
-    @SerialName("link") public val link: String? = null,
-    @SerialName("milestoneId") public val milestoneId: String? = null,
-    @SerialName("nextStep") public val nextStep: String? = null,
-    @SerialName("notes") public val notes: String? = null,
-    @SerialName("projectId") public val projectId: String? = null,
-    @SerialName("resumeNote") public val resumeNote: String? = null,
-    @SerialName("returnLink") public val returnLink: String? = null,
-    @SerialName("status") public val status: TaskStatus? = null,
-    @SerialName("tagIds") public val tagIds: List<String>? = null,
-    @SerialName("title") public val title: String? = null,
-    @SerialName("waitingOn") public val waitingOn: String? = null,
+    @SerialName("checklist") public val checklist: Patch<List<ChecklistItem>?> = Patch.Absent,
+    @SerialName("dueOn") public val dueOn: Patch<String?> = Patch.Absent,
+    @SerialName("estimateMinutes") public val estimateMinutes: Patch<Int?> = Patch.Absent,
+    @SerialName("focusMinutes") public val focusMinutes: Patch<Int?> = Patch.Absent,
+    @SerialName("followUpOn") public val followUpOn: Patch<String?> = Patch.Absent,
+    @SerialName("link") public val link: Patch<String?> = Patch.Absent,
+    @SerialName("milestoneId") public val milestoneId: Patch<String?> = Patch.Absent,
+    @SerialName("nextStep") public val nextStep: Patch<String?> = Patch.Absent,
+    @SerialName("notes") public val notes: Patch<String?> = Patch.Absent,
+    @SerialName("projectId") public val projectId: Patch<String?> = Patch.Absent,
+    @SerialName("resumeNote") public val resumeNote: Patch<String?> = Patch.Absent,
+    @SerialName("returnLink") public val returnLink: Patch<String?> = Patch.Absent,
+    @SerialName("status") public val status: Patch<TaskStatus> = Patch.Absent,
+    @SerialName("tagIds") public val tagIds: Patch<List<String>?> = Patch.Absent,
+    @SerialName("title") public val title: Patch<String> = Patch.Absent,
+    @SerialName("waitingOn") public val waitingOn: Patch<String?> = Patch.Absent,
 )
 
 @Serializable

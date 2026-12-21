@@ -46,10 +46,12 @@ object ApiModelGenerator {
         val schemas = ((root["components"] as Map<String, Any?>)["schemas"] as Map<String, Any?>)
             .toSortedMap() as Map<String, Map<String, Any?>>
         val usedEnums = sortedMapOf<String, List<String>>()
+        val patchBodies = patchBodies(root)
 
         val models = StringBuilder(HEADER)
         models.append("@file:Suppress(\"PropertyName\")\n\n")
         models.append("package $PACKAGE\n\n")
+        models.append("import dev.ysntrkc.focusflow.api.Patch\n")
         models.append("import kotlinx.serialization.SerialName\n")
         models.append("import kotlinx.serialization.Serializable\n")
         models.append("import kotlinx.serialization.json.JsonElement\n")
@@ -65,9 +67,12 @@ object ApiModelGenerator {
             for ((propName, prop) in properties.toSortedMap()) {
                 val (type, nullable) = kotlinType(name, propName, prop, usedEnums)
                 val isRequired = propName in required
-                val optional = nullable || !isRequired
-                val fullType = if (optional) "$type?" else type
-                val default = if (optional) " = null" else ""
+                val (fullType, default) = when {
+                    // PATCH bodies tell "leave alone" (absent) from "clear" (null), as PatchValue does.
+                    name in patchBodies && !isRequired -> "Patch<${if (nullable) "$type?" else type}>" to " = Patch.Absent"
+                    nullable || !isRequired -> "$type?" to " = null"
+                    else -> type to ""
+                }
                 val escaped = if (propName in KEYWORDS) "`$propName`" else propName
                 models.append("    @SerialName(\"$propName\") public val $escaped: $fullType$default,\n")
             }
@@ -85,6 +90,17 @@ object ApiModelGenerator {
 
         return mapOf("Models.kt" to models.toString(), "Enums.kt" to enums.toString())
     }
+
+    /** Names of the schemas sent as PATCH request bodies. */
+    @Suppress("UNCHECKED_CAST")
+    private fun patchBodies(root: Map<String, Any?>): Set<String> =
+        (root["paths"] as Map<String, Map<String, Any?>>).values.mapNotNull { operations ->
+            val patch = operations["patch"] as Map<String, Any?>? ?: return@mapNotNull null
+            val body = patch["requestBody"] as Map<String, Any?>? ?: return@mapNotNull null
+            val content = body["content"] as Map<String, Map<String, Any?>>
+            val schema = content["application/json"]?.get("schema") as Map<String, Any?>?
+            (schema?.get("\$ref") as String?)?.let(::refName)
+        }.toSet()
 
     @Suppress("UNCHECKED_CAST")
     private fun flatten(
