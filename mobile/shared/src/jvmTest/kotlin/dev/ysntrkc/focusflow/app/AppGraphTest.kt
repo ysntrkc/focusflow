@@ -112,6 +112,7 @@ class AppGraphTest {
     fun should_sync_when_the_app_comes_to_the_foreground() = runBlocking {
         emptyAccount()
         graph.start()
+        awaitState<AppState.SignedOut>()
         graph.signIn(" alice@example.com ", "secret")
         val session = awaitState<AppState.SignedIn>().session
         assertTrue(server.requestsTo("tasks").isEmpty(), "nothing is fetched before the app is visible")
@@ -127,6 +128,7 @@ class AppGraphTest {
     fun should_keep_a_capture_until_the_server_has_it() = runBlocking {
         emptyAccount()
         graph.start()
+        awaitState<AppState.SignedOut>()
         graph.signIn("alice@example.com", "secret")
         val session = awaitState<AppState.SignedIn>().session
         val online = server.handler
@@ -146,6 +148,7 @@ class AppGraphTest {
     fun should_clear_the_device_when_the_user_signs_out() = runBlocking {
         emptyAccount()
         graph.start()
+        awaitState<AppState.SignedOut>()
         graph.signIn("alice@example.com", "secret")
         awaitState<AppState.SignedIn>()
         db.captureDao().insert(CaptureEntity(alice.id, "c1", "left behind", 1))
