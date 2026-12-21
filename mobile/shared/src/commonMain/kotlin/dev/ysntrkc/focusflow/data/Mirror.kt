@@ -63,11 +63,14 @@ public class Mirror(
         dao.putDayPlan(DayPlanEntity(userId, date, encode(DayPlanResponse.serializer(), api.dayPlan(date))))
     }
 
-    /** History keeps the last [SESSION_DAYS] days; `session-completed` and `session-changed` call this. */
+    /**
+     * History keeps a [SESSION_DAYS]-day window, the most the api serves in one request, ending an
+     * hour ahead of the device clock for skew; `session-completed` and `session-changed` call this.
+     */
     public suspend fun refreshSessions() {
-        val now = nowMs()
-        val fromMs = now - SESSION_DAYS * DAY_MS
-        val sessions = api.sessions(formatInstant(fromMs), formatInstant(now + DAY_MS)).map(::sessionEntity)
+        val toMs = nowMs() + HOUR_MS
+        val fromMs = toMs - SESSION_DAYS * DAY_MS
+        val sessions = api.sessions(formatInstant(fromMs), formatInstant(toMs)).map(::sessionEntity)
         dao.replaceSessions(userId, fromMs, sessions)
     }
 
@@ -86,6 +89,7 @@ public class Mirror(
     public companion object {
         public const val SESSION_DAYS: Long = 62
         private const val DAY_MS = 86_400_000L
+        private const val HOUR_MS = 3_600_000L
 
         /** Saves the profile used to start offline next time. */
         public suspend fun rememberAccount(dao: AccountDao, user: UserResponse) {

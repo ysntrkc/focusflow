@@ -35,6 +35,8 @@ public class CaptureQueue(
     public suspend fun enqueue(title: String): String {
         val trimmed = title.trim()
         require(trimmed.isNotEmpty()) { "A capture needs a title" }
+        // The api would refuse a longer title on every flush and hold back the captures after it.
+        require(trimmed.length <= MAX_TITLE_LENGTH) { "A capture title has at most $MAX_TITLE_LENGTH characters" }
         val id = ids.next()
         dao.insert(CaptureEntity(userId, id, trimmed, wallClockMs()))
         return id
@@ -55,5 +57,10 @@ public class CaptureQueue(
             flushed += 1
         }
         CaptureFlushResult(flushed, pending.size - flushed)
+    }
+
+    public companion object {
+        /** `CreateTaskRequest.title` limit on the api. */
+        public const val MAX_TITLE_LENGTH: Int = 200
     }
 }

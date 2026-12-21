@@ -38,6 +38,7 @@ import dev.ysntrkc.focusflow.sync.SyncCoordinator
 import dev.ysntrkc.focusflow.timer.OfflineTimer
 import dev.ysntrkc.focusflow.timer.ServerClock
 import dev.ysntrkc.focusflow.timer.formatInstant
+import dev.ysntrkc.focusflow.timer.parseInstant
 import dev.ysntrkc.focusflow.util.UuidV7
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.flow.first
@@ -48,6 +49,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -181,6 +183,15 @@ class LocalCoreTest {
     }
 
     @Test
+    fun should_refuse_a_capture_title_the_api_would_reject() = runBlocking {
+        signIn()
+        captures.enqueue("x".repeat(CaptureQueue.MAX_TITLE_LENGTH))
+
+        assertFailsWith<IllegalArgumentException> { captures.enqueue("x".repeat(CaptureQueue.MAX_TITLE_LENGTH + 1)) }
+        assertEquals(1, captures.pendingCount.first())
+    }
+
+    @Test
     fun should_replace_the_mirror_and_clear_it_at_sign_out() = runBlocking {
         signIn()
         stubReads()
@@ -194,7 +205,10 @@ class LocalCoreTest {
         assertEquals(listOf("s1"), mirror.sessions.first().map { it.id })
         assertEquals(4, mirror.cachedSettings()?.longBreakEvery)
         val sessionsRequest = server.requests.single { it.path == "sessions" }
-        assertEquals(formatInstant(server.now - 62 * 86_400_000L), sessionsRequest.url.parameters["from"])
+        val from = parseInstant(sessionsRequest.url.parameters["from"]!!)
+        val to = parseInstant(sessionsRequest.url.parameters["to"]!!)
+        assertEquals(62 * 86_400_000L, to - from, "the api serves at most 62 days per request")
+        assertTrue(to > server.now)
 
         // A later fetch replaces the list: a task deleted elsewhere disappears.
         server.handler = { if (it.path == "tasks") json("[]") else error("unexpected") }
