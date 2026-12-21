@@ -507,6 +507,10 @@ function clearCarriedEntries(
         startedAt: formatInstant(startedMs),
         endedAt: formatInstant(normalizedEndedMs),
         segments: clipped,
+        // The attendance cutoff may predate the split; the API rejects one before startedAt.
+        attendedUntil: session.attendedUntil
+          ? formatInstant(Math.max(parseInstant(session.attendedUntil), startedMs))
+          : session.attendedUntil,
       }]
     })
 
@@ -543,6 +547,10 @@ function clearCarriedEntries(
           lastSeenAtMs:
             nextState.lastSeenAtMs !== null
               ? Math.max(nextState.lastSeenAtMs, splitContinuationCutoffMs)
+              : null,
+          lastCommandAtMs:
+            nextState.lastCommandAtMs !== null
+              ? Math.max(nextState.lastCommandAtMs, splitContinuationCutoffMs)
               : null,
         }
       }

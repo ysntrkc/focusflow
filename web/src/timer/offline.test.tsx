@@ -14,6 +14,7 @@ import {
 import { renderApp } from '../test/renderApp'
 import {
   applyOfflineCommand,
+  expireOfflineTimer,
   flushOfflineTimer,
   OFFLINE_STORAGE_ERROR_NOTICE,
   OFFLINE_SYNC_FAILED_TITLE,
@@ -1069,3 +1070,68 @@ test('uploads a timed session that expired offline without commands as COMPLETED
   expect(uploaded.attendedUntil).toBeNull()
 })
 
+
+test('keeps the attendance cutoff inside a flow continuation split on STORED_SEPARATELY', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  vi.setSystemTime(new Date('2026-12-15T10:00:00.000Z'))
+
+  const idle = makeTimerSnapshot({
+    version: 4,
+    status: 'IDLE',
+    phase: 'FOCUS',
+    serverTime: '2026-12-15T10:00:00.000Z',
+  })
+  const syncPayloads: OfflineSyncRequest[] = []
+  let networkDown = true
+
+  server.use(
+    http.post(apiUrl('/timer/offline-sync'), async ({ request }) => {
+      if (networkDown) return HttpResponse.error()
+      syncPayloads.push(await request.json() as OfflineSyncRequest)
+      return HttpResponse.json({
+        result: 'STORED_SEPARATELY',
+        snapshot: makeTimerSnapshot({
+          version: 5,
+          status: 'IDLE',
+          phase: 'FOCUS',
+          serverTime: '2026-12-15T14:00:00.000Z',
+        }),
+      })
+    }),
+  )
+
+  const started = await applyOfflineCommand(
+    user.id,
+    idle,
+    {
+      commandId: '01940000-0000-7000-8000-000000000971',
+      type: 'START',
+      expectedVersion: 4,
+      sessionId: '01940000-0000-7000-8000-000000000970',
+      phase: 'FOCUS',
+      mode: 'FLOW',
+    },
+    Date.parse('2026-12-15T10:00:00.000Z'),
+    4,
+  )
+  expect(started.decision).toBe('APPLIED')
+
+  // The first sync freezes the payload at 10:05 and fails on the network.
+  const freeze = '2026-12-15T10:05:00Z'
+  expect((await flushOfflineTimer(user.id, () => Date.parse(freeze))).status).toBe('RETRY_LATER')
+
+  // The flow reaches its 3 h cap before the retry, with no command after the start, so the
+  // stored session's attendance cutoff is the start time, before the split point.
+  vi.setSystemTime(new Date('2026-12-15T14:00:00.000Z'))
+  const expired = await expireOfflineTimer(user.id, Date.parse('2026-12-15T14:00:00.000Z'))
+  expect(expired?.storedSession?.outcome).toBe('AUTO_COMPLETED')
+  networkDown = false
+  expect((await flushOfflineTimer(user.id)).status).toBe('SYNCED')
+  expect((await flushOfflineTimer(user.id)).status).toBe('SYNCED')
+
+  expect(syncPayloads).toHaveLength(2)
+  const continuation = syncPayloads[1]!.sessions[0]!
+  expect(continuation.startedAt).toBe(freeze)
+  expect(continuation.outcome).toBe('AUTO_COMPLETED')
+  expect(continuation.attendedUntil).toBe(freeze)
+})
