@@ -1538,6 +1538,9 @@ live in the desktop tray (§5); the countdown runs in an ongoing notification an
 widget; the timer and quick capture work offline. Four pull requests, in this order:
 
 - **6a** — the shared Kotlin core: timer machine, offline sync, API client, local database, CI.
+  It lands in three steps: (1) the Gradle build, generated models, `TimerMachine` with the
+  contract runner, `ServerClock`, UUIDv7 and the `mobile.yml` workflow; (2) the API client, auth
+  and `OfflineSync`; (3) the Room mirror and queues, `EventStream` and `SyncCoordinator`.
 - **6b** — the Compose UI: sign-in, Today, focus, end-of-session sheet, capture, History.
 - **6c** — the Android parts: foreground service, live notification, end alarm, widget, tile,
   share target, reconnect.
@@ -1585,7 +1588,8 @@ mobile/
 stay inside `shared`. Adding iOS later means an `iosArm64()` target on `shared` and `ui` plus a
 small iOS shell (owner decision 1).
 
-**Stack** (pinned to the then-current releases when 6a starts): Kotlin 2.3 with AGP 9 and the
+**Stack** (pinned to the then-current releases when 6a starts; on 2026-12-21: Kotlin 2.5.0,
+AGP 9.5.3, Gradle 9.9.4, Ktor 3.6, Room 3.0.3, JDK 21 for the build): Kotlin with AGP 9 and the
 `com.android.kotlin.multiplatform.library` plugin; Compose Multiplatform 1.13 with Material 3
 and Navigation; Ktor client (OkHttp engine, kotlinx.serialization, the SSE plugin);
 Room 3 (`androidx.room3`, KSP, `BundledSQLiteDriver`; KMP-first and coroutine-only);
@@ -1597,6 +1601,11 @@ instead of a DI framework; Jetpack Glance for the widget. `minSdk` 29, `targetSd
 `shared/.../api/generated/` and committed; CI fails on drift, as for the web types. API calls are
 written by hand, so the client is not tied to a generator's Ktor version and RFC 9457 problems
 map to one `ApiProblem` type.
+The generator is a small Gradle task (`mobile/buildSrc`, `:shared:generateApiModels`):
+instants, dates and UUIDs stay strings as on the web and in the contract files; inline string
+enums are shared by value set and named in one table, so a new enum fails generation until it is
+named; optional fields of PATCH bodies become `Patch<T>` (absent leaves the value, `Value(null)`
+clears it, as the api's `PatchValue`); `:shared:checkApiModels` runs in `check` and fails on drift.
 
 **Timer core (6a)** — a Kotlin port of `web/src/timer/machine.ts` and `offline.ts`, not a new
 reading of §3.3:

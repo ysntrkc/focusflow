@@ -16,10 +16,10 @@ before changing behaviour; update it in the same change when behaviour changes.
 | `api/` | Java 25, Spring Boot 4.1, PostgreSQL, Flyway (package `dev.ysntrkc.focusflow`) | `cd api && ./mvnw verify` (Testcontainers needs Docker) |
 | `web/` | React 19, TypeScript, Vite, Tailwind 4, TanStack Query. Turkish + English UI (`src/i18n`) | `cd web && npm run lint && npm run typecheck && npm test && npm run build` |
 | `desktop/` | Tauri 2 (Rust) shell around `web/` for macOS and Windows | `cd desktop/src-tauri && cargo fmt --check && cargo clippy -- -D warnings && cargo test` + `cd desktop && npx tauri build --debug --no-bundle` (GitHub Actions) |
-| `docs/openapi.json` | API contract snapshot | `cd api && ./mvnw verify -Dit.test=OpenApiSnapshotIT -Dopenapi.write=true`, then `cd web && npm run generate:types` |
+| `docs/openapi.json` | API contract snapshot | `cd api && ./mvnw verify -Dit.test=OpenApiSnapshotIT -Dopenapi.write=true`, then `cd web && npm run generate:types` and `cd mobile && ./gradlew :shared:generateApiModels` |
+| `mobile/` | Kotlin Multiplatform + Android (design §3.13). `shared/` is the core; models in `shared/.../api/generated/` come from `docs/openapi.json` | `cd mobile && ./gradlew check assemble` (needs an Android SDK: `sdk.dir` in `mobile/local.properties` or `ANDROID_HOME`) |
+| `contract/` | Timer cases run by the api, web and mobile suites | — |
 | `deploy/` | systemd unit, nginx site, server scripts | — |
-
-Later: `mobile/` (KMP, Android), `contract/` (shared timer cases).
 
 ## Conventions
 
@@ -30,7 +30,8 @@ injected, RFC 9457 problem details, client UUIDv7 ids, append-only Flyway migrat
 solves problems FocusFlow does not have (no MapStruct, no checkstyle).
 
 - Web types come from `docs/openapi.json` (`src/api/types.ts`, generated); `src/api/schema.ts`
-  only aliases them. A contract change regenerates both in the same commit.
+  only aliases them. Mobile models come from the same file. A contract change regenerates all of
+  them in the same commit.
 - Access tokens live in memory on the web; the refresh token is an httpOnly cookie. Native clients
   send `X-Refresh-Transport: body`.
 - Code, commits and docs in English; UI text in Turkish and English through `t()` (`web/src/i18n/areas/*.ts`, Turkish is the source and default; design §6.7). No hardcoded UI strings.
