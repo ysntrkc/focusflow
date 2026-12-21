@@ -28,4 +28,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "focusflow-mobile"
 
-include(":shared")
+include(":shared", ":ui", ":androidApp")

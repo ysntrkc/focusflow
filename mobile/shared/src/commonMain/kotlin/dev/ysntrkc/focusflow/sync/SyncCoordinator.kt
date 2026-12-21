@@ -80,7 +80,7 @@ public class SyncCoordinator(
             } catch (_: NetworkException) {
                 // The next reconnect refreshes History.
             }
-            StreamEvent.Connected -> Unit
+            StreamEvent.Connected, StreamEvent.Disconnected -> Unit
         }
     }
 

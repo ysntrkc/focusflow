@@ -17,7 +17,7 @@ before changing behaviour; update it in the same change when behaviour changes.
 | `web/` | React 19, TypeScript, Vite, Tailwind 4, TanStack Query. Turkish + English UI (`src/i18n`) | `cd web && npm run lint && npm run typecheck && npm test && npm run build` |
 | `desktop/` | Tauri 2 (Rust) shell around `web/` for macOS and Windows | `cd desktop/src-tauri && cargo fmt --check && cargo clippy -- -D warnings && cargo test` + `cd desktop && npx tauri build --debug --no-bundle` (GitHub Actions) |
 | `docs/openapi.json` | API contract snapshot | `cd api && ./mvnw verify -Dit.test=OpenApiSnapshotIT -Dopenapi.write=true`, then `cd web && npm run generate:types` and `cd mobile && ./gradlew :shared:generateApiModels` |
-| `mobile/` | Kotlin Multiplatform + Android (design §3.13). `shared/` is the core; models in `shared/.../api/generated/` come from `docs/openapi.json` | `cd mobile && ./gradlew check assemble` (needs an Android SDK: `sdk.dir` in `mobile/local.properties` or `ANDROID_HOME`) |
+| `mobile/` | Kotlin Multiplatform + Android (design §3.13). `shared/` is the core, `ui/` the Compose screens, `androidApp/` the application; models in `shared/.../api/generated/` come from `docs/openapi.json` | `cd mobile && ./gradlew check assemble` (needs an Android SDK: `sdk.dir` in `mobile/local.properties` or `ANDROID_HOME`) |
 | `contract/` | Timer cases run by the api, web and mobile suites | — |
 | `deploy/` | systemd unit, nginx site, server scripts | — |
 

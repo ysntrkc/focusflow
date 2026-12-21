@@ -42,6 +42,8 @@ public class CaptureQueue(
         return id
     }
 
+    public suspend fun isPending(id: String): Boolean = dao.pending(userId).any { it.id == id }
+
     public suspend fun flush(): CaptureFlushResult = flushLock.withLock {
         val pending = dao.pending(userId)
         var flushed = 0

@@ -48,7 +48,7 @@ public class Mirror(
     /** Fetches everything; [today] is the user's local date (`yyyy-MM-dd`) for the day plan. */
     public suspend fun refreshAll(today: String) {
         refreshSettings()
-        dao.replaceTasks(userId, api.tasks().map(::taskEntity))
+        refreshTasks()
         dao.replaceProjects(userId, api.projects().map { ProjectEntity(userId, it.id, encode(ProjectResponse.serializer(), it)) })
         dao.replaceTags(userId, api.tags().map { TagEntity(userId, it.id, encode(TagResponse.serializer(), it)) })
         refreshDayPlan(today)
@@ -57,6 +57,10 @@ public class Mirror(
 
     public suspend fun refreshSettings() {
         dao.putSettings(SettingsEntity(userId, encode(SettingsResponse.serializer(), api.settings())))
+    }
+
+    public suspend fun refreshTasks() {
+        dao.replaceTasks(userId, api.tasks().map(::taskEntity))
     }
 
     public suspend fun refreshDayPlan(date: String) {
