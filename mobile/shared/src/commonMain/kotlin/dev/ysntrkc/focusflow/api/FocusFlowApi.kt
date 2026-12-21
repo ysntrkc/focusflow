@@ -10,6 +10,7 @@ import dev.ysntrkc.focusflow.api.generated.SessionResponse
 import dev.ysntrkc.focusflow.api.generated.SettingsResponse
 import dev.ysntrkc.focusflow.api.generated.TagResponse
 import dev.ysntrkc.focusflow.api.generated.TaskResponse
+import dev.ysntrkc.focusflow.api.generated.TaskStatus
 import dev.ysntrkc.focusflow.api.generated.TimerCommand
 import dev.ysntrkc.focusflow.api.generated.TimerSnapshot
 import dev.ysntrkc.focusflow.api.generated.UpdateSessionRequest
@@ -55,7 +56,12 @@ public class FocusFlowApi(
     public suspend fun offlineSync(request: OfflineSyncRequest): OfflineSyncResponse =
         authorized { method = HttpMethod.Post; url("timer/offline-sync"); json(request) }.body()
 
-    public suspend fun tasks(): List<TaskResponse> = get("tasks").body()
+    /**
+     * Tasks with the given statuses. The api returns only open tasks when none is named, so the
+     * default asks for all six: the mirror keeps done and dropped tasks so History can name them.
+     */
+    public suspend fun tasks(statuses: List<TaskStatus> = TaskStatus.entries): List<TaskResponse> =
+        authorized { method = HttpMethod.Get; url("tasks"); statuses.forEach { parameter("status", it.name) } }.body()
 
     public suspend fun createTask(request: CreateTaskRequest): TaskResponse =
         authorized { method = HttpMethod.Post; url("tasks"); json(request) }.body()

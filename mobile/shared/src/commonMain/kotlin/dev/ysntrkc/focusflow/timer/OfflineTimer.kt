@@ -314,10 +314,13 @@ public class OfflineTimer(
                 val firstStartMs = parseInstant(clipped.first().startedAt)
                 val lastEndMs = parseInstant(clipped.last().endedAt)
                 val endedMs = parseInstantOrNull(session.endedAt)
+                val startedMs = maxOf(firstStartMs, splitCutoffMs)
                 listOf(
                     session.copy(
                         id = ids.next(),
-                        startedAt = formatInstant(maxOf(firstStartMs, splitCutoffMs)),
+                        startedAt = formatInstant(startedMs),
+                        // The api rejects an attendance cutoff before the session's start.
+                        attendedUntil = parseInstantOrNull(session.attendedUntil)?.let { formatInstant(maxOf(it, startedMs)) },
                         endedAt = formatInstant(if (endedMs != null && endedMs >= lastEndMs) endedMs else lastEndMs),
                         segments = clipped,
                     ),
@@ -348,6 +351,8 @@ public class OfflineTimer(
                             closedSegments = clippedClosed,
                         ),
                         lastSeenAtMs = nextState.lastSeenAtMs?.let { maxOf(it, splitCutoffMs) },
+                        // A flow's cap uses the last command as its attendance cutoff (§3.12).
+                        lastCommandAtMs = nextState.lastCommandAtMs?.let { maxOf(it, splitCutoffMs) },
                     )
                 }
             }
