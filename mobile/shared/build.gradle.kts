@@ -33,7 +33,7 @@ val openApiFile = rootProject.layout.projectDirectory.file("../docs/openapi.json
 val generatedDir = layout.projectDirectory.dir("src/commonMain/kotlin/dev/ysntrkc/focusflow/api/generated")
 val contractDir = rootProject.layout.projectDirectory.dir("../contract/timer")
 
-val generateApiModels by tasks.registering {
+val generateApiModels = tasks.register("generateApiModels") {
     group = "build"
     description = "Regenerates the API models from docs/openapi.json."
     val input = openApiFile
@@ -49,7 +49,7 @@ val generateApiModels by tasks.registering {
     }
 }
 
-val checkApiModels by tasks.registering {
+val checkApiModels = tasks.register("checkApiModels") {
     group = "verification"
     description = "Fails when the committed API models differ from docs/openapi.json."
     val input = openApiFile
