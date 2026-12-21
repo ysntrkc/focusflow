@@ -23,13 +23,17 @@ import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import io.ktor.utils.io.ByteChannel
 import io.ktor.utils.io.ByteReadChannel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlin.test.AfterTest
@@ -61,7 +65,7 @@ class AppGraphTest {
             when (request.path) {
                 "auth/login", "auth/refresh" -> tokenJson(tokens("a1", "r2"))
                 "auth/logout" -> json("", HttpStatusCode.NoContent)
-                "events" -> respond(ByteReadChannel(""), headers = headersOf("Content-Type", "text/event-stream"))
+                "events" -> respond(ByteChannel(), headers = headersOf("Content-Type", "text/event-stream"))
                 "timer" -> json("""{"version":1,"status":"IDLE","phase":"FOCUS","mode":"TIMED","cycleIndex":0,"focusedSeconds":0,"segments":[],"serverTime":"2025-12-17T19:33:20Z","suggestedNextPhase":"FOCUS"}""")
                 "settings" -> json("""{"focusMinutes":25,"longBreakEvery":4,"longBreakMinutes":15,"shortBreakMinutes":5,"timeZone":"Europe/Istanbul","weeklyGoalHours":20}""")
                 "tasks" -> if (request.method == HttpMethod.Post) created(request) else json("[]")
@@ -159,6 +163,46 @@ class AppGraphTest {
         assertNull(store.token)
         assertTrue(db.captureDao().pending(alice.id).isEmpty())
         assertNull(db.accountDao().get())
+    }
+
+    @Test
+    fun should_clear_the_device_when_the_screen_that_signed_out_is_gone() = runBlocking {
+        emptyAccount()
+        graph.start()
+        awaitState<AppState.SignedOut>()
+        graph.signIn("alice@example.com", "secret")
+        awaitState<AppState.SignedIn>()
+        db.captureDao().insert(CaptureEntity(alice.id, "c1", "left behind", 1))
+
+        // The caller is cancelled in the middle, as a screen's scope is when it leaves.
+        val screen = launch(start = CoroutineStart.UNDISPATCHED) { graph.signOut() }
+        screen.cancelAndJoin()
+
+        withTimeout(5_000) { while (db.captureDao().pending(alice.id).isNotEmpty()) delay(10) }
+        awaitState<AppState.SignedOut>()
+        Unit
+    }
+
+    @Test
+    fun should_sync_again_after_a_short_drop_of_the_stream() = runBlocking {
+        emptyAccount()
+        val answer = server.handler
+        var streams = 0
+        server.handler = { request ->
+            if (request.path == "events" && ++streams == 1) {
+                respond(ByteReadChannel(""), headers = headersOf("Content-Type", "text/event-stream"))
+            } else {
+                answer(this, request)
+            }
+        }
+        graph.start()
+        awaitState<AppState.SignedOut>()
+        graph.signIn("alice@example.com", "secret")
+        awaitState<AppState.SignedIn>()
+        graph.setForeground(true)
+
+        withTimeout(5_000) { while (server.requestsTo("sessions").size < 2) delay(10) }
+        assertEquals(2, streams)
     }
 
     @Test

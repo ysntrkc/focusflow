@@ -183,8 +183,10 @@ public class UserSession internal constructor(
 
     private suspend fun followStream(): Unit = coroutineScope {
         var offlineMark: Job? = null
+        var dropped = false
         stream.events().collect { event ->
             if (event == StreamEvent.Disconnected) {
+                dropped = true
                 // Servers and proxies close long streams; only a drop that lasts means offline.
                 if (offlineMark?.isActive != true) {
                     offlineMark = launch {
@@ -195,7 +197,11 @@ public class UserSession internal constructor(
                 return@collect
             }
             offlineMark?.cancel()
-            if (event == StreamEvent.Connected && _syncStatus.value == SyncStatus.OFFLINE) refresh()
+            if (event == StreamEvent.Connected && dropped) {
+                // Session events sent while the stream was down are not repeated.
+                dropped = false
+                refresh()
+            }
             quietly { coordinator.onStreamEvent(event) }
         }
     }
