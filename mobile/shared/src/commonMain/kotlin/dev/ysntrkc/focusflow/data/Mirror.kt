@@ -64,8 +64,15 @@ public class Mirror(
     }
 
     public suspend fun refreshDayPlan(date: String) {
-        dao.putDayPlan(DayPlanEntity(userId, date, encode(DayPlanResponse.serializer(), api.dayPlan(date))))
+        putDayPlan(api.dayPlan(date))
     }
+
+    /** Stores a plan the api returned after an edit. */
+    public suspend fun putDayPlan(plan: DayPlanResponse) {
+        dao.putDayPlan(DayPlanEntity(userId, plan.date, encode(DayPlanResponse.serializer(), plan)))
+    }
+
+    public suspend fun task(id: String): TaskResponse? = dao.task(userId, id)?.let { decode(TaskResponse.serializer(), it.json) }
 
     /**
      * History keeps a [SESSION_DAYS]-day window, the most the api serves in one request, ending an

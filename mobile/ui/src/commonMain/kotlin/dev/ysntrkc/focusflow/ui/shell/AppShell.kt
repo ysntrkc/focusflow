@@ -34,10 +34,13 @@ import dev.ysntrkc.focusflow.app.Notice
 import dev.ysntrkc.focusflow.app.UserSession
 import dev.ysntrkc.focusflow.ui.AppPreferences
 import dev.ysntrkc.focusflow.ui.capture.CaptureDialog
+import dev.ysntrkc.focusflow.ui.focus.FocusScreen
+import dev.ysntrkc.focusflow.ui.focus.TimerBar
 import dev.ysntrkc.focusflow.ui.i18n.LocalStrings
 import dev.ysntrkc.focusflow.ui.i18n.Strings
 import dev.ysntrkc.focusflow.ui.settings.SettingsScreen
 import dev.ysntrkc.focusflow.ui.theme.Focus
+import dev.ysntrkc.focusflow.ui.today.TodayScreen
 import kotlinx.coroutines.launch
 
 /** The three pages of the bottom bar; Settings opens from their headers. */
@@ -70,11 +73,14 @@ fun AppShell(session: UserSession, preferences: AppPreferences, versionName: Str
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            BottomBar(
-                selected = Tab.entries.find { it.route == route },
-                onSelect = { navigation.openTab(it) },
-                onCapture = { capturing = true },
-            )
+            Column {
+                if (route != Tab.FOCUS.route) TimerBar(session) { navigation.openTab(Tab.FOCUS) }
+                BottomBar(
+                    selected = Tab.entries.find { it.route == route },
+                    onSelect = { navigation.openTab(it) },
+                    onCapture = { capturing = true },
+                )
+            }
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(), Alignment.TopCenter) {
@@ -82,8 +88,8 @@ fun AppShell(session: UserSession, preferences: AppPreferences, versionName: Str
             Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
                 StatusBanners(sync, waiting, failed, timeZone, session::refresh, session::dismissFailedSync)
                 NavHost(navigation, startDestination = Tab.TODAY.route, Modifier.weight(1f)) {
-                    composable(Tab.TODAY.route) { ScreenHeader(LocalStrings.current.navToday, { navigation.openSettings() }) }
-                    composable(Tab.FOCUS.route) { ScreenHeader(LocalStrings.current.navFocus, { navigation.openSettings() }) }
+                    composable(Tab.TODAY.route) { TodayScreen(session, { navigation.openSettings() }, { navigation.openTab(Tab.FOCUS) }) }
+                    composable(Tab.FOCUS.route) { FocusScreen(session, { navigation.openSettings() }) }
                     composable(Tab.HISTORY.route) { ScreenHeader(LocalStrings.current.navHistory, { navigation.openSettings() }) }
                     composable(SETTINGS) {
                         SettingsScreen(
@@ -123,6 +129,9 @@ internal fun noticeText(notice: Notice, strings: Strings): String = when (notice
     Notice.CaptureQueued -> strings.captureQueued
     Notice.Conflict -> strings.conflict
     Notice.NeedsNetwork -> strings.needsNetwork
+    Notice.TimerConflict -> strings.timerConflict
+    Notice.SegmentLimit -> strings.segmentLimit
+    is Notice.FlowNudge -> strings.flowNudge(notice.minutes)
     Notice.OfflineStoredSeparately -> strings.offlineSeparate
     is Notice.Failed -> notice.detail ?: strings.requestFailed
 }

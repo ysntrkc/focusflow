@@ -7,6 +7,9 @@ import dev.ysntrkc.focusflow.api.FocusFlowApi
 import dev.ysntrkc.focusflow.api.NetworkException
 import dev.ysntrkc.focusflow.api.StreamEvent
 import dev.ysntrkc.focusflow.api.generated.OfflineSyncResult
+import dev.ysntrkc.focusflow.api.generated.SessionResponse
+import dev.ysntrkc.focusflow.api.generated.SettingsResponse
+import dev.ysntrkc.focusflow.api.generated.TaskResponse
 import dev.ysntrkc.focusflow.api.generated.UserResponse
 import dev.ysntrkc.focusflow.data.CaptureQueue
 import dev.ysntrkc.focusflow.data.Mirror
@@ -38,7 +41,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -75,6 +81,9 @@ public class UserSession internal constructor(
     internal val mirror: Mirror = Mirror(user.id, database.mirrorDao(), api, clock::serverNow)
     internal val timerRepository: TimerRepository =
         TimerRepository(user.id, database.timerDao(), api, offline, clock) { mirror.cachedSettings()?.longBreakEvery ?: 4 }
+    /** The timer, its commands and what runs at zero. */
+    public val timer: TimerController =
+        TimerController(timerRepository, clock, scope, ::notify, { mirror.cachedSettings()?.focusMinutes ?: DEFAULT_FOCUS_MINUTES })
     private val captures = CaptureQueue(user.id, database.captureDao(), api, wallClockMs)
     private val coordinator = SyncCoordinator(api, timerRepository, offline, captures, mirror)
     private val stream = EventStream(http, auth, fetchTimer = api::timer, nowMs = wallClockMs)
@@ -100,6 +109,25 @@ public class UserSession internal constructor(
     /** The user's time zone; Istanbul, the server's default, until the settings arrive. */
     public val timeZone: StateFlow<String> =
         mirror.settings.map { it?.timeZone ?: DEFAULT_TIME_ZONE }.stateIn(scope, SharingStarted.Eagerly, DEFAULT_TIME_ZONE)
+
+    /** The user's settings; null until they are read. */
+    public val settings: StateFlow<SettingsResponse?> = mirror.settings.stateIn(scope, SharingStarted.Eagerly, null)
+
+    /** Every task that was not deleted, done and dropped ones included; null until they are read. */
+    public val tasks: StateFlow<List<TaskResponse>?> = mirror.tasks.stateIn(scope, SharingStarted.Eagerly, null)
+
+    /** The last 62 days; null until they are read. */
+    public val sessions: StateFlow<List<SessionResponse>?> = mirror.sessions.stateIn(scope, SharingStarted.Eagerly, null)
+
+    /** The user's local date (`yyyy-MM-dd`); it moves on at their midnight. */
+    public val today: StateFlow<String> = timeZone.flatMapLatest(::days)
+        .stateIn(scope, SharingStarted.Eagerly, localDate(clock.serverNow(), DEFAULT_TIME_ZONE))
+
+    /** Task ids planned for [today] in order; null until that plan is read. */
+    public val plannedToday: StateFlow<List<String>?> =
+        today.flatMapLatest(mirror::dayPlan).map { it?.taskIds }.stateIn(scope, SharingStarted.Eagerly, null)
+
+    public val dayTasks: DayTasks = DayTasks(api, mirror, scope, { today.value }, ::edit)
 
     init {
         scope.launch { foreground.distinctUntilChanged().collectLatest { visible -> if (visible) runForeground() } }
@@ -179,6 +207,16 @@ public class UserSession internal constructor(
         launch { followStream() }
         launch { coordinator.runPresence(timerRepository.snapshot.map { it?.status }) }
         launch { retryUnsentWork() }
+        launch { timer.runWhileVisible() }
+        launch { today.drop(1).collect { refresh() } }
+    }
+
+    /** The clock may be corrected or the phone may sleep, so the date is checked every minute. */
+    private fun days(timeZone: String): Flow<String> = flow {
+        while (true) {
+            emit(localDate(clock.serverNow(), timeZone))
+            delay(MINUTE_MS)
+        }
     }
 
     private suspend fun followStream(): Unit = coroutineScope {
@@ -225,6 +263,8 @@ public class UserSession internal constructor(
 
     public companion object {
         public const val DEFAULT_TIME_ZONE: String = "Europe/Istanbul"
+        public const val DEFAULT_FOCUS_MINUTES: Int = 25
+        private const val MINUTE_MS = 60_000L
         private const val OFFLINE_AFTER_MS = 4_000L
         private const val RETRY_UNSENT_MS = 15_000L
     }

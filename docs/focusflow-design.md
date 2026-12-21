@@ -1686,6 +1686,20 @@ migrations use Room's auto-migrations.
   are chosen per device in Ayarlar.
 - Colours, type (Atkinson Hyperlegible Next) and icons (Lucide) follow the web's tokens.
 
+**Today and focus (6b)**
+
+- `TimerController` sends one command at a time in the session's scope, so leaving a screen does not
+  cancel it. While the app is visible it ends a phase at zero (it asks the server, or ends the local
+  timer without a network) and reminds in flow at the focus length, then every 25 minutes.
+- Bugün: **Odaklan** on the first task starts a focus at once with the task's length, or the
+  settings' one. The other tasks have a menu: 5 dakika başla, move, remove. **Görev seç** adds
+  open tasks, Inbox ones included. **Takip ettim** offers the next step directly (to do, or ask
+  again in 1, 3 or 7 days) instead of the web's task form. Edits to the plan start from the
+  server's list, because the api replaces the whole plan.
+- Odak: lengths from the settings, the task and 25/50/90, or Akış; the running timer is a ring
+  around the clock. On the other pages a bar above the navigation shows the timer with
+  pause and resume. "Dağıldım" counts stay in memory until the end-of-session sheet, as on the web.
+
 **Foreground service (6c)** — while the timer is RUNNING or PAUSED a foreground service holds the
 event stream, the presence pings and the live notification; it stops when the timer goes idle.
 It does on the phone what the Rust tray clock does on the desktop.

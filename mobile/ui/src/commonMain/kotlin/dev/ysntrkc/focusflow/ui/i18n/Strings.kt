@@ -59,6 +59,77 @@ interface Strings {
     val offlineSeparate: String
     val offlineFailed: String
 
+    // Timer
+    val phaseFocus: String
+    val phaseFlow: String
+    val shortBreak: String
+    val longBreak: String
+    fun paused(phase: String): String
+    val startFocus: String
+    val pause: String
+    val resume: String
+    val plusFive: String
+    fun distracted(count: Int): String
+    val finish: String
+    val skipBreak: String
+    val startShortBreak: String
+    val startLongBreak: String
+    val breakOffer: String
+    val task: String
+    val freeFocus: String
+    val noTask: String
+    val pickTask: String
+    val searchTasks: String
+    val noTasksFound: String
+    val focusLength: String
+    val intent: String
+    val intentPlaceholder: String
+    val resumeNote: String
+    val openLink: String
+    val openTimer: String
+    val discardTitle: String
+    val discardBody: String
+    val discardConfirm: String
+    fun flowNudge(minutes: Int): String
+    val timerConflict: String
+    val segmentLimit: String
+
+    // Today
+    fun taskCount(count: Int): String
+    val now: String
+    fun checklist(done: Int, total: Int): String
+    val startFiveMinutes: String
+    val focusPage: String
+    val removeFromToday: String
+    val moveUp: String
+    val moveDown: String
+    fun taskOptions(title: String): String
+    fun markDone(title: String): String
+    val restOfToday: String
+    val allDone: String
+    val pickTasksTitle: String
+    val pickTasksHint: String
+    val pickTasks: String
+    val addToToday: String
+    val nothingToPick: String
+    val inbox: String
+    val followUpTime: String
+    fun followUpDate(date: String): String
+    val followedUp: String
+    val moveToTodo: String
+    val askTomorrow: String
+    val askInThreeDays: String
+    val askInAWeek: String
+    val thisWeek: String
+
+    // Dates and durations
+    fun minutesShort(minutes: Long): String
+    fun hoursShort(hours: String): String
+    val decimalSeparator: Char
+    val months: List<String>
+    val weekdays: List<String>
+    fun dateWithWeekday(date: String, weekday: String): String
+
     // Settings
     val account: String
     val signOut: String

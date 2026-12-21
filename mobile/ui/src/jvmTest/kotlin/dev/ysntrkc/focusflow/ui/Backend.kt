@@ -2,20 +2,28 @@ package dev.ysntrkc.focusflow.ui
 
 import androidx.room3.Room
 import dev.ysntrkc.focusflow.api.ApiJson
+import dev.ysntrkc.focusflow.api.ApiProblem
+import dev.ysntrkc.focusflow.api.Patch
 import dev.ysntrkc.focusflow.api.TokenStore
 import dev.ysntrkc.focusflow.api.createHttpClient
 import dev.ysntrkc.focusflow.api.generated.CreateTaskRequest
 import dev.ysntrkc.focusflow.api.generated.DayPlanResponse
+import dev.ysntrkc.focusflow.api.generated.ReplaceDayPlanRequest
 import dev.ysntrkc.focusflow.api.generated.SessionResponse
+import dev.ysntrkc.focusflow.api.generated.SessionSource
 import dev.ysntrkc.focusflow.api.generated.SettingsResponse
 import dev.ysntrkc.focusflow.api.generated.TaskResponse
 import dev.ysntrkc.focusflow.api.generated.TaskStatus
+import dev.ysntrkc.focusflow.api.generated.TimerCommand
 import dev.ysntrkc.focusflow.api.generated.TokenPairResponse
+import dev.ysntrkc.focusflow.api.generated.UpdateTaskRequest
 import dev.ysntrkc.focusflow.api.generated.UserResponse
 import dev.ysntrkc.focusflow.api.generated.UserRole
 import dev.ysntrkc.focusflow.app.AppGraph
 import dev.ysntrkc.focusflow.data.db.FocusFlowDatabase
 import dev.ysntrkc.focusflow.data.db.buildFocusFlow
+import dev.ysntrkc.focusflow.timer.MachineDecision
+import dev.ysntrkc.focusflow.timer.MachineResult
 import dev.ysntrkc.focusflow.timer.ServerClock
 import dev.ysntrkc.focusflow.timer.TimerMachine
 import dev.ysntrkc.focusflow.timer.formatInstant
@@ -53,6 +61,7 @@ class Backend {
     val sessions = CopyOnWriteArrayList<SessionResponse>()
     @Volatile var plan: List<String> = emptyList()
     @Volatile var timer = TimerMachine.initialState()
+    val commands = CopyOnWriteArrayList<TimerCommand>()
 
     private val engine = MockEngine { request -> if (online) handle(request) else error("offline") }
     private val http = createHttpClient(engine, "https://focusflow.test")
@@ -81,15 +90,55 @@ class Backend {
             path == "auth/logout" || path == "timer/presence" -> respond("", HttpStatusCode.NoContent)
             path == "events" -> respond(ByteChannel(), headers = headersOf("Content-Type", "text/event-stream"))
             path == "settings" -> ok(settings)
-            path == "timer" -> ok(TimerMachine.snapshotAt(timer, now))
+            path == "timer" -> {
+                TimerMachine.expire(timer, now).let(::accept)
+                ok(TimerMachine.snapshotAt(timer, now))
+            }
+            path == "timer/commands" -> command(body(request))
             path == "tasks" && request.method == HttpMethod.Post ->
                 body<CreateTaskRequest>(request).let { ok(task(it.id, it.title, it.status ?: TaskStatus.TODO)) }
             path == "tasks" -> ok(tasks.toList())
+            path.startsWith("tasks/") -> editTask(path.removePrefix("tasks/"), body(request))
             path == "sessions" -> ok(sessions.toList())
             path == "projects" || path == "tags" -> json("[]")
+            path.startsWith("day-plans/") && request.method == HttpMethod.Put -> {
+                plan = body<ReplaceDayPlanRequest>(request).taskIds
+                ok(DayPlanResponse(path.removePrefix("day-plans/"), plan))
+            }
             path.startsWith("day-plans/") -> ok(DayPlanResponse(localDate(now, settings.timeZone), plan))
             else -> problem(404, "No route $path")
         }
+    }
+
+    private fun MockRequestHandleScope.command(command: TimerCommand): HttpResponseData {
+        commands += command
+        val result = TimerMachine.apply(timer, command, now, settings.longBreakEvery)
+        accept(result)
+        val snapshot = TimerMachine.snapshotAt(timer, now)
+        if (result.decision == MachineDecision.APPLIED) return ok(snapshot)
+        return json(ApiJson.encodeToString(ApiProblem(status = 409, code = "CONFLICT", detail = "Conflict", snapshot = snapshot)), HttpStatusCode.Conflict)
+    }
+
+    private fun accept(result: MachineResult) {
+        timer = result.state
+        val stored = result.storedSession ?: return
+        sessions += SessionResponse(
+            id = stored.id, startedAt = stored.startedAt, endedAt = stored.endedAt, outcome = stored.outcome, mode = stored.mode,
+            intent = stored.intent, segments = stored.segments, attendedUntil = stored.attendedUntil, focusedSeconds = stored.focusedSeconds,
+            overlaps = false, source = SessionSource.LIVE, version = 1,
+        )
+    }
+
+    private fun MockRequestHandleScope.editTask(id: String, edit: UpdateTaskRequest): HttpResponseData {
+        val index = tasks.indexOfFirst { it.id == id }
+        if (index < 0) return problem(404, "No task $id")
+        val task = tasks[index]
+        tasks[index] = task.copy(
+            status = (edit.status as? Patch.Value)?.value ?: task.status,
+            followUpOn = (edit.followUpOn as? Patch.Value)?.value ?: task.followUpOn,
+            version = task.version + 1,
+        )
+        return ok(tasks[index])
     }
 
     private inline fun <reified T> body(request: HttpRequestData): T =

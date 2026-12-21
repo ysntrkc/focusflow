@@ -8,6 +8,7 @@ import androidx.compose.ui.test.SkikoComposeUiTest
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -35,6 +36,9 @@ fun appTest(prepare: Backend.() -> Unit = {}, test: suspend AppRobot.() -> Unit)
 
 @OptIn(ExperimentalTestApi::class)
 class AppRobot(val ui: SkikoComposeUiTest, val backend: Backend) {
+    fun waitForDescription(text: String) =
+        ui.waitUntil("\"$text\" is shown", 5_000) { ui.onAllNodesWithContentDescription(text).fetchSemanticsNodes().isNotEmpty() }
+
     fun waitForText(text: String, substring: Boolean = false) =
         ui.waitUntil("\"$text\" is shown", 5_000) { ui.onAllNodesWithText(text, substring).fetchSemanticsNodes().isNotEmpty() }
 

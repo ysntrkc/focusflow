@@ -91,6 +91,22 @@ public class TimerRepository(
         }
     }
 
+    /**
+     * Asks for the result of a phase that reached zero. Without a network the local timer ends it,
+     * starting from [shown] when nothing is queued yet.
+     */
+    public suspend fun expire(shown: TimerSnapshot) {
+        if (offline.hasOutbox()) {
+            offline.expire(clock.serverNow())
+            return
+        }
+        try {
+            refresh()
+        } catch (_: NetworkException) {
+            offline.expire(clock.serverNow(), baseSnapshot = shown)
+        }
+    }
+
     private suspend fun applyLocally(command: TimerCommand): CommandOutcome {
         val base = serverSnapshot() ?: TimerMachine.snapshotAt(TimerMachine.initialState(), clock.serverNow())
         val result = offline.applyCommand(base, command, clock.serverNow(), longBreakEvery())
