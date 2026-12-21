@@ -1594,7 +1594,8 @@ AGP 9.5.3, Gradle 9.9.4, Ktor 3.6, Room 3.0.3, JDK 21 for the build): Kotlin wit
 and Navigation; Ktor client (OkHttp engine, kotlinx.serialization, the SSE plugin);
 Room 3 (`androidx.room3`, KSP, `BundledSQLiteDriver`; KMP-first and coroutine-only);
 kotlinx-datetime; a small UUIDv7 generator in commonMain; manual wiring in one `AppGraph` class
-instead of a DI framework; Jetpack Glance for the widget. `minSdk` 29, `targetSdk` 36.
+instead of a DI framework; Jetpack Glance for the widget. `minSdk` 29, `targetSdk` 36,
+`compileSdk` 37 (OkHttp 5, under Ktor's engine, requires it).
 
 **Models** — §3.2 planned Kotlin models from phase 5; they arrive now. Only the model classes
 (kotlinx.serialization) are generated from `docs/openapi.json` into
@@ -1635,6 +1636,10 @@ reading of §3.3:
 - `TokenStore`: an AES-GCM key in the Android Keystore, ciphertext in DataStore. Jetpack
   `security-crypto` is deprecated and not used.
 - One `Mutex` serialises refreshes; a request that gets 401 refreshes once and retries.
+- With a stored refresh token but no cached profile and no network, the app waits for the network
+  (`AuthState.WaitingForNetwork`) instead of signing out.
+- JSON omits null fields (`explicitNulls = false`); PATCH bodies clear a field with
+  `Patch.Value(null)` (see Models).
 - `EventStream`: `GET /events` through Ktor SSE with the bearer header. The first event is the
   snapshot; older versions are ignored; a gap refetches `GET /timer`; token expiry closes the
   stream and it reopens with a fresh token; other drops back off from 1 s to 30 s.
