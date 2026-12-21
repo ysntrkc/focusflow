@@ -1634,6 +1634,10 @@ reading of §3.3:
 - `TokenStore`: an AES-GCM key in the Android Keystore, ciphertext in DataStore. Jetpack
   `security-crypto` is deprecated and not used.
 - One `Mutex` serialises refreshes; a request that gets 401 refreshes once and retries.
+- With a stored refresh token but no cached profile and no network, the app waits for the network
+  (`AuthState.WaitingForNetwork`) instead of signing out.
+- JSON omits null fields (`explicitNulls = false`), so a PATCH cannot clear a field by sending
+  null; the phone only changes task status and session notes, which never need it.
 - `EventStream`: `GET /events` through Ktor SSE with the bearer header. The first event is the
   snapshot; older versions are ignored; a gap refetches `GET /timer`; token expiry closes the
   stream and it reopens with a fresh token; other drops back off from 1 s to 30 s.
