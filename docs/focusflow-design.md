@@ -1640,7 +1640,8 @@ reading of §3.3:
   (`AuthState.WaitingForNetwork`) instead of signing out.
 - JSON omits null fields (`explicitNulls = false`); PATCH bodies clear a field with
   `Patch.Value(null)` (see Models).
-- `EventStream`: `GET /events` through Ktor SSE with the bearer header. The first event is the
+- `EventStream`: `GET /events` streamed through Ktor with the bearer header and a port of the web
+  `SseParser` (no SSE plugin, so the 401 path and the parser are tested with `MockEngine`). The first event is the
   snapshot; older versions are ignored; a gap refetches `GET /timer`; token expiry closes the
   stream and it reopens with a fresh token; other drops back off from 1 s to 30 s.
   `session-completed` and `session-changed` both refresh the cached History.
@@ -1658,10 +1659,13 @@ reconnect.
 | `day_plan` | date and ordered task ids | full refresh; edits online |
 | `sessions` | the last 62 days with segments | full refresh, `session-completed`, `session-changed` |
 | `settings` | lengths, weekly goal, time zone | full refresh |
-| `timer_outbox`, `sync_attempt`, `sync_failed` | queued commands and sessions, the frozen payload, the failed slot | offline sync |
+| `offline_timer` | queued commands and sessions, the frozen payload and the failed slot, as one JSON row so every write is atomic | offline sync |
+| `account` | the last signed-in profile, to start signed-in-offline | sign-in, refresh |
 | `capture_queue` | offline captures | `POST /tasks` with a client UUIDv7; 409 means already stored |
 
-Rows are keyed by user and removed at sign-out. Schemas are committed under `shared/schemas/`;
+Rows are keyed by user and removed at sign-out. Each row keeps the API's JSON and copies out only
+the columns queries need; instants in those columns are epoch milliseconds, because ISO strings
+with and without fractions do not sort correctly. Schemas are committed under `shared/schemas/`;
 migrations use Room's auto-migrations.
 
 **Foreground service (6c)** — while the timer is RUNNING or PAUSED a foreground service holds the
