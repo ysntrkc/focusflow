@@ -111,7 +111,7 @@ class FocusFlowApiTest {
         signIn()
         server.handler = { problem(409) }
 
-        assertFailsWith<ApiException> { api.updateTask("t1", 7, UpdateTaskRequest(status = TaskStatus.DONE)) }
+        assertFailsWith<ApiException> { api.updateTask("t1", 7, UpdateTaskRequest(status = Patch.Value(TaskStatus.DONE))) }
 
         val request = server.requests.single()
         assertEquals("7", request.headers["If-Match"])
