@@ -207,6 +207,27 @@ class OfflineTimerTest {
     }
 
     @Test
+    fun should_keep_the_attendance_cutoff_inside_a_split_flow() = runTest {
+        run(TimerCommandType.START, mode = TimerMode.FLOW)
+        now += 300_000
+        respond = { throw NetworkException(RuntimeException("timeout")) }
+        offline.flush()
+        val freeze = parseInstant(sent[0].deviceNow)
+
+        // The flow reaches its 3 h cap before the retry, with no command after the start.
+        now = t0 + 4 * 3_600_000
+        offline.expire(now)
+        respond = { OfflineSyncResponse(OfflineSyncResult.STORED_SEPARATELY, idle(5)) }
+        offline.flush()
+        offline.flush()
+
+        val continuation = sent.last().sessions.single()
+        assertEquals(formatInstant(freeze), continuation.startedAt)
+        assertEquals(SessionOutcome.AUTO_COMPLETED, continuation.outcome)
+        assertEquals(formatInstant(freeze), continuation.attendedUntil)
+    }
+
+    @Test
     fun should_end_an_offline_flow_at_the_cap_as_auto_completed_with_the_last_command_cutoff() = runTest {
         run(TimerCommandType.START, mode = TimerMode.FLOW)
         now += 3_600_000

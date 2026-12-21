@@ -107,6 +107,16 @@ class FocusFlowApiTest {
     }
 
     @Test
+    fun should_ask_for_every_status_when_listing_tasks() = runTest {
+        signIn()
+        server.handler = { json("[]") }
+
+        api.tasks()
+
+        assertEquals(TaskStatus.entries.map { it.name }, server.requests.single().url.parameters.getAll("status"))
+    }
+
+    @Test
     fun should_send_if_match_with_the_version_when_updating() = runTest {
         signIn()
         server.handler = { problem(409) }
