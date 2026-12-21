@@ -1604,7 +1604,8 @@ map to one `ApiProblem` type.
 The generator is a small Gradle task (`mobile/buildSrc`, `:shared:generateApiModels`):
 instants, dates and UUIDs stay strings as on the web and in the contract files; inline string
 enums are shared by value set and named in one table, so a new enum fails generation until it is
-named; `:shared:checkApiModels` runs in `check` and fails on drift.
+named; optional fields of PATCH bodies become `Patch<T>` (absent leaves the value, `Value(null)`
+clears it, as the api's `PatchValue`); `:shared:checkApiModels` runs in `check` and fails on drift.
 
 **Timer core (6a)** — a Kotlin port of `web/src/timer/machine.ts` and `offline.ts`, not a new
 reading of §3.3:
