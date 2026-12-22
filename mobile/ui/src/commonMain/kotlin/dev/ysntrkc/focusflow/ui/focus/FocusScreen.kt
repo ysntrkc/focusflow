@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -55,6 +54,7 @@ import dev.ysntrkc.focusflow.timer.isFlow
 import dev.ysntrkc.focusflow.ui.i18n.LocalStrings
 import dev.ysntrkc.focusflow.ui.i18n.formatClock
 import dev.ysntrkc.focusflow.ui.kit.CardShape
+import dev.ysntrkc.focusflow.ui.kit.Choice
 import dev.ysntrkc.focusflow.ui.kit.ControlShape
 import dev.ysntrkc.focusflow.ui.kit.FocusCard
 import dev.ysntrkc.focusflow.ui.kit.GhostButton
@@ -166,8 +166,8 @@ private fun StartFocus(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(strings.focusLength, style = MaterialTheme.typography.titleSmall)
                 FlowRow(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
-                    for (minutes in lengths) Choice(strings.minutesShort(minutes.toLong()), length == minutes) { onLength(minutes) }
-                    Choice(strings.phaseFlow, length == FLOW) { onLength(FLOW) }
+                    for (minutes in lengths) Choice(strings.minutesShort(minutes.toLong()), length == minutes, { onLength(minutes) })
+                    Choice(strings.phaseFlow, length == FLOW, { onLength(FLOW) })
                 }
             }
             TaskField(task?.title, tasks, task?.id, strings.noTask, enabled, onTask)
@@ -286,19 +286,6 @@ private fun ProgressRing(progress: Float?, tone: Color) {
         val stroke = Stroke(8.dp.toPx(), cap = StrokeCap.Round)
         drawCircle(track, style = stroke)
         if (progress != null && progress > 0f) drawArc(tone, -90f, 360f * progress.coerceAtMost(1f), useCenter = false, style = stroke)
-    }
-}
-
-@Composable
-private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.heightIn(min = 44.dp).clip(ControlShape)
-            .background(if (selected) Focus.colors.hemaSoft else Focus.colors.surface)
-            .border(1.dp, if (selected) Focus.colors.hema else Focus.colors.line, ControlShape)
-            .selectable(selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = 14.dp),
-        Alignment.Center,
-    ) {
-        Text(label, color = if (selected) Focus.colors.hema else Focus.colors.ink, style = MaterialTheme.typography.labelLarge)
     }
 }
 

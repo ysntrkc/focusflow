@@ -1700,6 +1700,21 @@ migrations use Room's auto-migrations.
   around the clock. On the other pages a bar above the navigation shows the timer with
   pause and resume. "Dağıldım" counts stay in memory until the end-of-session sheet, as on the web.
 
+**End of a session and Geçmiş (6b)**
+
+- "Nerede kaldın?" opens when the focus this phone last saw running has ended, on any device, and
+  its record is in the local copy. The stored snapshot counts as seen, so a focus that ended while
+  the app was closed is offered at the next start; an offline one after its sync. If a new focus
+  has started by then, the sheet stays away and the notes are in Geçmiş.
+- The sheet has the rating, distractions (prefilled with the "Dağıldım" taps), resume note and
+  return link (prefilled from the task). After a "5 dakika başla" start it offers a full focus.
+  Saving opens the Focus page when a break is suggested, instead of the web's second step.
+- Geçmiş lists the 62 mirrored days with the week's goal on top. Tapping a session opens the same
+  form, which sends only the changed fields, so an old session does not overwrite its task's note
+  by accident. Trim and delete are in that form; overlaps have Tut and Sil in the list.
+- Saving needs the network. The draft stays in the sheet when it fails, and when the session
+  changed elsewhere the user chooses between the two versions, as on the web.
+
 **Foreground service (6c)** — while the timer is RUNNING or PAUSED a foreground service holds the
 event stream, the presence pings and the live notification; it stops when the timer goes idle.
 It does on the phone what the Rust tray clock does on the desktop.

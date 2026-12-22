@@ -129,6 +129,24 @@ public class UserSession internal constructor(
 
     public val dayTasks: DayTasks = DayTasks(api, mirror, scope, { today.value }, ::edit)
 
+    public val sessionEdits: SessionEdits = SessionEdits(api, mirror, scope, ::attempt, ::quietly, ::notify)
+
+    private val finishedFocus = FinishedFocusTracker(
+        timer.snapshot,
+        sessions,
+        timer,
+        refresh = {
+            quietly {
+                mirror.refreshSessions()
+                mirror.refreshTasks()
+            }
+        },
+        scope,
+    )
+
+    /** The focus that just ended, until [dismissFinishedFocus]. */
+    public val finished: StateFlow<FinishedFocus?> = finishedFocus.finished
+
     init {
         scope.launch { foreground.distinctUntilChanged().collectLatest { visible -> if (visible) runForeground() } }
     }
@@ -153,6 +171,8 @@ public class UserSession internal constructor(
         }
     }
 
+    public fun dismissFinishedFocus(): Unit = finishedFocus.dismiss()
+
     public fun dismissFailedSync(syncId: String) {
         scope.launch { offline.dismissFailed(syncId) }
     }
@@ -170,24 +190,26 @@ public class UserSession internal constructor(
         _notices.trySend(notice)
     }
 
-    /**
-     * Runs an online-only edit; true when it went through. A failure becomes a notice, and after a
-     * conflict [onConflict] loads the current version.
-     */
-    internal suspend fun edit(onConflict: suspend () -> Unit, block: suspend () -> Unit): Boolean = try {
+    /** Runs an online-only edit; true when it went through. A failure becomes a notice. */
+    internal suspend fun edit(onConflict: suspend () -> Unit, block: suspend () -> Unit): Boolean {
+        val failure = attempt(onConflict, block) ?: return true
+        notify(failure)
+        return false
+    }
+
+    /** As [edit], but returns what went wrong. After a conflict [onConflict] loads the current version. */
+    internal suspend fun attempt(onConflict: suspend () -> Unit, block: suspend () -> Unit): Notice? = try {
         block()
-        true
+        null
     } catch (_: NetworkException) {
-        notify(Notice.NeedsNetwork)
-        false
+        Notice.NeedsNetwork
     } catch (e: ApiException) {
         if (e.status == 409 || e.status == 404) {
-            notify(Notice.Conflict)
             quietly(onConflict)
+            Notice.Conflict
         } else {
-            notify(Notice.Failed(e.problem.detail))
+            Notice.Failed(e.problem.detail)
         }
-        false
     }
 
     internal suspend fun quietly(block: suspend () -> Unit) {

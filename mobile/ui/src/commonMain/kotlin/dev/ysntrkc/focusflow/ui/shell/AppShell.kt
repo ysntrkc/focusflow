@@ -36,8 +36,10 @@ import dev.ysntrkc.focusflow.ui.AppPreferences
 import dev.ysntrkc.focusflow.ui.capture.CaptureDialog
 import dev.ysntrkc.focusflow.ui.focus.FocusScreen
 import dev.ysntrkc.focusflow.ui.focus.TimerBar
+import dev.ysntrkc.focusflow.ui.history.HistoryScreen
 import dev.ysntrkc.focusflow.ui.i18n.LocalStrings
 import dev.ysntrkc.focusflow.ui.i18n.Strings
+import dev.ysntrkc.focusflow.ui.session.FinishedFocusSheet
 import dev.ysntrkc.focusflow.ui.settings.SettingsScreen
 import dev.ysntrkc.focusflow.ui.theme.Focus
 import dev.ysntrkc.focusflow.ui.today.TodayScreen
@@ -90,7 +92,7 @@ fun AppShell(session: UserSession, preferences: AppPreferences, versionName: Str
                 NavHost(navigation, startDestination = Tab.TODAY.route, Modifier.weight(1f)) {
                     composable(Tab.TODAY.route) { TodayScreen(session, { navigation.openSettings() }, { navigation.openTab(Tab.FOCUS) }) }
                     composable(Tab.FOCUS.route) { FocusScreen(session, { navigation.openSettings() }) }
-                    composable(Tab.HISTORY.route) { ScreenHeader(LocalStrings.current.navHistory, { navigation.openSettings() }) }
+                    composable(Tab.HISTORY.route) { HistoryScreen(session, { navigation.openSettings() }) }
                     composable(SETTINGS) {
                         SettingsScreen(
                             user = session.user,
@@ -109,6 +111,8 @@ fun AppShell(session: UserSession, preferences: AppPreferences, versionName: Str
         }
     }
 
+    // A line being typed is not interrupted; the sheet waits for the dialog to close.
+    if (!capturing) FinishedFocusSheet(session) { navigation.openTab(Tab.FOCUS) }
     if (capturing) CaptureDialog({ capturing = false }, { title -> scope.launch { session.capture(title) } })
 }
 

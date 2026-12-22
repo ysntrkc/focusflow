@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,12 +37,10 @@ import dev.ysntrkc.focusflow.api.generated.TaskResponse
 import dev.ysntrkc.focusflow.api.generated.TaskStatus
 import dev.ysntrkc.focusflow.app.TodayPlan
 import dev.ysntrkc.focusflow.app.UserSession
-import dev.ysntrkc.focusflow.app.focusedSecondsBetween
 import dev.ysntrkc.focusflow.app.todayPlan
 import dev.ysntrkc.focusflow.timer.isActive
 import dev.ysntrkc.focusflow.ui.i18n.LocalStrings
 import dev.ysntrkc.focusflow.ui.i18n.Strings
-import dev.ysntrkc.focusflow.ui.i18n.decimalHours
 import dev.ysntrkc.focusflow.ui.i18n.duration
 import dev.ysntrkc.focusflow.ui.i18n.longDate
 import dev.ysntrkc.focusflow.ui.i18n.shortDate
@@ -60,11 +57,10 @@ import dev.ysntrkc.focusflow.ui.kit.ResumeNote
 import dev.ysntrkc.focusflow.ui.kit.SecondaryButton
 import dev.ysntrkc.focusflow.ui.kit.SectionTitle
 import dev.ysntrkc.focusflow.ui.kit.SheetAction
+import dev.ysntrkc.focusflow.ui.kit.WeeklyGoal
 import dev.ysntrkc.focusflow.ui.shell.ScreenHeader
 import dev.ysntrkc.focusflow.ui.theme.Focus
 import dev.ysntrkc.focusflow.util.shiftDate
-import dev.ysntrkc.focusflow.util.startOfDayMs
-import dev.ysntrkc.focusflow.util.weekStart
 
 private const val FIVE_MINUTES = 5
 
@@ -139,30 +135,6 @@ fun TodayScreen(session: UserSession, onSettings: () -> Unit, onFocus: () -> Uni
 
 /** Waiting tasks come back through "Takip zamanı" instead. */
 private val PICKABLE = listOf(TaskStatus.DOING, TaskStatus.TODO, TaskStatus.INBOX)
-
-@Composable
-private fun WeeklyGoal(session: UserSession, today: String) {
-    val strings = LocalStrings.current
-    val sessions = session.sessions.collectAsState().value ?: return
-    val goalHours = session.settings.collectAsState().value?.weeklyGoalHours ?: return
-    val timeZone by session.timeZone.collectAsState()
-    val focused = remember(sessions, today, timeZone) {
-        val monday = weekStart(today)
-        focusedSecondsBetween(sessions, startOfDayMs(monday, timeZone), startOfDayMs(shiftDate(monday, 7), timeZone))
-    }
-    val reached = if (focused < 3600) strings.minutesShort(focused / 60) else strings.decimalHours(focused)
-    val share = if (goalHours > 0) (focused / (goalHours * 3600f)).coerceIn(0f, 1f) else 0f
-    val label = "$reached / ${strings.hoursShort("$goalHours")}"
-    Column(Modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            MutedText(strings.thisWeek)
-            Text(label, style = MaterialTheme.typography.titleSmall)
-        }
-        Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(Focus.colors.line)) {
-            Box(Modifier.fillMaxWidth(share).fillMaxHeight().clip(CircleShape).background(Focus.colors.sage))
-        }
-    }
-}
 
 @Composable
 private fun NextTask(

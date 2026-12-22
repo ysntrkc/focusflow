@@ -43,7 +43,7 @@ fun ResumeNote(note: String?, link: String?, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun OpenLink(address: String) {
+fun OpenLink(address: String) {
     val uris = LocalUriHandler.current
     Row(
         Modifier.clip(ControlShape).clickable(role = Role.Button) { runCatching { uris.openUri(address) } }.heightIn(min = 44.dp).padding(end = 12.dp),
