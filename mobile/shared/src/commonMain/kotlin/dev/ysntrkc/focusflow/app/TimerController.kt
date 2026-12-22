@@ -99,7 +99,7 @@ public class TimerController internal constructor(
     public fun discard(confirmed: TimerSnapshot) {
         val current = snapshot.value
         if (current?.sessionId == confirmed.sessionId && current?.version == confirmed.version) {
-            send(TimerCommandType.DISCARD)
+            send(TimerCommandType.DISCARD, confirmed.version)
         } else {
             notify(Notice.TimerConflict)
         }
@@ -113,11 +113,16 @@ public class TimerController internal constructor(
         distractionCounts.value += sessionId to minOf(count + 1, MAX_DISTRACTIONS)
     }
 
-    private fun send(type: TimerCommandType, details: (TimerCommand) -> TimerCommand = { it }) {
+    /** [version] is the state the button was pressed on; a newer one refuses the command. */
+    private fun send(
+        type: TimerCommandType,
+        version: Long = snapshot.value?.version ?: 0,
+        details: (TimerCommand) -> TimerCommand = { it },
+    ) {
         if (!_pending.compareAndSet(expect = false, update = true)) return
         scope.launch {
             try {
-                val command = TimerCommand(commandId = ids.next(), expectedVersion = snapshot.value?.version ?: 0, type = type)
+                val command = TimerCommand(commandId = ids.next(), expectedVersion = version, type = type)
                 val shown = when (val outcome = repository.send(details(command))) {
                     is CommandOutcome.Applied -> outcome.snapshot
                     is CommandOutcome.Queued -> outcome.snapshot
