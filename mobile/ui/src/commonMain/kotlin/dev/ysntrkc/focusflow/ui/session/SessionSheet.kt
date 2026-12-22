@@ -159,7 +159,7 @@ private fun SessionSheet(
                 }
             }
             strings.cutoff(record, timeZone)?.let { text ->
-                Offer(text, strings.trim, !busy) {
+                Offer(text, strings.trim, !busy && !changedElsewhere) {
                     scope.launch {
                         busy = true
                         failure = app.sessionEdits.trim(record)

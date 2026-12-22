@@ -1,6 +1,7 @@
 package dev.ysntrkc.focusflow.ui
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -102,9 +103,13 @@ class FinishedFocusTest {
     fun should_ask_which_version_stays_when_the_session_changed_elsewhere() = appTest({ plannedTask() }) {
         focusAndFinish()
         field("Kaldığın yer").performTextReplacement("Telefondan")
-        backend.sessions[0] = backend.sessions[0].copy(resumeNote = "Web'den", version = 2)
+        backend.sessions[0] = backend.sessions[0].copy(
+            resumeNote = "Web'den", version = 2, outcome = SessionOutcome.AUTO_COMPLETED, attendedUntil = "2026-12-21T07:05:00Z",
+        )
         click("Kaydet")
         waitForText("Güncel not: Web'den")
+        // Trimming would move the draft to the new version without an answer.
+        ui.onNodeWithText("Kırp").assertIsNotEnabled()
         screenshot("finished-conflict")
         click("Taslağımla devam et")
         click("Kaydet")
