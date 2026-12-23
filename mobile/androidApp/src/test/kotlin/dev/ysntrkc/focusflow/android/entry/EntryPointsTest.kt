@@ -81,8 +81,12 @@ class EntryPointsTest {
         assertEquals("not", sharedTitle(null, " not "))
         assertEquals("", sharedTitle(null, null))
 
-        val long = sharedTitle("x".repeat(300), "https://example.com/a")
-        assertEquals(200, long.length)
-        assertTrue(long.endsWith(" https://example.com/a"))
+        val name = "x".repeat(190)
+        val link = "https://example.com/a"
+        for (long in listOf(sharedTitle(name, link), sharedTitle(name, "$name\n$link"), sharedTitle(null, "$link $name"))) {
+            assertEquals(200, long.length)
+            assertTrue(long.endsWith(" $link"), long)
+        }
+        assertEquals(200, sharedTitle(null, "y".repeat(300)).length)
     }
 }

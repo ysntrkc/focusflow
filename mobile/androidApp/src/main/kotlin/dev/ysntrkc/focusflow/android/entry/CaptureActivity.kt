@@ -59,12 +59,14 @@ class CaptureActivity : ComponentActivity() {
     }
 }
 
-/** A shared page as one line; when it is too long the page's name is cut, so its link stays whole. */
+/** A shared page as one line; when it is too long the words are cut, so the link stays whole. */
 internal fun sharedTitle(subject: String?, text: String?): String {
     fun line(value: String?) = value.orEmpty().replace(Regex("\\s+"), " ").trim()
     val name = line(subject)
     val body = line(text)
-    if (name.isEmpty() || body.contains(name)) return body.take(CaptureQueue.MAX_TITLE_LENGTH)
-    val room = CaptureQueue.MAX_TITLE_LENGTH - body.length - 1
-    return if (room < 1) body.take(CaptureQueue.MAX_TITLE_LENGTH) else "${name.take(room).trim()} $body".trim()
+    val whole = if (body.contains(name)) body else "$name $body".trim()
+    val max = CaptureQueue.MAX_TITLE_LENGTH
+    if (whole.length <= max) return whole
+    val link = Regex("https?://\\S+").find(whole)?.value?.takeIf { it.length < max } ?: return whole.take(max)
+    return "${whole.replaceFirst(link, "").trim().take(max - link.length - 1).trim()} $link"
 }
