@@ -23,6 +23,23 @@ public data class FinishedFocus(
     val fiveMinuteStart: Boolean,
 )
 
+/** Remembers the focus waiting for its sheet, so the offer survives the end of the process. */
+public interface FinishedFocusStore {
+    public fun read(): String?
+
+    public fun write(sessionId: String?)
+}
+
+internal class MemoryFinishedFocusStore : FinishedFocusStore {
+    private var sessionId: String? = null
+
+    override fun read(): String? = sessionId
+
+    override fun write(sessionId: String?) {
+        this.sessionId = sessionId
+    }
+}
+
 /**
  * Notices when the focus this phone last saw running has ended, here or on another device. The
  * stored snapshot counts as seen, so a focus that ended while the app was closed is offered too.
@@ -31,19 +48,24 @@ public data class FinishedFocus(
 internal class FinishedFocusTracker(
     snapshots: Flow<TimerSnapshot?>,
     sessions: Flow<List<SessionResponse>?>,
-    private val timer: TimerController,
+    private val distractionsIn: (String) -> Int,
+    private val startedForFiveMinutes: (String) -> Boolean,
     refresh: suspend () -> Unit,
     scope: CoroutineScope,
+    store: FinishedFocusStore,
+    visible: () -> Boolean,
 ) {
-    private val finishedId = MutableStateFlow<String?>(null)
+    private val finishedId = MutableStateFlow(store.read())
 
     val finished: StateFlow<FinishedFocus?> = combine(finishedId, sessions) { id, records ->
-        records?.find { it.id == id }?.let { FinishedFocus(it, timer.distractionsIn(it.id), isFiveMinuteStart(it)) }
+        records?.find { it.id == id }?.let { FinishedFocus(it, distractionsIn(it.id), isFiveMinuteStart(it)) }
     }.stateIn(scope, SharingStarted.Eagerly, null)
 
     init {
+        scope.launch { finishedId.collect(store::write) }
         scope.launch {
             var running: String? = null
+            var first = true
             snapshots.collect { snapshot ->
                 if (snapshot == null) return@collect
                 if (running != null && snapshot.lastCompletedSessionId == running) {
@@ -53,9 +75,10 @@ internal class FinishedFocusTracker(
                 }
                 if (snapshot.isActive && snapshot.phase == TimerPhase.FOCUS) {
                     // The user has moved on; a sheet that is not open yet would only interrupt.
-                    if (finished.value == null) finishedId.value = null
+                    if (first || !visible() || finished.value == null) finishedId.value = null
                     running = snapshot.sessionId
                 }
+                first = false
             }
         }
     }
@@ -64,7 +87,7 @@ internal class FinishedFocusTracker(
         finishedId.value = null
     }
 
-    private fun isFiveMinuteStart(session: SessionResponse) = timer.isFiveMinuteStart(session.id) ||
+    private fun isFiveMinuteStart(session: SessionResponse) = startedForFiveMinutes(session.id) ||
         (session.outcome == SessionOutcome.COMPLETED && session.focusedSeconds == FIVE_MINUTES * 60L)
 
     companion object {

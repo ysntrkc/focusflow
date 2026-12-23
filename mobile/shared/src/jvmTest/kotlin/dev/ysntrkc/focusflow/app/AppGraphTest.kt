@@ -129,6 +129,40 @@ class AppGraphTest {
     }
 
     @Test
+    fun should_stay_connected_out_of_sight_while_the_timer_service_runs() = runBlocking {
+        emptyAccount()
+        graph.start()
+        awaitState<AppState.SignedOut>()
+        graph.signIn("alice@example.com", "secret")
+        val session = awaitState<AppState.SignedIn>().session
+
+        graph.setServiceRunning(true)
+        withTimeout(5_000) { session.syncStatus.first { it == SyncStatus.SYNCED } }
+        assertEquals(1, server.requestsTo("tasks").size)
+
+        graph.setForeground(true)
+        withTimeout(5_000) { while (server.requestsTo("tasks").size < 2) delay(10) }
+        assertEquals(1, server.requestsTo("events").size, "the stream stays open")
+    }
+
+    @Test
+    fun should_send_a_flow_reminder_to_the_notification_when_the_app_is_out_of_sight() = runBlocking {
+        emptyAccount()
+        graph.start()
+        awaitState<AppState.SignedOut>()
+        graph.signIn("alice@example.com", "secret")
+        val session = awaitState<AppState.SignedIn>().session
+
+        session.notify(Notice.FlowNudge(25))
+        session.notify(Notice.TimerConflict)
+        assertEquals(25, withTimeout(5_000) { session.backgroundNudges.first() })
+
+        graph.setForeground(true)
+        session.notify(Notice.FlowNudge(50))
+        assertEquals(Notice.FlowNudge(50), withTimeout(5_000) { session.notices.first() })
+    }
+
+    @Test
     fun should_keep_a_capture_until_the_server_has_it() = runBlocking {
         emptyAccount()
         graph.start()

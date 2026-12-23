@@ -7,6 +7,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import dev.ysntrkc.focusflow.api.generated.TaskStatus
 import dev.ysntrkc.focusflow.ui.theme.ThemeChoice
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -66,6 +67,26 @@ class ShellTest {
 
         waitFor("the dark theme is stored") { backend.preferences.theme.value == ThemeChoice.DARK }
         screenshot("settings-dark-en")
+    }
+
+    @Test
+    fun should_say_in_settings_that_notifications_are_off() {
+        val phone = object : PhoneAccess {
+            override val notificationsOff = MutableStateFlow(true)
+
+            override fun openNotificationSettings() {
+                notificationsOff.value = false
+            }
+        }
+        appTest(phone = phone) {
+            signIn()
+            waitForText("Geçmiş")
+            ui.onNodeWithContentDescription("Ayarlar").performClick()
+            waitForText("Bildirimler kapalı", substring = true)
+            screenshot("settings-notifications-off")
+            click("Bildirimleri aç")
+            waitUntilGone("Bildirimleri aç")
+        }
     }
 
     @Test

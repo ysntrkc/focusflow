@@ -24,7 +24,7 @@ import dev.ysntrkc.focusflow.ui.theme.isDark
 
 /** The whole app: theme and language around the sign-in form or the signed-in shell. */
 @Composable
-fun FocusFlowApp(graph: AppGraph, preferences: AppPreferences, versionName: String) {
+fun FocusFlowApp(graph: AppGraph, preferences: AppPreferences, versionName: String, phone: PhoneAccess? = null) {
     val theme by preferences.theme.collectAsState()
     val locale by preferences.locale.collectAsState()
     val state by graph.state.collectAsState()
@@ -37,7 +37,7 @@ fun FocusFlowApp(graph: AppGraph, preferences: AppPreferences, versionName: Stri
                     AppState.SignedOut -> SignInScreen(locale, preferences::setLocale, graph::signIn)
                     AppState.WaitingForNetwork -> WaitingForNetworkScreen()
                     is AppState.SignedIn -> key(current.session) {
-                        AppShell(current.session, preferences, versionName, graph::signOut)
+                        AppShell(current.session, preferences, versionName, phone, graph::signOut)
                     }
                 }
             }

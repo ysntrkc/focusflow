@@ -49,6 +49,7 @@ import dev.ysntrkc.focusflow.api.generated.TimerSnapshot
 import dev.ysntrkc.focusflow.api.generated.TimerStatus
 import dev.ysntrkc.focusflow.app.TimerController
 import dev.ysntrkc.focusflow.app.UserSession
+import dev.ysntrkc.focusflow.timer.breakSeconds
 import dev.ysntrkc.focusflow.timer.isActive
 import dev.ysntrkc.focusflow.timer.isFlow
 import dev.ysntrkc.focusflow.ui.i18n.LocalStrings
@@ -103,10 +104,7 @@ fun FocusScreen(session: UserSession, onSettings: () -> Unit) {
                     if (current.phase == TimerPhase.FOCUS) ResumeNote(task?.resumeNote, task?.returnLink)
                 }
                 current.suggestedNextPhase != TimerPhase.FOCUS && skippedBreak != current.version -> {
-                    val seconds = current.suggestedBreakSeconds ?: (60 * when (current.suggestedNextPhase) {
-                        TimerPhase.LONG_BREAK -> settings?.longBreakMinutes ?: 15
-                        else -> settings?.shortBreakMinutes ?: 5
-                    })
+                    val seconds = breakSeconds(current, settings)
                     BreakOffer(current.suggestedNextPhase, seconds, pending, { timer.startBreak(current.suggestedNextPhase, seconds) }) {
                         skippedBreak = current.version
                     }

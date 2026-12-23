@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- web/public/icon.svg for the status bar, which uses only the shape. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="352"
+    android:viewportHeight="352">
+    <group
+        android:translateX="-80"
+        android:translateY="-80">
+        <path
+            android:pathData="M256,120A136,136 0,1 1,120.0 256.0"
+            android:strokeWidth="44"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M90,256a30,30 0,1 0,60 0a30,30 0,1 0,-60 0" />
+    </group>
+</vector>

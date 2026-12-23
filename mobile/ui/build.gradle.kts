@@ -33,6 +33,7 @@ kotlin {
             implementation(libs.compose.resources)
             implementation(libs.navigation.compose)
         }
+        jvmTest.get().kotlin.srcDir("src/testSupport/kotlin")
         jvmTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.compose.ui.test)

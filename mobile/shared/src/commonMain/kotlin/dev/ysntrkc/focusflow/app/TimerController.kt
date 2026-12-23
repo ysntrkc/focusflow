@@ -154,10 +154,11 @@ public class TimerController internal constructor(
     }
 
     /**
-     * Ends a phase that reaches zero and reminds in flow, while the app is visible. The server ends
+     * Ends a phase that reaches zero and reminds in flow, while the app is visible or the timer
+     * service runs. The server ends
      * it on its own (rule 4); asking brings the result here without waiting for the event stream.
      */
-    internal suspend fun runWhileVisible() {
+    internal suspend fun runWhileAwake() {
         repository.snapshot
             .distinctUntilChangedBy { it?.let { timer -> listOf(timer.version, timer.sessionId, timer.status, timer.endsAt) } }
             .collectLatest { timer ->
