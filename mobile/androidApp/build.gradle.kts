@@ -1,0 +1,44 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.compose.compiler)
+}
+
+android {
+    namespace = "dev.ysntrkc.focusflow.android"
+    compileSdk {
+        version = release(libs.versions.android.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+        }
+    }
+
+    defaultConfig {
+        applicationId = "dev.ysntrkc.focusflow"
+        minSdk = libs.versions.android.minSdk.get().toInt()
+        targetSdk = libs.versions.android.targetSdk.get().toInt()
+        versionCode = 1
+        versionName = "0.1.0"
+        // Another server for local work: ./gradlew :androidApp:installDebug -PapiOrigin=https://…
+        val apiOrigin = providers.gradleProperty("apiOrigin").getOrElse("https://focusflow.ysntrkc.dev")
+        buildConfigField("String", "API_ORIGIN", "\"$apiOrigin\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
+        compose = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+
+    lint {
+        warningsAsErrors = false
+        abortOnError = true
+    }
+}
+
+dependencies {
+    implementation(project(":ui"))
+    implementation(libs.activity.compose)
+}

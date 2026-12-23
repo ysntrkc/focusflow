@@ -10,10 +10,12 @@ import dev.ysntrkc.focusflow.data.db.TimerDao
 import dev.ysntrkc.focusflow.data.db.TimerSnapshotEntity
 import dev.ysntrkc.focusflow.timer.MachineDecision
 import dev.ysntrkc.focusflow.timer.OfflineTimer
+import dev.ysntrkc.focusflow.timer.OfflineTimerData
 import dev.ysntrkc.focusflow.timer.ServerClock
 import dev.ysntrkc.focusflow.timer.TimerMachine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -56,6 +58,10 @@ public class TimerRepository(
                 server?.let(::decode)
             }
         }
+
+    /** The offline outbox and the syncs the server refused. */
+    public val offlineData: Flow<OfflineTimerData> =
+        dao.observeOffline(userId).map { row -> row?.let { RoomOfflineTimerStore.decode(it.json) } ?: OfflineTimerData() }
 
     public suspend fun serverSnapshot(): TimerSnapshot? = dao.snapshot(userId)?.let(::decode)
 

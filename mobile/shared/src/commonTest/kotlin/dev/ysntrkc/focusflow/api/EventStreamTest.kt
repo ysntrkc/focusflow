@@ -93,9 +93,9 @@ class EventStreamTest {
             if (connects == 1) throw NetworkDown() else respond(timerEvent(connects.toLong()), HttpStatusCode.OK)
         }
 
-        val events = stream.events().take(2).toList()
+        val events = stream.events().take(3).toList()
 
-        assertEquals(listOf(StreamEvent.Connected, StreamEvent.Timer(snapshot(2))), events)
+        assertEquals(listOf(StreamEvent.Disconnected, StreamEvent.Connected, StreamEvent.Timer(snapshot(2))), events)
     }
 
     @Test

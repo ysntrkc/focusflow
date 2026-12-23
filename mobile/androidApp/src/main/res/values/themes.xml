@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only the window behind the first Compose frame; the app draws its own theme. -->
+    <style name="Theme.FocusFlow" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F4F5F8</item>
+    </style>
+</resources>

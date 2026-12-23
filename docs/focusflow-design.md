@@ -1542,6 +1542,9 @@ widget; the timer and quick capture work offline. Four pull requests, in this or
   contract runner, `ServerClock`, UUIDv7 and the `mobile.yml` workflow; (2) the API client, auth
   and `OfflineSync`; (3) the Room mirror and queues, `EventStream` and `SyncCoordinator`.
 - **6b** — the Compose UI: sign-in, Today, focus, end-of-session sheet, capture, History.
+  Three steps as well: (1) the app shell: `ui` and `androidApp`, theme, strings, sign-in, quick
+  capture, settings, and the foreground session that keeps the mirror fresh; (2) Today and focus;
+  (3) the end-of-session sheet and History.
 - **6c** — the Android parts: foreground service, live notification, end alarm, widget, tile,
   share target, reconnect.
 - **6d** — release: signed APK on GitHub Releases, in-app update check, README.
@@ -1579,7 +1582,8 @@ mobile/
 │       ├── commonTest/          unit tests
 │       ├── jvmTest/             ContractTimerTest over ../../contract/timer/*.json
 │       └── androidMain/         SQLite driver, OkHttp engine, Keystore TokenStore
-├── ui/            Compose Multiplatform screens in commonMain, Turkish strings in composeResources
+├── ui/            Compose Multiplatform screens in commonMain (android + jvm, the jvm target only
+│                  for tests); strings in i18n/, fonts in composeResources
 └── androidApp/    application: MainActivity, TimerService, notification, end alarm,
                    Glance widget, Quick Settings tile, share target, update check
 ```
@@ -1595,7 +1599,7 @@ and Navigation; Ktor client (OkHttp engine, kotlinx.serialization, the SSE plugi
 Room 3 (`androidx.room3`, KSP, `BundledSQLiteDriver`; KMP-first and coroutine-only);
 kotlinx-datetime; a small UUIDv7 generator in commonMain; manual wiring in one `AppGraph` class
 instead of a DI framework; Jetpack Glance for the widget. `minSdk` 29, `targetSdk` 36,
-`compileSdk` 37 (OkHttp 5, under Ktor's engine, requires it).
+`compileSdk` 37.2 (Compose Multiplatform 1.13 requires at least 37.1).
 
 **Models** — §3.2 planned Kotlin models from phase 5; they arrive now. Only the model classes
 (kotlinx.serialization) are generated from `docs/openapi.json` into
@@ -1668,6 +1672,20 @@ the columns queries need; instants in those columns are epoch milliseconds, beca
 with and without fractions do not sort correctly. Schemas are committed under `shared/schemas/`;
 migrations use Room's auto-migrations.
 
+**App shell (6b)**
+
+- `AppGraph` is one instance per process and holds the app state: loading, signed out, waiting for
+  the network, or signed in with a `UserSession`. The session refreshes the mirror, sends the
+  queues and holds the event stream while the app is in the foreground; from 6c the service does
+  this while a timer runs.
+- Signing out in Ayarlar deletes the local rows, after a warning when unsent work would be lost.
+  A session ended by the server (401 on refresh) keeps them, so queued work is sent after the same
+  user signs in again.
+- Strings are Kotlin tables behind one `Strings` interface, Turkish and English, so a missing
+  translation does not compile (the web's rule, §6.7). Turkish is the default; language and theme
+  are chosen per device in Ayarlar.
+- Colours, type (Atkinson Hyperlegible Next) and icons (Lucide) follow the web's tokens.
+
 **Foreground service (6c)** — while the timer is RUNNING or PAUSED a foreground service holds the
 event stream, the presence pings and the live notification; it stops when the timer goes idle.
 It does on the phone what the Rust tray clock does on the desktop.
@@ -1736,7 +1754,9 @@ from the browser, then open the APK).
 
 **Gates** — 6a: `cd mobile && ./gradlew check` (the contract cases included). The shared tests
 need no Android SDK; cloud sessions may not reach the SDK download host, so Android builds run
-in GitHub Actions. 6b–6c add `./gradlew :androidApp:assembleDebug lint`; the notification and
+in GitHub Actions. 6b–6c run `./gradlew check assemble`, which includes Android lint and the screen
+tests: the real `AppGraph` and screens on the JVM against an in-memory api
+(`-Pscreenshots=<dir>` also writes PNGs). The notification and
 widget models are pure functions of the snapshot, unit tested. A `mobile.yml` workflow runs on
 changes to `mobile/`, `contract/` or `docs/openapi.json`. 6d: a tag builds a signed APK.
 

@@ -24,6 +24,9 @@ public sealed interface StreamEvent {
     /** The stream (re)connected; the next timer event is the snapshot. */
     public data object Connected : StreamEvent
 
+    /** The connection dropped or could not be opened; the stream tries again after a pause. */
+    public data object Disconnected : StreamEvent
+
     public data class Timer(val snapshot: TimerSnapshot) : StreamEvent
 
     public data class SessionCompleted(val sessionId: String) : StreamEvent
@@ -56,6 +59,7 @@ public class EventStream(
                 ConnectResult.SessionEnded -> return@channelFlow
                 ConnectResult.Reauthorized -> continue
                 ConnectResult.Dropped -> {
+                    send(StreamEvent.Disconnected)
                     if (nowMs() - connectedAt >= HEALTHY_CONNECTION_MS) attempt = 0
                     delay(backoffMs(attempt))
                     attempt += 1
