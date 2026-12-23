@@ -505,8 +505,9 @@ test('should_show_due_waiting_tasks_and_hide_future_follow_ups_in_settings_time_
 
   const followUps = await screen.findByRole('region', { name: 'Takip zamanı' })
   expect(followUps).toHaveTextContent(due.title)
+  // The day plan can arrive after the tasks.
+  expect(await screen.findByRole('heading', { name: hero.title })).toBeVisible()
   expect(screen.queryByText(future.title)).toBeNull()
-  expect(screen.getByRole('heading', { name: hero.title })).toBeVisible()
   expect(screen.getByText('1/2')).toHaveClass('duration-num')
   await visitor.click(within(followUps).getByRole('button', { name: 'Takip ettim' }))
   expect(await screen.findByRole('dialog', { name: 'Görevi düzenle' })).toBeVisible()

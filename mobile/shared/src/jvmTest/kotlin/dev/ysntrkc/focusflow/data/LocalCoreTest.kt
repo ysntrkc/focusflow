@@ -256,13 +256,14 @@ class LocalCoreTest {
     }
 
     @Test
-    fun should_refresh_history_when_a_session_completes_elsewhere() = runBlocking {
+    fun should_refresh_history_and_task_totals_when_a_session_completes_elsewhere() = runBlocking {
         signIn()
         stubReads()
 
         sync.onStreamEvent(StreamEvent.SessionCompleted("s1"))
 
         assertEquals(listOf("s1"), mirror.sessions.first().map { it.id })
+        assertEquals(listOf("t1"), mirror.tasks.first().map { it.id })
     }
 
     @Test

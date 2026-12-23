@@ -5,6 +5,7 @@ import dev.ysntrkc.focusflow.api.generated.DayPlanResponse
 import dev.ysntrkc.focusflow.api.generated.OfflineSyncRequest
 import dev.ysntrkc.focusflow.api.generated.OfflineSyncResponse
 import dev.ysntrkc.focusflow.api.generated.ProjectResponse
+import dev.ysntrkc.focusflow.api.generated.ReplaceDayPlanRequest
 import dev.ysntrkc.focusflow.api.generated.ResolveSessionRequest
 import dev.ysntrkc.focusflow.api.generated.SessionResponse
 import dev.ysntrkc.focusflow.api.generated.SettingsResponse
@@ -75,6 +76,13 @@ public class FocusFlowApi(
 
     /** [date] is a local date, `yyyy-MM-dd`. */
     public suspend fun dayPlan(date: String): DayPlanResponse = get("day-plans/${date.encodeURLPathPart()}").body()
+
+    /** Replaces the plan; [taskIds] must be distinct tasks that exist. */
+    public suspend fun putDayPlan(date: String, taskIds: List<String>): DayPlanResponse = authorized {
+        method = HttpMethod.Put
+        url("day-plans/${date.encodeURLPathPart()}")
+        json(ReplaceDayPlanRequest(taskIds))
+    }.body()
 
     /** Sessions overlapping [from]..[to] (ISO instants). */
     public suspend fun sessions(from: String, to: String): List<SessionResponse> =

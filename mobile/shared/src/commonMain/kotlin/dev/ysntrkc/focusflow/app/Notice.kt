@@ -10,6 +10,15 @@ public sealed interface Notice {
     /** The phone's offline session overlapped another one and waits in History (§3.3 rule 9). */
     public data object OfflineStoredSeparately : Notice
 
+    /** The timer changed on another device; the screen shows its current state. */
+    public data object TimerConflict : Notice
+
+    /** A session holds at most 100 segments. */
+    public data object SegmentLimit : Notice
+
+    /** Flow has lasted [minutes]; a break is offered, nothing stops. */
+    public data class FlowNudge(val minutes: Int) : Notice
+
     /** This edit needs the network. */
     public data object NeedsNetwork : Notice
 

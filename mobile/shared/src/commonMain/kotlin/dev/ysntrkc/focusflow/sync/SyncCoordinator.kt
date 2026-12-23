@@ -77,8 +77,10 @@ public class SyncCoordinator(
             is StreamEvent.Timer -> timer.ingest(event.snapshot)
             is StreamEvent.SessionCompleted, is StreamEvent.SessionChanged -> try {
                 mirror.refreshSessions()
+                // A task's focused time is the sum of its sessions.
+                mirror.refreshTasks()
             } catch (_: NetworkException) {
-                // The next reconnect refreshes History.
+                // The next reconnect refreshes both.
             }
             StreamEvent.Connected, StreamEvent.Disconnected -> Unit
         }
