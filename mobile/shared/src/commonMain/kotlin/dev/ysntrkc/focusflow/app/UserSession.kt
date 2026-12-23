@@ -28,12 +28,15 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -92,6 +95,7 @@ public class UserSession internal constructor(
     private val coordinator = SyncCoordinator(api, timerRepository, offline, captures, mirror)
     private val stream = EventStream(http, auth, fetchTimer = api::timer, nowMs = wallClockMs)
 
+    private val networks = MutableStateFlow(0)
     private val syncRequests = Channel<Unit>(Channel.CONFLATED)
     private val _syncStatus = MutableStateFlow(SyncStatus.SYNCING)
     public val syncStatus: StateFlow<SyncStatus> = _syncStatus.asStateFlow()
@@ -169,6 +173,36 @@ public class UserSession internal constructor(
             combine(visible, service) { seen, running -> seen || running }.distinctUntilChanged()
                 .collectLatest { awake -> if (awake) runAwake() }
         }
+    }
+
+    /** True while something here still has to be sent; offline sessions the server refused do not count. */
+    public val unsentWork: Flow<Boolean> =
+        combine(timerRepository.offlineData, captures.pendingCount) { offline, waiting -> offline.outbox != null || waiting > 0 }
+            .distinctUntilChanged()
+
+    /**
+     * One run of the reconnect steps with the app closed; true when the server was reached. It belongs
+     * to this session: signing out stops it before the rows are cleared, and the caller gets false.
+     */
+    public suspend fun syncNow(): Boolean {
+        val run = scope.async {
+            clock.markResyncPending()
+            sync()
+            syncStatus.value == SyncStatus.SYNCED
+        }
+        return try {
+            run.await()
+        } catch (_: CancellationException) {
+            run.cancel()
+            currentCoroutineContext().ensureActive()
+            false
+        }
+    }
+
+    /** The old connection may hang without an error after a change of network, so the stream starts over. */
+    internal fun networkReturned() {
+        networks.value += 1
+        refresh()
     }
 
     /** True while time or captures on this phone have not reached the server yet. */
@@ -265,7 +299,7 @@ public class UserSession internal constructor(
         // Opening the app while the service runs refreshes the copy as well.
         launch { visible.drop(1).collect { if (it) refresh() } }
         launch { for (request in syncRequests) sync() }
-        launch { followStream() }
+        launch { networks.collectLatest { followStream() } }
         launch { coordinator.runPresence(timerRepository.snapshot.map { it?.status }) }
         launch { retryUnsentWork() }
         launch { timer.runWhileAwake() }

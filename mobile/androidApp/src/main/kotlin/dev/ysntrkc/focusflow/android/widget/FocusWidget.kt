@@ -1,5 +1,6 @@
 package dev.ysntrkc.focusflow.android.widget
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -51,6 +52,7 @@ import dev.ysntrkc.focusflow.android.FocusFlowApplication
 import dev.ysntrkc.focusflow.android.MainActivity
 import dev.ysntrkc.focusflow.android.R
 import dev.ysntrkc.focusflow.android.entry.CaptureActivity
+import dev.ysntrkc.focusflow.android.sync.SyncWorker
 import dev.ysntrkc.focusflow.android.timer.SystemClockFace
 import dev.ysntrkc.focusflow.android.timer.TimerAction
 import dev.ysntrkc.focusflow.android.timer.TimerService
@@ -77,11 +79,19 @@ class SmallWidget : FocusWidget(medium = false)
 
 class MediumWidget : FocusWidget(medium = true)
 
-class SmallWidgetReceiver : GlanceAppWidgetReceiver() {
+/** Every 30 minutes the launcher asks for an update; that is also when a closed app looks for news. */
+abstract class FocusWidgetReceiver : GlanceAppWidgetReceiver() {
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        SyncWorker.enqueue(context)
+    }
+}
+
+class SmallWidgetReceiver : FocusWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = SmallWidget()
 }
 
-class MediumWidgetReceiver : GlanceAppWidgetReceiver() {
+class MediumWidgetReceiver : FocusWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = MediumWidget()
 }
 

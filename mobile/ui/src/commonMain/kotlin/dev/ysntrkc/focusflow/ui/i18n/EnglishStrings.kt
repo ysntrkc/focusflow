@@ -159,6 +159,16 @@ object EnglishStrings : Strings {
     override val quickAdd = "Quick add"
     override fun until(time: String) = "Until $time"
 
+    override val backgroundTitle = "Keep the timer running"
+    override val backgroundBody =
+        "Your phone's battery manager may stop FocusFlow while the screen is off. These settings keep the live notification and the widget up to date."
+    override val batteryStep = "Remove the battery restriction"
+    override val batteryStepDone = "No battery restriction"
+    override val batteryHint = "Choose \"No restrictions\" on the page that opens."
+    override val autostartStep = "Turn on autostart"
+    override val autostartHint = "Find FocusFlow in the list and turn it on."
+    override val understood = "OK"
+
     override val account = "Account"
     override val signOut = "Sign out"
     override val signingOut = "Signing out…"

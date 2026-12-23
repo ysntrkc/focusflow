@@ -159,6 +159,16 @@ object TurkishStrings : Strings {
     override val quickAdd = "Hızlı ekle"
     override fun until(time: String) = "Bitiş $time"
 
+    override val backgroundTitle = "Sayaç arka planda durmasın"
+    override val backgroundBody =
+        "Telefonun pil yöneticisi, ekran kapalıyken FocusFlow'u durdurabilir. Bu ayarlar canlı bildirimi ve widget'ı güncel tutar."
+    override val batteryStep = "Pil kısıtlamasını kaldır"
+    override val batteryStepDone = "Pil kısıtlaması yok"
+    override val batteryHint = "Açılan sayfada \"Kısıtlama yok\" seçeneğini işaretle."
+    override val autostartStep = "Otomatik başlatmayı aç"
+    override val autostartHint = "Listede FocusFlow'u bulup aç."
+    override val understood = "Tamam"
+
     override val account = "Hesap"
     override val signOut = "Çıkış yap"
     override val signingOut = "Çıkış yapılıyor…"

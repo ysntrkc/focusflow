@@ -1,6 +1,8 @@
 package dev.ysntrkc.focusflow.android
 
 import android.app.Application
+import dev.ysntrkc.focusflow.android.sync.sendLaterWhenUnsent
+import dev.ysntrkc.focusflow.android.sync.watchNetwork
 import dev.ysntrkc.focusflow.android.timer.TimerSurfaces
 import dev.ysntrkc.focusflow.app.AppGraph
 import dev.ysntrkc.focusflow.platform.AndroidTokenStore
@@ -33,6 +35,8 @@ open class FocusFlowApplication : Application() {
         timer = TimerSurfaces(this, graph, preferences, scope)
         timer.start()
         graph.start()
+        watchNetwork(this, graph)
+        scope.launch { sendLaterWhenUnsent(this@FocusFlowApplication, graph) }
     }
 
     /** Tests replace the network and the stores. */

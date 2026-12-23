@@ -83,6 +83,11 @@ public class AppGraph(
         service.value = running
     }
 
+    /** The phone has a network again, or another one: no need to wait for the next retry. */
+    public fun networkReturned() {
+        session?.networkReturned()
+    }
+
     /** Throws `ApiException` or `NetworkException`, for the sign-in form to show. */
     public suspend fun signIn(email: String, password: String) {
         auth.signIn(email.trim(), password)

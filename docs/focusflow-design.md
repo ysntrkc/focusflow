@@ -1778,13 +1778,17 @@ reads by itself (widget list, tile, share sheet) follow the phone's language.
 
 **Reconnect (6c)** — a `ConnectivityManager` network callback, the app coming to the foreground
 and the service starting all run the same steps: read the timer, offline sync, flush the capture
-queue, refresh the mirror. With the app closed, a network-constrained WorkManager job flushes the
-queues.
+queue, refresh the mirror. A new network also reopens the event stream, because the old connection
+can hang without an error. A network-constrained WorkManager job is queued as soon as something is
+unsent and repeats until it is sent, also with the app closed or after a restart of the phone. The
+widget's 30-minute update runs the same job, so a timer started elsewhere shows on it.
 
 **Battery managers (6c)** — some vendors stop foreground services (HyperOS on the owner's
 phone). The end alarm still fires and the server completes the session anyway (rule 4). On
 first run the app shows a short guide with shortcuts to the vendor's autostart and "no
-restrictions" battery settings.
+restrictions" battery settings, only on the brands known for this (Xiaomi, Samsung, Oppo, Huawei
+and others); the same buttons stay in Ayarlar. If a vendor's page does not open, the app's own page
+in the system settings does.
 
 **Release (6d)** — `android-v*` tags build a release APK signed with a keystore from GitHub
 secrets and attach it to a GitHub Release, as for the desktop. Losing the keystore makes updates

@@ -4,6 +4,7 @@ import android.os.Looper
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.Configuration
 import dev.ysntrkc.focusflow.app.AppGraph
 import dev.ysntrkc.focusflow.app.AppState
 import dev.ysntrkc.focusflow.app.UserSession
@@ -16,7 +17,10 @@ import org.robolectric.Shadows.shadowOf
 import kotlin.test.fail
 
 /** The real application on Robolectric, with [backend] as its server. */
-class TestApplication : FocusFlowApplication() {
+class TestApplication : FocusFlowApplication(), Configuration.Provider {
+    /** Robolectric does not run the initializer that does this on a phone. */
+    override val workManagerConfiguration: Configuration get() = Configuration.Builder().build()
+
     lateinit var backend: Backend
         private set
     private lateinit var scope: CoroutineScope

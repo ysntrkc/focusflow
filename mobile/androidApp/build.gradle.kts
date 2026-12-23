@@ -50,10 +50,12 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.core)
     implementation(libs.glance.appwidget)
+    implementation(libs.work.runtime)
 
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
+    testImplementation(libs.work.testing)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.room.runtime)
