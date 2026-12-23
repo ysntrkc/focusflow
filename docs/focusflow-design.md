@@ -1790,12 +1790,20 @@ restrictions" battery settings, only on the brands known for this (Xiaomi, Samsu
 and others); the same buttons stay in Ayarlar. If a vendor's page does not open, the app's own page
 in the system settings does.
 
-**Release (6d)** — `android-v*` tags build a release APK signed with a keystore from GitHub
-secrets and attach it to a GitHub Release, as for the desktop. Losing the keystore makes updates
-impossible (every user reinstalls), so the owner keeps an offline backup. The in-app update check
-reads the latest GitHub Release and shows a "Yeni sürüm" banner; it works only once the
-repository is public and is skipped while it is private. README: install steps (allow installs
-from the browser, then open the APK).
+**Release (6d)** — the version is `appVersion` in `mobile/gradle.properties`; the version code
+comes from it. An `android-v<appVersion>` tag runs the `mobile.yml` checks, builds a release APK
+signed with a keystore from GitHub secrets and attaches it to a draft GitHub Release, which the
+owner publishes, as for the desktop. `deploy/android-keystore.sh` creates the keystore on the
+owner's machine and sets the secrets. Losing it makes updates impossible (every user reinstalls),
+so the owner keeps an offline backup.
+
+The in-app update check asks GitHub when the app comes to the foreground, every six hours at most,
+without the account's tokens. It takes the highest published `android-v*` release with an APK, not
+GitHub's "latest release", because the desktop releases live in the same repository. A newer
+version shows a "Yeni sürüm" banner; İndir opens the APK in the browser and Android installs it
+over the old one. Closing the banner lasts until the next version, and Ayarlar keeps the offer. A
+failed check stays silent. Debug builds do not check: their signature differs, so a release cannot
+be installed over them. Install and release steps: `mobile/README.md`.
 
 **Gates** — 6a: `cd mobile && ./gradlew check` (the contract cases included). The shared tests
 need no Android SDK; cloud sessions may not reach the SDK download host, so Android builds run
@@ -1804,7 +1812,7 @@ tests: the real `AppGraph` and screens on the JVM against an in-memory api
 (`-Pscreenshots=<dir>` also writes PNGs), and the service, notification and alarm on Robolectric
 against the same api (`ui/src/testSupport`). The notification and
 widget models are pure functions of the snapshot, unit tested. A `mobile.yml` workflow runs on
-changes to `mobile/`, `contract/` or `docs/openapi.json`. 6d: a tag builds a signed APK.
+changes to `mobile/`, `contract/` or `docs/openapi.json`. 6d: an `android-v*` tag also builds the signed APK.
 
 **Tests** — shared: the contract runner, `ServerClock` across a jumping wall clock, offline sync
 (adopt, store separately, already applied, rejected, a resend after process death), auth paths

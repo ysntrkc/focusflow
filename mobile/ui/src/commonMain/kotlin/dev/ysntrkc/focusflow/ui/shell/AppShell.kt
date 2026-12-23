@@ -31,6 +31,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import dev.ysntrkc.focusflow.app.Notice
+import dev.ysntrkc.focusflow.app.UpdateCheck
 import dev.ysntrkc.focusflow.app.UserSession
 import dev.ysntrkc.focusflow.ui.AppPreferences
 import dev.ysntrkc.focusflow.ui.PhoneAccess
@@ -58,6 +59,7 @@ fun AppShell(
     preferences: AppPreferences,
     versionName: String,
     phone: PhoneAccess?,
+    updates: UpdateCheck?,
     signOut: suspend () -> Unit,
 ) {
     val strings by rememberUpdatedState(LocalStrings.current)
@@ -96,6 +98,7 @@ fun AppShell(
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(), Alignment.TopCenter) {
             // A readable width on tablets and in landscape.
             Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
+                updates?.let { UpdateBanner(it) }
                 StatusBanners(sync, waiting, failed, timeZone, session::refresh, session::dismissFailedSync)
                 NavHost(navigation, startDestination = Tab.TODAY.route, Modifier.weight(1f)) {
                     composable(Tab.TODAY.route) { TodayScreen(session, { navigation.openSettings() }, { navigation.openTab(Tab.FOCUS) }) }
@@ -108,6 +111,7 @@ fun AppShell(
                             locale = locale,
                             versionName = versionName,
                             phone = phone,
+                            updates = updates,
                             onTheme = preferences::setTheme,
                             onLocale = preferences::setLocale,
                             onBack = { navigation.popBackStack() },

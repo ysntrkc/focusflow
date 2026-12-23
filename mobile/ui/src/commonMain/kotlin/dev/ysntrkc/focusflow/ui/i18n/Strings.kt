@@ -191,6 +191,11 @@ interface Strings {
     val autostartHint: String
     val understood: String
 
+    // Update
+    fun updateReady(version: String): String
+    val download: String
+    val updateHint: String
+
     // Settings
     val account: String
     val signOut: String

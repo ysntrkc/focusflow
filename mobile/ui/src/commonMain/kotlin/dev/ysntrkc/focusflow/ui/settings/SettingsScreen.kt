@@ -24,9 +24,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.ysntrkc.focusflow.api.generated.UserResponse
+import dev.ysntrkc.focusflow.app.UpdateCheck
 import dev.ysntrkc.focusflow.ui.PhoneAccess
 import dev.ysntrkc.focusflow.ui.i18n.AppLocale
 import dev.ysntrkc.focusflow.ui.i18n.LocalStrings
@@ -50,6 +52,7 @@ fun SettingsScreen(
     locale: AppLocale,
     versionName: String,
     phone: PhoneAccess?,
+    updates: UpdateCheck?,
     onTheme: (ThemeChoice) -> Unit,
     onLocale: (AppLocale) -> Unit,
     onBack: () -> Unit,
@@ -88,6 +91,8 @@ fun SettingsScreen(
                 )
             }
         }
+
+        updates?.let { UpdateCard(it) }
 
         if (phone != null) {
             NotificationsLine(phone)
@@ -133,6 +138,18 @@ fun SettingsScreen(
             dismissButton = { GhostButton(strings.cancel, { confirm = null }) },
             containerColor = Focus.colors.surface,
         )
+    }
+}
+
+@Composable
+private fun UpdateCard(updates: UpdateCheck) {
+    val strings = LocalStrings.current
+    val uris = LocalUriHandler.current
+    val update = updates.available.collectAsState().value ?: return
+    FocusCard {
+        Text(strings.updateReady(update.version), style = MaterialTheme.typography.titleMedium)
+        MutedText(strings.updateHint, Modifier.padding(top = 4.dp))
+        SecondaryButton(strings.download, { runCatching { uris.openUri(update.downloadUrl) } }, Modifier.fillMaxWidth().padding(top = 12.dp))
     }
 }
 

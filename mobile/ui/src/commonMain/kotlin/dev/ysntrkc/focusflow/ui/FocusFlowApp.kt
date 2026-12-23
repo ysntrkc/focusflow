@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import dev.ysntrkc.focusflow.app.AppGraph
 import dev.ysntrkc.focusflow.app.AppState
+import dev.ysntrkc.focusflow.app.UpdateCheck
 import dev.ysntrkc.focusflow.ui.auth.SignInScreen
 import dev.ysntrkc.focusflow.ui.auth.WaitingForNetworkScreen
 import dev.ysntrkc.focusflow.ui.i18n.LocalStrings
@@ -24,7 +25,7 @@ import dev.ysntrkc.focusflow.ui.theme.isDark
 
 /** The whole app: theme and language around the sign-in form or the signed-in shell. */
 @Composable
-fun FocusFlowApp(graph: AppGraph, preferences: AppPreferences, versionName: String, phone: PhoneAccess? = null) {
+fun FocusFlowApp(graph: AppGraph, preferences: AppPreferences, versionName: String, phone: PhoneAccess? = null, updates: UpdateCheck? = null) {
     val theme by preferences.theme.collectAsState()
     val locale by preferences.locale.collectAsState()
     val state by graph.state.collectAsState()
@@ -37,7 +38,7 @@ fun FocusFlowApp(graph: AppGraph, preferences: AppPreferences, versionName: Stri
                     AppState.SignedOut -> SignInScreen(locale, preferences::setLocale, graph::signIn)
                     AppState.WaitingForNetwork -> WaitingForNetworkScreen()
                     is AppState.SignedIn -> key(current.session) {
-                        AppShell(current.session, preferences, versionName, phone, graph::signOut)
+                        AppShell(current.session, preferences, versionName, phone, updates, graph::signOut)
                     }
                 }
             }

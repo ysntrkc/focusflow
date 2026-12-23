@@ -169,6 +169,10 @@ object TurkishStrings : Strings {
     override val autostartHint = "Listede FocusFlow'u bulup aç."
     override val understood = "Tamam"
 
+    override fun updateReady(version: String) = "Yeni sürüm: $version"
+    override val download = "İndir"
+    override val updateHint = "İndirme bitince bildirimden dosyayı açıp kur. Verilerin ve oturumun kalır."
+
     override val account = "Hesap"
     override val signOut = "Çıkış yap"
     override val signingOut = "Çıkış yapılıyor…"
