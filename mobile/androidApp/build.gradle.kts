@@ -49,6 +49,7 @@ dependencies {
     implementation(project(":ui"))
     implementation(libs.activity.compose)
     implementation(libs.core)
+    implementation(libs.glance.appwidget)
 
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.kotlinx.coroutines.test)
@@ -57,4 +58,12 @@ dependencies {
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.room.runtime)
     testImplementation(libs.sqlite.framework)
+}
+
+tasks.withType<Test>().configureEach {
+    // -Pscreenshots=<dir> also writes the widgets as PNG files.
+    providers.gradleProperty("screenshots").orNull?.let {
+        systemProperty("focusflow.screenshots", it)
+        outputs.upToDateWhen { false }
+    }
 }

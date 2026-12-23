@@ -28,9 +28,9 @@ import dev.ysntrkc.focusflow.ui.theme.Focus
 
 /** One line into the Inbox. It is stored on the phone first, so it never waits for the network. */
 @Composable
-fun CaptureDialog(onDismiss: () -> Unit, onCapture: (String) -> Unit) {
+fun CaptureDialog(onDismiss: () -> Unit, initial: String = "", onCapture: (String) -> Unit) {
     val strings = LocalStrings.current
-    var title by rememberSaveable { mutableStateOf("") }
+    var title by rememberSaveable { mutableStateOf(initial.take(CaptureQueue.MAX_TITLE_LENGTH)) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
 

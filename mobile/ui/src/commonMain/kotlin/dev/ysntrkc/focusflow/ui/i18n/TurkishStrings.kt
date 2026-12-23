@@ -156,6 +156,9 @@ object TurkishStrings : Strings {
     override val notificationsOff = "Bildirimler kapalı. Süre dolduğunda telefon haber veremez."
     override val openNotificationSettings = "Bildirimleri aç"
 
+    override val quickAdd = "Hızlı ekle"
+    override fun until(time: String) = "Bitiş $time"
+
     override val account = "Hesap"
     override val signOut = "Çıkış yap"
     override val signingOut = "Çıkış yapılıyor…"

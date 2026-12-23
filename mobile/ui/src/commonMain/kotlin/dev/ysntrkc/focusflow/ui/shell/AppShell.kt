@@ -121,7 +121,7 @@ fun AppShell(
 
     // A line being typed is not interrupted; the sheet waits for the dialog to close.
     if (!capturing) FinishedFocusSheet(session) { navigation.openTab(Tab.FOCUS) }
-    if (capturing) CaptureDialog({ capturing = false }, { title -> scope.launch { session.capture(title) } })
+    if (capturing) CaptureDialog({ capturing = false }) { title -> scope.launch { session.capture(title) } }
 }
 
 private fun NavHostController.openTab(tab: Tab) {

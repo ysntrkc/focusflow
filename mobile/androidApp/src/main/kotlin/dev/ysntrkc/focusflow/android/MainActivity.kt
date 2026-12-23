@@ -1,6 +1,7 @@
 package dev.ysntrkc.focusflow.android
 
 import android.Manifest
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -14,6 +15,8 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import dev.ysntrkc.focusflow.android.timer.TimerAction
+import dev.ysntrkc.focusflow.android.timer.TimerService
 import dev.ysntrkc.focusflow.timer.isActive
 import dev.ysntrkc.focusflow.ui.FocusFlowApp
 import dev.ysntrkc.focusflow.ui.theme.isDark
@@ -38,6 +41,8 @@ class MainActivity : ComponentActivity() {
             }
             FocusFlowApp(app.graph, app.preferences, BuildConfig.VERSION_NAME, app.phone)
         }
+        // Not after a rotation, which delivers the same intent again.
+        if (savedInstanceState == null) startFromShortcut(intent)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 // At the first focus, when it is clear what the notification is for.
@@ -45,6 +50,18 @@ class MainActivity : ComponentActivity() {
                 if (app.phone.shouldAskForNotifications()) askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        startFromShortcut(intent)
+    }
+
+    private fun startFromShortcut(intent: Intent) {
+        // A start from the list of recent apps repeats the old intent.
+        val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (intent.action != ACTION_START_FOCUS || fromRecents) return
+        TimerService.start(this, TimerService.actionIntent(this, TimerAction.START_FOCUS, null))
     }
 
     override fun onStart() {
@@ -55,5 +72,9 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         app.setVisible(false)
         super.onStop()
+    }
+
+    companion object {
+        const val ACTION_START_FOCUS = "dev.ysntrkc.focusflow.START_FOCUS"
     }
 }

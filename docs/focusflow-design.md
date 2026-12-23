@@ -1762,16 +1762,19 @@ announcement is withdrawn when the timer turns out to be paused or extended on a
 **Molaya başla**. The server still writes the completion (rule 4); the phone only announces it
 and then reads the snapshot.
 
-**Widget (6c)** — Glance, two sizes: small (2×1) with status, countdown and one button
-(Odaklan / Duraklat / Devam et); medium (4×2) adds Today's first task with Odaklan and a
-**Hızlı ekle** button. Glance cannot tick seconds, so the countdown is a `Chronometer` inside
+**Widget (6c)** — Glance, two entries in the widget list: small (2×1) with status, countdown and
+one icon button (Odaklan / Duraklat / Devam et, Molayı atla during a break); medium (4×2) has room
+for the task and a **Hızlı ekle** button. While idle both show Today's first task, and Odaklan
+starts it with its own length. Colours follow the theme chosen in Ayarlar. Glance cannot tick seconds, so the countdown is a `Chronometer` inside
 `AndroidRemoteViews`. The widget updates on every timer change and Today refresh, and every
 30 minutes. Its actions start the service without opening the app; Hızlı ekle opens a small
 translucent dialog activity.
 
-**Other entry points (6c)** — a Quick Settings tile "Odak" (tap starts, pauses or resumes; long
-press opens the app); a share target (`ACTION_SEND` `text/plain` into the Inbox); launcher
-shortcuts Odaklan and Hızlı ekle.
+**Other entry points (6c)** — a Quick Settings tile "Odak" (tap starts Today's first task, pauses
+or resumes, and skips a break; its second line is the end time, as a tile cannot tick; long press
+opens the app); a share target (`ACTION_SEND` `text/plain` into the Inbox) that opens the capture
+dialog with the page's name and link; launcher shortcuts Odaklan and Hızlı ekle. Names the system
+reads by itself (widget list, tile, share sheet) follow the phone's language.
 
 **Reconnect (6c)** — a `ConnectivityManager` network callback, the app coming to the foreground
 and the service starting all run the same steps: read the timer, offline sync, flush the capture

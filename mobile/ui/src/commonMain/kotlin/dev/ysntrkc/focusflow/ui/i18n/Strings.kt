@@ -177,6 +177,10 @@ interface Strings {
     val notificationsOff: String
     val openNotificationSettings: String
 
+    // Widget, tile and shortcuts
+    val quickAdd: String
+    fun until(time: String): String
+
     // Settings
     val account: String
     val signOut: String

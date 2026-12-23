@@ -62,9 +62,12 @@ enum class TimerAction {
     SKIP_BREAK,
 
     /** On the end notification only. */
-    START_BREAK;
+    START_BREAK,
 
-    /** Whether the running notification offers it; a late tap on an old button is checked again. */
+    /** From the widget, the tile and the shortcut. */
+    START_FOCUS;
+
+    /** Whether the running timer offers it; a late tap on an old button is checked again. */
     fun fits(timer: TimerSnapshot): Boolean {
         val focus = timer.isActive && timer.phase == TimerPhase.FOCUS
         return when (this) {
@@ -73,7 +76,7 @@ enum class TimerAction {
             EXTEND -> focus && !timer.isFlow
             FINISH -> focus
             SKIP_BREAK -> timer.isActive && !focus
-            START_BREAK -> false
+            START_BREAK, START_FOCUS -> false
         }
     }
 }
@@ -85,6 +88,15 @@ fun Strings.actionLabel(action: TimerAction): String = when (action) {
     TimerAction.FINISH -> finish
     TimerAction.SKIP_BREAK -> skipBreak
     TimerAction.START_BREAK -> startBreak
+    TimerAction.START_FOCUS -> startFocus
+}
+
+/** The one button of the widget and the tile. */
+fun mainAction(timer: TimerSnapshot?): TimerAction = when {
+    timer == null || !timer.isActive -> TimerAction.START_FOCUS
+    timer.status == TimerStatus.PAUSED -> TimerAction.RESUME
+    timer.phase == TimerPhase.FOCUS -> TimerAction.PAUSE
+    else -> TimerAction.SKIP_BREAK
 }
 
 /** The phase whose end is announced; it travels in the alarm, so the text needs no other state. */
