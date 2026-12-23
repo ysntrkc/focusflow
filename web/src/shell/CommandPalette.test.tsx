@@ -33,6 +33,14 @@ afterEach(() => {
 })
 afterAll(() => server.close())
 
+/** The page is on screen a moment before its effects add the key listener, so an early press is repeated. */
+function openWithShortcut() {
+  return waitFor(() => {
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    return screen.getByRole('dialog', { name: 'Komut paleti' })
+  })
+}
+
 test('should_match_cmd_k_on_mac_and_ctrl_k_elsewhere', () => {
   const key = { key: 'k', metaKey: false, ctrlKey: false, altKey: false, shiftKey: false }
   expect(isPaletteShortcut({ ...key, metaKey: true }, true)).toBe(true)
@@ -46,8 +54,7 @@ test('should_open_with_ctrl_k_and_go_to_a_page_typed_without_accents', async () 
   disposeApp = renderApp('/')
   await screen.findByRole('navigation', { name: 'Ana gezinme' })
 
-  fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
-  const palette = await screen.findByRole('dialog', { name: 'Komut paleti' })
+  const palette = await openWithShortcut()
   const input = within(palette).getByRole('combobox', { name: 'Komut paleti' })
   await waitFor(() => expect(input).toHaveFocus())
   expect(within(palette).getByRole('option', { name: /Hızlı ekle/ })).toBeVisible()
@@ -80,8 +87,7 @@ test('should_show_an_empty_state_and_move_selection_with_arrows', async () => {
   disposeApp = renderApp('/')
   await screen.findByRole('navigation', { name: 'Ana gezinme' })
 
-  fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
-  const palette = await screen.findByRole('dialog', { name: 'Komut paleti' })
+  const palette = await openWithShortcut()
   const input = within(palette).getByRole('combobox')
   const options = within(palette).getAllByRole('option')
   expect(options[0]).toHaveAttribute('aria-selected', 'true')
@@ -118,8 +124,7 @@ test('should_switch_the_running_session_to_the_picked_task', async () => {
   await screen.findByRole('navigation', { name: 'Ana gezinme' })
   await screen.findByRole('link', { name: /Çalışan zamanlayıcı/ })
 
-  fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
-  const palette = await screen.findByRole('dialog', { name: 'Komut paleti' })
+  const palette = await openWithShortcut()
   await visitor.type(within(palette).getByRole('combobox'), 'literatur')
   await visitor.keyboard('{Enter}')
 
@@ -135,8 +140,7 @@ test('should_scroll_the_selected_option_into_view', async () => {
   disposeApp = renderApp('/')
   await screen.findByRole('navigation', { name: 'Ana gezinme' })
 
-  fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
-  const palette = await screen.findByRole('dialog', { name: 'Komut paleti' })
+  const palette = await openWithShortcut()
   await waitFor(() => expect(within(palette).getByRole('combobox')).toHaveFocus())
   scrollIntoView.mockClear()
   await visitor.keyboard('{ArrowUp}')
