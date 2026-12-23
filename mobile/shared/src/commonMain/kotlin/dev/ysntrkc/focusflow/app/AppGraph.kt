@@ -43,9 +43,11 @@ public class AppGraph(
     private val clock: ServerClock,
     private val wallClockMs: () -> Long,
     private val scope: CoroutineScope,
+    private val finishedStore: FinishedFocusStore = MemoryFinishedFocusStore(),
 ) {
     private val auth = AuthSession(http, tokenStore, wallClockMs)
-    private val foreground = MutableStateFlow(false)
+    private val visible = MutableStateFlow(false)
+    private val service = MutableStateFlow(false)
     private val restored = MutableStateFlow(false)
     private var session: UserSession? = null
 
@@ -66,14 +68,19 @@ public class AppGraph(
             }
         }
         scope.launch {
-            combine(auth.state, foreground) { state, visible -> visible && state == AuthState.WaitingForNetwork }
+            combine(auth.state, visible, service) { state, visible, service -> (visible || service) && state == AuthState.WaitingForNetwork }
                 .collectLatest { waiting -> while (waiting) { delay(RETRY_MS); refreshQuietly() } }
         }
     }
 
-    /** The app came to the foreground or left it; the event stream runs only in the foreground. */
+    /** The app came to the foreground or left it. */
     public fun setForeground(visible: Boolean) {
-        foreground.value = visible
+        this.visible.value = visible
+    }
+
+    /** The timer service runs: the session then stays connected with the app out of sight (§3.13). */
+    public fun setServiceRunning(running: Boolean) {
+        service.value = running
     }
 
     /** Throws `ApiException` or `NetworkException`, for the sign-in form to show. */
@@ -91,6 +98,7 @@ public class AppGraph(
             val ending = session
             auth.signOut()
             ending?.closeAndJoin()
+            finishedStore.write(null)
             if (userId != null) database.signOutDao().clearUser(userId)
         }.join()
     }
@@ -118,8 +126,9 @@ public class AppGraph(
     private fun openSession(state: AuthState.SignedIn): UserSession {
         closeSession()
         clock.reset()
-        return UserSession(state.user, http, auth, FocusFlowApi(http, auth), database, clock, wallClockMs, foreground, scope)
-            .also { session = it }
+        return UserSession(
+            state.user, http, auth, FocusFlowApi(http, auth), database, clock, wallClockMs, visible, service, finishedStore, scope,
+        ).also { session = it }
     }
 
     private fun closeSession() {

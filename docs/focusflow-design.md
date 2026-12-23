@@ -1545,8 +1545,9 @@ widget; the timer and quick capture work offline. Four pull requests, in this or
   Three steps as well: (1) the app shell: `ui` and `androidApp`, theme, strings, sign-in, quick
   capture, settings, and the foreground session that keeps the mirror fresh; (2) Today and focus;
   (3) the end-of-session sheet and History.
-- **6c** — the Android parts: foreground service, live notification, end alarm, widget, tile,
-  share target, reconnect.
+- **6c** — the Android parts. Three steps: (1) the foreground service, live notification and end
+  alarm; (2) the widget, tile, share target and shortcuts; (3) reconnect with the app closed and
+  the battery guide.
 - **6d** — release: signed APK on GitHub Releases, in-app update check, README.
 
 Same conventions as §3.7 and §3.8. The api needs no change: the phone uses the existing
@@ -1726,6 +1727,13 @@ It does on the phone what the Rust tray clock does on the desktop.
   interaction, so Android's background start restriction does not block them. A timer started
   on another device shows on the phone when the app or the widget next opens; push (FCM) is
   left out of phase 6 (owner decision, 2026-12-20) and is a phase 7 candidate.
+- A button outside the app starts the service with its action (`getForegroundService`), so it
+  works when the process is gone. The service then waits for the stored session, and the action
+  runs only if the button's session is still the current one.
+- When the timer goes idle the notification leaves at once; the service stays 5 s longer to fetch
+  the finished session for the end-of-session sheet. The id of a focus waiting for its sheet is
+  stored on the phone, so the offer survives the end of the process.
+- A flow reminder that comes up with the app out of sight becomes a notification.
 - Doze may hold network access back. A missed presence ping only produces the neutral
   "sessizdi" line (§3.8); no time is lost.
 
@@ -1740,16 +1748,17 @@ It does on the phone what the Rust tray clock does on the desktop.
   does not repost every second. Flow counts up from now − focused time (never 3 h − remaining,
   §3.12); paused shows "‖ 12:34" with no chronometer.
 - Title: the task title or "Odak"; text: the phase. Actions: Duraklat / Devam et, +5 dk and Bitir
-  during focus; Molayı atla during a break. An action reaches the service through a broadcast
-  receiver and becomes the usual timer command (same `commandId` and `expectedVersion` rules);
-  without a network it joins the outbox.
+  during focus; Molayı atla during a break. An action becomes the usual timer
+  command (same `commandId` and `expectedVersion` rules); without a network it joins the outbox.
 - `POST_NOTIFICATIONS` is asked at the first focus start. Refusal leaves the app working;
   Ayarlar shows one line about it.
 
 **End of session (6c)** — an exact alarm at `endsAt` (`setExactAndAllowWhileIdle`,
 `USE_EXACT_ALARM`, the permission meant for timer apps) posts the completion notification even
 when the service is throttled: channel `session-end` with sound and vibration, deduplicated by
-`sessionId` as on the desktop. Tapping it opens the end-of-session sheet; its action is
+`sessionId` as on the desktop. The alarm runs on elapsed time, so changing the phone's clock does
+not move it; if the system holds it back, the service announces the end when it sees it. An
+announcement is withdrawn when the timer turns out to be paused or extended on another device. Tapping it opens the end-of-session sheet; its action is
 **Molaya başla**. The server still writes the completion (rule 4); the phone only announces it
 and then reads the snapshot.
 
@@ -1785,7 +1794,8 @@ from the browser, then open the APK).
 need no Android SDK; cloud sessions may not reach the SDK download host, so Android builds run
 in GitHub Actions. 6b–6c run `./gradlew check assemble`, which includes Android lint and the screen
 tests: the real `AppGraph` and screens on the JVM against an in-memory api
-(`-Pscreenshots=<dir>` also writes PNGs). The notification and
+(`-Pscreenshots=<dir>` also writes PNGs), and the service, notification and alarm on Robolectric
+against the same api (`ui/src/testSupport`). The notification and
 widget models are pure functions of the snapshot, unit tested. A `mobile.yml` workflow runs on
 changes to `mobile/`, `contract/` or `docs/openapi.json`. 6d: a tag builds a signed APK.
 

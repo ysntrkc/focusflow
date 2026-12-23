@@ -15,6 +15,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.ysntrkc.focusflow.api.generated.UserResponse
+import dev.ysntrkc.focusflow.ui.PhoneAccess
 import dev.ysntrkc.focusflow.ui.i18n.AppLocale
 import dev.ysntrkc.focusflow.ui.i18n.LocalStrings
 import dev.ysntrkc.focusflow.ui.kit.FocusCard
@@ -47,6 +49,7 @@ fun SettingsScreen(
     theme: ThemeChoice,
     locale: AppLocale,
     versionName: String,
+    phone: PhoneAccess?,
     onTheme: (ThemeChoice) -> Unit,
     onLocale: (AppLocale) -> Unit,
     onBack: () -> Unit,
@@ -85,6 +88,8 @@ fun SettingsScreen(
                 )
             }
         }
+
+        if (phone != null) NotificationsLine(phone)
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SectionTitle(strings.appearance)
@@ -125,5 +130,16 @@ fun SettingsScreen(
             dismissButton = { GhostButton(strings.cancel, { confirm = null }) },
             containerColor = Focus.colors.surface,
         )
+    }
+}
+
+@Composable
+private fun NotificationsLine(phone: PhoneAccess) {
+    val strings = LocalStrings.current
+    val off by phone.notificationsOff.collectAsState()
+    if (!off) return
+    FocusCard {
+        Text(strings.notificationsOff, style = MaterialTheme.typography.bodyLarge)
+        SecondaryButton(strings.openNotificationSettings, phone::openNotificationSettings, Modifier.fillMaxWidth().padding(top = 12.dp))
     }
 }

@@ -1,5 +1,6 @@
 package dev.ysntrkc.focusflow.timer
 
+import dev.ysntrkc.focusflow.api.generated.SettingsResponse
 import dev.ysntrkc.focusflow.api.generated.TimerMode
 import dev.ysntrkc.focusflow.api.generated.TimerPhase
 import dev.ysntrkc.focusflow.api.generated.TimerSnapshot
@@ -41,6 +42,13 @@ public fun focusProgress(snapshot: TimerSnapshot, nowMs: Long, lapMinutes: Int):
     }
     return elapsed.toFloat() / maxOf(1L, elapsed + clockSeconds(snapshot, nowMs))
 }
+
+/** The length of the break the timer suggests: a flow's own suggestion, or the user's setting. */
+public fun breakSeconds(snapshot: TimerSnapshot, settings: SettingsResponse?): Int =
+    snapshot.suggestedBreakSeconds ?: (60 * when (snapshot.suggestedNextPhase) {
+        TimerPhase.LONG_BREAK -> settings?.longBreakMinutes ?: 15
+        else -> settings?.shortBreakMinutes ?: 5
+    })
 
 /** The next reminder in flow, in focused minutes: after [focusMinutes], then every 25 minutes. */
 public fun nextFlowNudgeMinutes(elapsedMs: Long, focusMinutes: Int): Int {

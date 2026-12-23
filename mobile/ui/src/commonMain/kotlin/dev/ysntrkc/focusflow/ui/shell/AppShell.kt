@@ -33,6 +33,7 @@ import androidx.navigation.compose.rememberNavController
 import dev.ysntrkc.focusflow.app.Notice
 import dev.ysntrkc.focusflow.app.UserSession
 import dev.ysntrkc.focusflow.ui.AppPreferences
+import dev.ysntrkc.focusflow.ui.PhoneAccess
 import dev.ysntrkc.focusflow.ui.capture.CaptureDialog
 import dev.ysntrkc.focusflow.ui.focus.FocusScreen
 import dev.ysntrkc.focusflow.ui.focus.TimerBar
@@ -51,7 +52,13 @@ enum class Tab(val route: String) { TODAY("today"), FOCUS("focus"), HISTORY("his
 private const val SETTINGS = "settings"
 
 @Composable
-fun AppShell(session: UserSession, preferences: AppPreferences, versionName: String, signOut: suspend () -> Unit) {
+fun AppShell(
+    session: UserSession,
+    preferences: AppPreferences,
+    versionName: String,
+    phone: PhoneAccess?,
+    signOut: suspend () -> Unit,
+) {
     val strings by rememberUpdatedState(LocalStrings.current)
     val scope = rememberCoroutineScope()
     val navigation = rememberNavController()
@@ -99,6 +106,7 @@ fun AppShell(session: UserSession, preferences: AppPreferences, versionName: Str
                             theme = theme,
                             locale = locale,
                             versionName = versionName,
+                            phone = phone,
                             onTheme = preferences::setTheme,
                             onLocale = preferences::setLocale,
                             onBack = { navigation.popBackStack() },

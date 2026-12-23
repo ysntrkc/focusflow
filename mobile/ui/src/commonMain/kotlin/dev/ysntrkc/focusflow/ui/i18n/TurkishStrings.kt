@@ -142,6 +142,20 @@ object TurkishStrings : Strings {
     override val weekdays = listOf("Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar")
     override fun dateWithWeekday(date: String, weekday: String) = "$date $weekday"
 
+    override val timerChannel = "Zamanlayıcı"
+    override val endChannel = "Oturum sonu"
+    override val syncing = "Eşitleniyor…"
+    override val focusDone = "Odak tamamlandı"
+    override fun focusDoneBody(task: String?) =
+        if (task == null) "Nerede kaldığını not edebilirsin." else "$task: nerede kaldığını not edebilirsin."
+    override val flowCapped = "Akış 3 saat sınırında durdu"
+    override val breakDone = "Mola bitti"
+    override val breakDoneBody = "Hazır olduğunda yeni bir odak başlatabilirsin."
+    override val startBreak = "Molaya başla"
+    override val nudgeTitle = "Akış hatırlatması"
+    override val notificationsOff = "Bildirimler kapalı. Süre dolduğunda telefon haber veremez."
+    override val openNotificationSettings = "Bildirimleri aç"
+
     override val account = "Hesap"
     override val signOut = "Çıkış yap"
     override val signingOut = "Çıkış yapılıyor…"

@@ -1,6 +1,5 @@
 package dev.ysntrkc.focusflow.ui
 
-import androidx.room3.Room
 import dev.ysntrkc.focusflow.api.ApiJson
 import dev.ysntrkc.focusflow.api.ApiProblem
 import dev.ysntrkc.focusflow.api.Patch
@@ -27,7 +26,6 @@ import dev.ysntrkc.focusflow.api.generated.UserResponse
 import dev.ysntrkc.focusflow.api.generated.UserRole
 import dev.ysntrkc.focusflow.app.AppGraph
 import dev.ysntrkc.focusflow.data.db.FocusFlowDatabase
-import dev.ysntrkc.focusflow.data.db.buildFocusFlow
 import dev.ysntrkc.focusflow.timer.MachineDecision
 import dev.ysntrkc.focusflow.timer.MachineResult
 import dev.ysntrkc.focusflow.timer.ServerClock
@@ -55,8 +53,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.serializer
 import java.util.concurrent.CopyOnWriteArrayList
 
-/** A small in-memory api, so tests run the real app graph, database and screens end to end. */
-class Backend {
+/**
+ * A small in-memory api, so tests run the real app graph, database and screens end to end. The
+ * tests of ui (JVM) and androidApp (Robolectric) share it; each brings its own [database].
+ */
+class Backend(
+    private val database: FocusFlowDatabase,
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1)),
+) {
     /** Monday 21 December 2026, 10:00 in Istanbul. */
     @Volatile var now = parseInstant("2026-12-21T07:00:00Z")
     @Volatile var online = true
@@ -72,8 +76,6 @@ class Backend {
 
     private val engine = MockEngine { request -> if (online) handle(request) else error("offline") }
     private val http = createHttpClient(engine, "https://focusflow.test")
-    private val database: FocusFlowDatabase = Room.inMemoryDatabaseBuilder<FocusFlowDatabase>().buildFocusFlow()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
 
     val graph = AppGraph(http, MemoryTokenStore(), database, ServerClock({ now }, { now }), { now }, scope)
     val preferences = MemoryPreferences()

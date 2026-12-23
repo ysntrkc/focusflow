@@ -1,30 +1,51 @@
 package dev.ysntrkc.focusflow.android
 
 import android.app.Application
+import dev.ysntrkc.focusflow.android.timer.TimerSurfaces
 import dev.ysntrkc.focusflow.app.AppGraph
 import dev.ysntrkc.focusflow.platform.AndroidTokenStore
 import dev.ysntrkc.focusflow.platform.androidHttpClient
 import dev.ysntrkc.focusflow.platform.androidServerClock
 import dev.ysntrkc.focusflow.platform.openDatabase
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 
 /** Holds the one [AppGraph] of the process, so it outlives the activity. */
-class FocusFlowApplication : Application() {
+open class FocusFlowApplication : Application() {
     lateinit var graph: AppGraph
         private set
 
     val preferences: DevicePreferences by lazy { DevicePreferences(this) }
 
+    /** Everything the timer shows outside the app. */
+    lateinit var timer: TimerSurfaces
+        private set
+
+    val phone: AndroidPhoneAccess by lazy { AndroidPhoneAccess(this) }
+
     override fun onCreate() {
         super.onCreate()
-        graph = AppGraph(
-            http = androidHttpClient(BuildConfig.API_ORIGIN),
-            tokenStore = AndroidTokenStore(this),
-            database = openDatabase(this),
-            clock = androidServerClock(),
-            wallClockMs = System::currentTimeMillis,
-            scope = MainScope(),
-        )
+        val scope = MainScope()
+        graph = createGraph(scope)
+        timer = TimerSurfaces(this, graph, preferences, scope)
+        timer.start()
         graph.start()
+    }
+
+    /** Tests replace the network and the stores. */
+    protected open fun createGraph(scope: CoroutineScope) = AppGraph(
+        http = androidHttpClient(BuildConfig.API_ORIGIN),
+        tokenStore = AndroidTokenStore(this),
+        database = openDatabase(this),
+        clock = androidServerClock(),
+        wallClockMs = System::currentTimeMillis,
+        scope = scope,
+        finishedStore = PreferencesFinishedFocusStore(this),
+    )
+
+    fun setVisible(visible: Boolean) {
+        graph.setForeground(visible)
+        timer.setVisible(visible)
+        if (visible) phone.refresh()
     }
 }

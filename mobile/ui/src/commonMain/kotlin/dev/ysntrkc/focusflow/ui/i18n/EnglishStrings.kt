@@ -142,6 +142,20 @@ object EnglishStrings : Strings {
     override val weekdays = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
     override fun dateWithWeekday(date: String, weekday: String) = "$weekday $date"
 
+    override val timerChannel = "Timer"
+    override val endChannel = "End of session"
+    override val syncing = "Syncing…"
+    override val focusDone = "Focus complete"
+    override fun focusDoneBody(task: String?) =
+        if (task == null) "You can note where you left off." else "$task: you can note where you left off."
+    override val flowCapped = "Flow stopped at the 3-hour limit"
+    override val breakDone = "Break is over"
+    override val breakDoneBody = "Start a new focus when you are ready."
+    override val startBreak = "Start break"
+    override val nudgeTitle = "Flow reminder"
+    override val notificationsOff = "Notifications are off, so the phone cannot tell you when time is up."
+    override val openNotificationSettings = "Turn on notifications"
+
     override val account = "Account"
     override val signOut = "Sign out"
     override val signingOut = "Signing out…"

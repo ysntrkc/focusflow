@@ -163,6 +163,20 @@ interface Strings {
     val weekdays: List<String>
     fun dateWithWeekday(date: String, weekday: String): String
 
+    // Notifications
+    val timerChannel: String
+    val endChannel: String
+    val syncing: String
+    val focusDone: String
+    fun focusDoneBody(task: String?): String
+    val flowCapped: String
+    val breakDone: String
+    val breakDoneBody: String
+    val startBreak: String
+    val nudgeTitle: String
+    val notificationsOff: String
+    val openNotificationSettings: String
+
     // Settings
     val account: String
     val signOut: String

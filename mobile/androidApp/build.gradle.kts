@@ -32,6 +32,13 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
+    // The in-memory api of the screen tests.
+    sourceSets.named("test") { kotlin.directories += "../ui/src/testSupport/kotlin" }
+
     lint {
         warningsAsErrors = false
         abortOnError = true
@@ -41,4 +48,13 @@ android {
 dependencies {
     implementation(project(":ui"))
     implementation(libs.activity.compose)
+    implementation(libs.core)
+
+    testImplementation(libs.kotlin.test.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.ktor.client.mock)
+    testImplementation(libs.room.runtime)
+    testImplementation(libs.sqlite.framework)
 }

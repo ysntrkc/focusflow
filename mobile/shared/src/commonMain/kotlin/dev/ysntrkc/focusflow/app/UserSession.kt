@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
@@ -54,9 +55,9 @@ import kotlinx.coroutines.launch
 public enum class SyncStatus { SYNCING, SYNCED, OFFLINE, FAILED }
 
 /**
- * Everything one signed-in user works with. While the app is in the foreground it keeps the event
- * stream open, pings presence and runs the reconnect steps of §3.13; the foreground service takes
- * that over in 6c. The stream reopening after a drop is the signal that the network is back.
+ * Everything one signed-in user works with. While the app is visible or the timer service runs it
+ * keeps the event stream open, pings presence and runs the reconnect steps of §3.13. The stream
+ * reopening after a drop is the signal that the network is back.
  */
 public class UserSession internal constructor(
     public val user: UserResponse,
@@ -66,7 +67,9 @@ public class UserSession internal constructor(
     database: FocusFlowDatabase,
     internal val clock: ServerClock,
     wallClockMs: () -> Long,
-    private val foreground: Flow<Boolean>,
+    private val visible: StateFlow<Boolean>,
+    service: Flow<Boolean>,
+    finishedStore: FinishedFocusStore,
     parent: CoroutineScope,
 ) {
     internal val scope: CoroutineScope =
@@ -96,6 +99,11 @@ public class UserSession internal constructor(
 
     /** Messages to show once, for a single collector. */
     public val notices: Flow<Notice> = _notices.receiveAsFlow()
+
+    private val _backgroundNudges = Channel<Int>(Channel.CONFLATED)
+
+    /** Flow reminders (focused minutes) that came up with the app out of sight, for a notification. */
+    public val backgroundNudges: Flow<Int> = _backgroundNudges.receiveAsFlow()
 
     public val pendingCaptures: StateFlow<Int> = captures.pendingCount.stateIn(scope, SharingStarted.Eagerly, 0)
 
@@ -134,7 +142,8 @@ public class UserSession internal constructor(
     private val finishedFocus = FinishedFocusTracker(
         timer.snapshot,
         sessions,
-        timer,
+        timer::distractionsIn,
+        timer::isFiveMinuteStart,
         refresh = {
             quietly {
                 mirror.refreshSessions()
@@ -142,13 +151,18 @@ public class UserSession internal constructor(
             }
         },
         scope,
+        finishedStore,
+        visible = { visible.value },
     )
 
     /** The focus that just ended, until [dismissFinishedFocus]. */
     public val finished: StateFlow<FinishedFocus?> = finishedFocus.finished
 
     init {
-        scope.launch { foreground.distinctUntilChanged().collectLatest { visible -> if (visible) runForeground() } }
+        scope.launch {
+            combine(visible, service) { seen, running -> seen || running }.distinctUntilChanged()
+                .collectLatest { awake -> if (awake) runAwake() }
+        }
     }
 
     /** True while time or captures on this phone have not reached the server yet. */
@@ -187,7 +201,13 @@ public class UserSession internal constructor(
     }
 
     internal fun notify(notice: Notice) {
-        _notices.trySend(notice)
+        when {
+            visible.value -> _notices.trySend(notice)
+            notice is Notice.FlowNudge -> _backgroundNudges.trySend(notice.minutes)
+            // The notification already shows the state that stands; later the message would be stale.
+            notice == Notice.TimerConflict -> Unit
+            else -> _notices.trySend(notice)
+        }
     }
 
     /** Runs an online-only edit; true when it went through. A failure becomes a notice. */
@@ -222,14 +242,16 @@ public class UserSession internal constructor(
         }
     }
 
-    private suspend fun runForeground(): Unit = coroutineScope {
+    private suspend fun runAwake(): Unit = coroutineScope {
         clock.markResyncPending()
         refresh()
+        // Opening the app while the service runs refreshes the copy as well.
+        launch { visible.drop(1).collect { if (it) refresh() } }
         launch { for (request in syncRequests) sync() }
         launch { followStream() }
         launch { coordinator.runPresence(timerRepository.snapshot.map { it?.status }) }
         launch { retryUnsentWork() }
-        launch { timer.runWhileVisible() }
+        launch { timer.runWhileAwake() }
         launch { today.drop(1).collect { refresh() } }
     }
 
