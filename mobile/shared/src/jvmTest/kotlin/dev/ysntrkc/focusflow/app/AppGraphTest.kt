@@ -31,10 +31,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -58,7 +58,8 @@ class AppGraphTest {
 
     @AfterTest
     fun close() {
-        scope.cancel()
+        // Work still finishing against a closed database would fail whichever test runs next.
+        runBlocking { scope.coroutineContext.job.cancelAndJoin() }
         db.close()
     }
 

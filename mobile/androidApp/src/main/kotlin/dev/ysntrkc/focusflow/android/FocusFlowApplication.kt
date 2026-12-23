@@ -5,6 +5,7 @@ import dev.ysntrkc.focusflow.android.sync.sendLaterWhenUnsent
 import dev.ysntrkc.focusflow.android.sync.watchNetwork
 import dev.ysntrkc.focusflow.android.timer.TimerSurfaces
 import dev.ysntrkc.focusflow.app.AppGraph
+import dev.ysntrkc.focusflow.app.UpdateCheck
 import dev.ysntrkc.focusflow.platform.AndroidTokenStore
 import dev.ysntrkc.focusflow.platform.androidHttpClient
 import dev.ysntrkc.focusflow.platform.androidServerClock
@@ -26,6 +27,12 @@ open class FocusFlowApplication : Application() {
         private set
 
     val phone: AndroidPhoneAccess by lazy { AndroidPhoneAccess(this) }
+
+    /** Null in debug builds: a release has another signature and cannot be installed over them. */
+    val updates: UpdateCheck? by lazy {
+        if (BuildConfig.DEBUG) null
+        else UpdateCheck(androidHttpClient(BuildConfig.API_ORIGIN), BuildConfig.VERSION_NAME, PreferencesDismissedUpdateStore(this), System::currentTimeMillis)
+    }
 
     private val scope = MainScope()
 
@@ -56,6 +63,8 @@ open class FocusFlowApplication : Application() {
     fun setVisible(visible: Boolean) {
         graph.setForeground(visible)
         timer.setVisible(visible)
-        if (visible) phone.refresh()
+        if (!visible) return
+        phone.refresh()
+        updates?.let { scope.launch { it.check() } }
     }
 }

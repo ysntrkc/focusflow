@@ -1,7 +1,10 @@
 package dev.ysntrkc.focusflow.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.SkikoComposeUiTest
@@ -16,6 +19,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.room3.Room
+import dev.ysntrkc.focusflow.app.UpdateCheck
 import dev.ysntrkc.focusflow.data.db.FocusFlowDatabase
 import dev.ysntrkc.focusflow.data.db.buildFocusFlow
 import java.io.File
@@ -23,13 +27,17 @@ import javax.imageio.ImageIO
 
 /** Runs the whole app on a phone-sized canvas (412×892 dp) against a [Backend]. */
 @OptIn(ExperimentalTestApi::class)
-fun appTest(prepare: Backend.() -> Unit = {}, phone: PhoneAccess? = null, test: suspend AppRobot.() -> Unit) {
+fun appTest(prepare: Backend.() -> Unit = {}, phone: PhoneAccess? = null, updates: UpdateCheck? = null, uris: UriHandler? = null, test: suspend AppRobot.() -> Unit) {
     val backend = Backend(Room.inMemoryDatabaseBuilder<FocusFlowDatabase>().buildFocusFlow()).apply(prepare)
     try {
         runSkikoComposeUiTest(size = Size(824f, 1784f), density = Density(2f)) {
             backend.graph.start()
             backend.graph.setForeground(true)
-            setContent { FocusFlowApp(backend.graph, backend.preferences, "0.1.0", phone) }
+            setContent {
+                CompositionLocalProvider(LocalUriHandler provides (uris ?: LocalUriHandler.current)) {
+                    FocusFlowApp(backend.graph, backend.preferences, "0.1.0", phone, updates)
+                }
+            }
             AppRobot(this, backend).test()
         }
     } finally {

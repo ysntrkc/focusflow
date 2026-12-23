@@ -19,13 +19,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.ysntrkc.focusflow.app.SyncStatus
+import dev.ysntrkc.focusflow.app.UpdateCheck
 import dev.ysntrkc.focusflow.timer.FailedOfflineSync
 import dev.ysntrkc.focusflow.timer.OfflineTimer
 import dev.ysntrkc.focusflow.timer.parseInstant
@@ -79,6 +83,21 @@ private fun RowScope.BarItem(icon: ImageVector, label: String, selected: Boolean
     ) {
         Icon(icon, null, Modifier.size(22.dp), color)
         Text(label, Modifier.padding(top = 2.dp), color, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+/** A newer version to download; closing it lasts until the next version, and Ayarlar keeps the offer. */
+@Composable
+fun UpdateBanner(updates: UpdateCheck) {
+    val strings = LocalStrings.current
+    val uris = LocalUriHandler.current
+    val update = updates.available.collectAsState().value ?: return
+    val dismissed by updates.dismissedVersion.collectAsState()
+    if (update.version == dismissed) return
+    Row(Modifier.fillMaxWidth().background(Focus.colors.hemaSoft).padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(strings.updateReady(update.version), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        GhostButton(strings.download, { runCatching { uris.openUri(update.downloadUrl) } }, color = Focus.colors.hema)
+        IconAction(Icons.Close, strings.close, updates::dismiss)
     }
 }
 

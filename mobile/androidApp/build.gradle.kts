@@ -3,6 +3,11 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+// One place for the version: the release tag must match it (.github/workflows/mobile.yml).
+val appVersion = providers.gradleProperty("appVersion").get()
+// Set by the release workflow; without it the release build stays unsigned.
+val keystoreFile = providers.environmentVariable("ANDROID_KEYSTORE_FILE").orNull
+
 android {
     namespace = "dev.ysntrkc.focusflow.android"
     compileSdk {
@@ -15,11 +20,23 @@ android {
         applicationId = "dev.ysntrkc.focusflow"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersion.split(".").map(String::toInt).let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }
+        versionName = appVersion
         // Another server for local work: ./gradlew :androidApp:installDebug -PapiOrigin=https://…
         val apiOrigin = providers.gradleProperty("apiOrigin").getOrElse("https://focusflow.ysntrkc.dev")
         buildConfigField("String", "API_ORIGIN", "\"$apiOrigin\"")
+    }
+
+    if (keystoreFile != null) {
+        val keystorePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").get()
+        val release = signingConfigs.create("release") {
+            storeFile = file(keystoreFile)
+            storePassword = keystorePassword
+            keyAlias = "focusflow"
+            // A PKCS12 keystore has one password for the file and the key.
+            keyPassword = keystorePassword
+        }
+        buildTypes.named("release") { signingConfig = release }
     }
 
     buildFeatures {

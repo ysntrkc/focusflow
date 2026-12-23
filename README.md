@@ -6,6 +6,8 @@ quick capture, weekly summary. Invite-only.
 
 - Design and roadmap: [docs/focusflow-design.md](docs/focusflow-design.md)
 - API: [api/README.md](api/README.md)
+- Desktop (macOS, Windows): [desktop/README.md](desktop/README.md)
+- Android: [mobile/README.md](mobile/README.md)
 - Web: `cd web && npm ci && npm run dev` (proxies `/api` to `localhost:8080`)
 
 ## CLI (`tools/ff.py`)

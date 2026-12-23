@@ -169,6 +169,10 @@ object EnglishStrings : Strings {
     override val autostartHint = "Find FocusFlow in the list and turn it on."
     override val understood = "OK"
 
+    override fun updateReady(version: String) = "New version: $version"
+    override val download = "Download"
+    override val updateHint = "When the download ends, open the file from its notification to install it. Your data and sign-in stay."
+
     override val account = "Account"
     override val signOut = "Sign out"
     override val signingOut = "Signing out…"

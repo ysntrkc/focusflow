@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
                 val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
                 enableEdgeToEdge(style, style)
             }
-            FocusFlowApp(app.graph, app.preferences, BuildConfig.VERSION_NAME, app.phone)
+            FocusFlowApp(app.graph, app.preferences, BuildConfig.VERSION_NAME, app.phone, app.updates)
         }
         // Not after a rotation, which delivers the same intent again.
         if (savedInstanceState == null) startFromShortcut(intent)
