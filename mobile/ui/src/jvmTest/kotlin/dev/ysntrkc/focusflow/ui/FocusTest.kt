@@ -100,6 +100,7 @@ class FocusTest {
         waitForText("Duraklat")
         backend.now += 10 * 60_000
         click("Bitir")
+        click("Atla")
         waitForText("Kısa mola başlat")
         screenshot("focus-break-offer")
         click("Kısa mola başlat")
@@ -148,6 +149,7 @@ class FocusTest {
         waitForText("Duraklat")
         backend.now += 61_000
 
+        click("Atla")
         waitForText("Kısa mola başlat")
         assertEquals(60, backend.sessions.single().focusedSeconds)
     }

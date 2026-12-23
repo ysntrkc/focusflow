@@ -59,11 +59,19 @@ public class TimerController internal constructor(
         combine(snapshot, distractionCounts) { timer, counts -> counts[timer?.sessionId] ?: 0 }
             .stateIn(scope, SharingStarted.Eagerly, 0)
 
+    private val fiveMinuteStarts = MutableStateFlow(emptySet<String>())
+
+    internal fun distractionsIn(sessionId: String): Int = distractionCounts.value[sessionId] ?: 0
+
+    internal fun isFiveMinuteStart(sessionId: String): Boolean = sessionId in fiveMinuteStarts.value
+
     /** Server time, which every countdown is measured against. */
     public fun nowMs(): Long = clock.serverNow()
 
     /** Starts a focus of [minutes]; null starts flow. */
     public fun startFocus(minutes: Int?, taskId: String?, intent: String? = null) {
+        val id = ids.next()
+        if (minutes == FinishedFocusTracker.FIVE_MINUTES) fiveMinuteStarts.value += id
         send(TimerCommandType.START) {
             it.copy(
                 phase = TimerPhase.FOCUS,
@@ -71,7 +79,7 @@ public class TimerController internal constructor(
                 durationSeconds = minutes?.let { value -> value * 60 },
                 taskId = taskId,
                 intent = intent?.trim()?.ifEmpty { null },
-                sessionId = ids.next(),
+                sessionId = id,
             )
         }
     }

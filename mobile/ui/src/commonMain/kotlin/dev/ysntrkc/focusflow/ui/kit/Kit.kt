@@ -160,6 +160,20 @@ private fun RowScope.Segment(label: String, selected: Boolean, onClick: () -> Un
     }
 }
 
+/** One option among others that stand apart from each other. */
+@Composable
+fun Choice(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier.heightIn(min = 44.dp).clip(ControlShape)
+            .background(if (selected) Focus.colors.hemaSoft else Focus.colors.surface)
+            .border(1.dp, if (selected) Focus.colors.hema else Focus.colors.line, ControlShape)
+            .selectable(selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = 14.dp),
+        Alignment.Center,
+    ) {
+        Text(label, color = if (selected) Focus.colors.hema else Focus.colors.ink, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
 @Composable
 fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedContainerColor = Focus.colors.surface,

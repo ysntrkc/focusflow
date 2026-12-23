@@ -122,6 +122,39 @@ interface Strings {
     val askInAWeek: String
     val thisWeek: String
 
+    // End of a session and History
+    val finishedTitle: String
+    val editSessionTitle: String
+    val skip: String
+    val saving: String
+    val howWasFocus: String
+    val distractionsLabel: String
+    val fewerDistractions: String
+    val moreDistractions: String
+    val resumePlaceholder: String
+    val returnLink: String
+    fun flowCutoff(time: String): String
+    fun deviceQuiet(time: String): String
+    val trim: String
+    fun starterDone(minutes: Int): String
+    val sessionConflict: String
+    fun currentNote(note: String): String
+    val emptyNote: String
+    val loadCurrent: String
+    val keepDraft: String
+    fun historyEmpty(days: Long): String
+    val historyEmptyHint: String
+    fun total(duration: String): String
+    val endedEarly: String
+    fun rating(value: Int): String
+    fun distractionCount(count: Int): String
+    val overlapping: String
+    val keepSession: String
+    val delete: String
+    val deletedTask: String
+    val deleteSessionTitle: String
+    val deleteSessionBody: String
+
     // Dates and durations
     fun minutesShort(minutes: Long): String
     fun hoursShort(hours: String): String

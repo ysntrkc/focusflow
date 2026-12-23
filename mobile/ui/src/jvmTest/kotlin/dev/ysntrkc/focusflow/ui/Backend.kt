@@ -9,13 +9,19 @@ import dev.ysntrkc.focusflow.api.createHttpClient
 import dev.ysntrkc.focusflow.api.generated.CreateTaskRequest
 import dev.ysntrkc.focusflow.api.generated.DayPlanResponse
 import dev.ysntrkc.focusflow.api.generated.ReplaceDayPlanRequest
+import dev.ysntrkc.focusflow.api.generated.ResolveSessionAction
+import dev.ysntrkc.focusflow.api.generated.ResolveSessionRequest
+import dev.ysntrkc.focusflow.api.generated.SegmentResponse
+import dev.ysntrkc.focusflow.api.generated.SessionOutcome
 import dev.ysntrkc.focusflow.api.generated.SessionResponse
 import dev.ysntrkc.focusflow.api.generated.SessionSource
 import dev.ysntrkc.focusflow.api.generated.SettingsResponse
 import dev.ysntrkc.focusflow.api.generated.TaskResponse
 import dev.ysntrkc.focusflow.api.generated.TaskStatus
 import dev.ysntrkc.focusflow.api.generated.TimerCommand
+import dev.ysntrkc.focusflow.api.generated.TimerMode
 import dev.ysntrkc.focusflow.api.generated.TokenPairResponse
+import dev.ysntrkc.focusflow.api.generated.UpdateSessionRequest
 import dev.ysntrkc.focusflow.api.generated.UpdateTaskRequest
 import dev.ysntrkc.focusflow.api.generated.UserResponse
 import dev.ysntrkc.focusflow.api.generated.UserRole
@@ -61,6 +67,7 @@ class Backend {
     val sessions = CopyOnWriteArrayList<SessionResponse>()
     @Volatile var plan: List<String> = emptyList()
     @Volatile var timer = TimerMachine.initialState()
+    val sessionEdits = CopyOnWriteArrayList<UpdateSessionRequest>()
     val commands = CopyOnWriteArrayList<TimerCommand>()
 
     private val engine = MockEngine { request -> if (online) handle(request) else error("offline") }
@@ -82,6 +89,15 @@ class Backend {
             title = title, updatedAt = formatInstant(now), version = 1,
         ).edit().also { tasks += it }
 
+    /** A stored focus that started at [start] (an instant) and lasted [minutes]. */
+    fun session(id: String, start: String, minutes: Int, taskId: String? = null, edit: SessionResponse.() -> SessionResponse = { this }) {
+        val end = formatInstant(parseInstant(start) + minutes * 60_000L)
+        sessions += SessionResponse(
+            endedAt = end, focusedSeconds = minutes * 60L, id = id, mode = TimerMode.TIMED, outcome = SessionOutcome.COMPLETED, overlaps = false,
+            segments = listOf(SegmentResponse(endedAt = end, startedAt = start, taskId = taskId)), source = SessionSource.LIVE, startedAt = start, version = 1,
+        ).edit()
+    }
+
     private fun MockRequestHandleScope.handle(request: HttpRequestData): HttpResponseData {
         val path = request.url.encodedPath.removePrefix("/api/v1/")
         return when {
@@ -100,6 +116,7 @@ class Backend {
             path == "tasks" -> ok(tasks.toList())
             path.startsWith("tasks/") -> editTask(path.removePrefix("tasks/"), body(request))
             path == "sessions" -> ok(sessions.toList())
+            path.startsWith("sessions/") -> editSession(path.removePrefix("sessions/"), request)
             path == "projects" || path == "tags" -> json("[]")
             path.startsWith("day-plans/") && request.method == HttpMethod.Put -> {
                 plan = body<ReplaceDayPlanRequest>(request).taskIds
@@ -139,6 +156,41 @@ class Backend {
             version = task.version + 1,
         )
         return ok(tasks[index])
+    }
+
+    /** As SessionService: a stale version is refused, notes are copied to the last task. */
+    private fun MockRequestHandleScope.editSession(path: String, request: HttpRequestData): HttpResponseData {
+        val index = sessions.indexOfFirst { it.id == path.substringBefore('/') }
+        if (index < 0) return problem(404, "No session $path")
+        val session = sessions[index]
+        if (request.headers["If-Match"] != "${session.version}") return problem(409, "Version conflict")
+        val next = session.version + 1
+        when {
+            request.method == HttpMethod.Delete -> sessions.removeAt(index)
+            path.endsWith("/resolve") -> when (body<ResolveSessionRequest>(request).action) {
+                ResolveSessionAction.KEEP -> sessions[index] = session.copy(overlaps = false, version = next)
+                ResolveSessionAction.DISCARD -> sessions.removeAt(index)
+            }
+            path.endsWith("/trim") -> {
+                val cutoff = session.attendedUntil!!
+                val seconds = (parseInstant(cutoff) - parseInstant(session.startedAt)) / 1000
+                sessions[index] = session.copy(endedAt = cutoff, attendedUntil = null, focusedSeconds = seconds, version = next)
+            }
+            else -> {
+                val edit = body<UpdateSessionRequest>(request)
+                sessionEdits += edit
+                fun <T> Patch<T>.or(current: T): T = if (this is Patch.Value) value else current
+                val edited = session.copy(
+                    resumeNote = edit.resumeNote.or(session.resumeNote), returnLink = edit.returnLink.or(session.returnLink),
+                    rating = edit.rating.or(session.rating), distractions = edit.distractions.or(session.distractions), version = next,
+                )
+                sessions[index] = edited
+                val task = tasks.indexOfFirst { it.id == session.segments.last().taskId }
+                if (task >= 0) tasks[task] = tasks[task].copy(resumeNote = edited.resumeNote, returnLink = edited.returnLink)
+                return ok(edited)
+            }
+        }
+        return respond("", HttpStatusCode.NoContent)
     }
 
     private inline fun <reified T> body(request: HttpRequestData): T =
