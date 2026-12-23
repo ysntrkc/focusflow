@@ -181,6 +181,16 @@ interface Strings {
     val quickAdd: String
     fun until(time: String): String
 
+    // Background guide
+    val backgroundTitle: String
+    val backgroundBody: String
+    val batteryStep: String
+    val batteryStepDone: String
+    val batteryHint: String
+    val autostartStep: String
+    val autostartHint: String
+    val understood: String
+
     // Settings
     val account: String
     val signOut: String

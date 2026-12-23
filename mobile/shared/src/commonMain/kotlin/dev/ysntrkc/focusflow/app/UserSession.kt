@@ -92,6 +92,7 @@ public class UserSession internal constructor(
     private val coordinator = SyncCoordinator(api, timerRepository, offline, captures, mirror)
     private val stream = EventStream(http, auth, fetchTimer = api::timer, nowMs = wallClockMs)
 
+    private val networks = MutableStateFlow(0)
     private val syncRequests = Channel<Unit>(Channel.CONFLATED)
     private val _syncStatus = MutableStateFlow(SyncStatus.SYNCING)
     public val syncStatus: StateFlow<SyncStatus> = _syncStatus.asStateFlow()
@@ -169,6 +170,24 @@ public class UserSession internal constructor(
             combine(visible, service) { seen, running -> seen || running }.distinctUntilChanged()
                 .collectLatest { awake -> if (awake) runAwake() }
         }
+    }
+
+    /** True while something here still has to be sent; offline sessions the server refused do not count. */
+    public val unsentWork: Flow<Boolean> =
+        combine(timerRepository.offlineData, captures.pendingCount) { offline, waiting -> offline.outbox != null || waiting > 0 }
+            .distinctUntilChanged()
+
+    /** One run of the reconnect steps with the app closed; true when the server was reached. */
+    public suspend fun syncNow(): Boolean {
+        clock.markResyncPending()
+        sync()
+        return syncStatus.value == SyncStatus.SYNCED
+    }
+
+    /** The old connection may hang without an error after a change of network, so the stream starts over. */
+    internal fun networkReturned() {
+        networks.value += 1
+        refresh()
     }
 
     /** True while time or captures on this phone have not reached the server yet. */
@@ -265,7 +284,7 @@ public class UserSession internal constructor(
         // Opening the app while the service runs refreshes the copy as well.
         launch { visible.drop(1).collect { if (it) refresh() } }
         launch { for (request in syncRequests) sync() }
-        launch { followStream() }
+        launch { networks.collectLatest { followStream() } }
         launch { coordinator.runPresence(timerRepository.snapshot.map { it?.status }) }
         launch { retryUnsentWork() }
         launch { timer.runWhileAwake() }

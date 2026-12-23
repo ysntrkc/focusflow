@@ -41,6 +41,7 @@ import dev.ysntrkc.focusflow.ui.history.HistoryScreen
 import dev.ysntrkc.focusflow.ui.i18n.LocalStrings
 import dev.ysntrkc.focusflow.ui.i18n.Strings
 import dev.ysntrkc.focusflow.ui.session.FinishedFocusSheet
+import dev.ysntrkc.focusflow.ui.settings.BackgroundGuide
 import dev.ysntrkc.focusflow.ui.settings.SettingsScreen
 import dev.ysntrkc.focusflow.ui.theme.Focus
 import dev.ysntrkc.focusflow.ui.today.TodayScreen
@@ -118,6 +119,8 @@ fun AppShell(
             }
         }
     }
+
+    phone?.let { BackgroundGuide(it) }
 
     // A line being typed is not interrupted; the sheet waits for the dialog to close.
     if (!capturing) FinishedFocusSheet(session) { navigation.openTab(Tab.FOCUS) }

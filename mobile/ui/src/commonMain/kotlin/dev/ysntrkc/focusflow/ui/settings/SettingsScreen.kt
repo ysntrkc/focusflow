@@ -89,7 +89,10 @@ fun SettingsScreen(
             }
         }
 
-        if (phone != null) NotificationsLine(phone)
+        if (phone != null) {
+            NotificationsLine(phone)
+            BackgroundSection(phone)
+        }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SectionTitle(strings.appearance)

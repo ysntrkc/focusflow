@@ -71,13 +71,7 @@ class ShellTest {
 
     @Test
     fun should_say_in_settings_that_notifications_are_off() {
-        val phone = object : PhoneAccess {
-            override val notificationsOff = MutableStateFlow(true)
-
-            override fun openNotificationSettings() {
-                notificationsOff.value = false
-            }
-        }
+        val phone = FakePhone(notificationsOff = true)
         appTest(phone = phone) {
             signIn()
             waitForText("Geçmiş")
@@ -86,6 +80,24 @@ class ShellTest {
             screenshot("settings-notifications-off")
             click("Bildirimleri aç")
             waitUntilGone("Bildirimleri aç")
+        }
+    }
+
+    @Test
+    fun should_guide_to_the_battery_settings_once() {
+        val phone = FakePhone(background = BackgroundAccess(unrestricted = false, hasAutostart = true))
+        appTest(phone = phone) {
+            signIn()
+            waitForText("Sayaç arka planda durmasın")
+            screenshot("background-guide")
+            click("Pil kısıtlamasını kaldır")
+            waitForText("Pil kısıtlaması yok")
+            click("Tamam")
+            waitUntilGone("Sayaç arka planda durmasın")
+
+            ui.onNodeWithContentDescription("Ayarlar").performClick()
+            waitForText("Otomatik başlatmayı aç")
+            screenshot("settings-background")
         }
     }
 
@@ -112,5 +124,25 @@ class ShellTest {
         click("Vazgeç")
         waitUntilGone("Çıkış yapılsın mı?")
         waitForText("deniz@example.com")
+    }
+}
+
+private class FakePhone(notificationsOff: Boolean = false, background: BackgroundAccess? = null) : PhoneAccess {
+    override val notificationsOff = MutableStateFlow(notificationsOff)
+    override val background = MutableStateFlow(background)
+    override val guideDue = MutableStateFlow(true)
+
+    override fun openNotificationSettings() {
+        notificationsOff.value = false
+    }
+
+    override fun openBatterySettings() {
+        background.value = background.value?.copy(unrestricted = true)
+    }
+
+    override fun openAutostartSettings() = Unit
+
+    override fun closeGuide() {
+        guideDue.value = false
     }
 }
