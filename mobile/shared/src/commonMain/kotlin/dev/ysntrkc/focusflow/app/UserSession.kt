@@ -50,6 +50,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** How the local copy stands against the server. */
 public enum class SyncStatus { SYNCING, SYNCED, OFFLINE, FAILED }
@@ -135,6 +136,11 @@ public class UserSession internal constructor(
     public val plannedToday: StateFlow<List<String>?> =
         today.flatMapLatest(mirror::dayPlan).map { it?.taskIds }.stateIn(scope, SharingStarted.Eagerly, null)
 
+    /** Today's first open task, one tap away from focus; null when there is none or it is not read yet. */
+    public val nextTask: Flow<TaskResponse?> = combine(plannedToday, tasks, today) { planned, tasks, date ->
+        if (planned == null || tasks == null) null else todayPlan(planned, tasks, date).next
+    }
+
     public val dayTasks: DayTasks = DayTasks(api, mirror, scope, { today.value }, ::edit)
 
     public val sessionEdits: SessionEdits = SessionEdits(api, mirror, scope, ::attempt, ::quietly, ::notify)
@@ -183,6 +189,17 @@ public class UserSession internal constructor(
             notify(if (waiting) Notice.CaptureQueued else Notice.CaptureAdded)
             if (!waiting) quietly { mirror.refreshTasks() }
         }
+    }
+
+    /** As [capture], for a dialog outside the app: true when the server has it, false when it waits here. */
+    public suspend fun captureOutside(title: String): Boolean {
+        val id = captures.enqueue(title)
+        val sending = scope.launch {
+            captures.flush()
+            quietly { mirror.refreshTasks() }
+        }
+        withTimeoutOrNull(CAPTURE_WAIT_MS) { sending.join() }
+        return !captures.isPending(id)
     }
 
     public fun dismissFinishedFocus(): Unit = finishedFocus.dismiss()
@@ -314,6 +331,7 @@ public class UserSession internal constructor(
     public companion object {
         public const val DEFAULT_TIME_ZONE: String = "Europe/Istanbul"
         public const val DEFAULT_FOCUS_MINUTES: Int = 25
+        private const val CAPTURE_WAIT_MS = 4_000L
         private const val MINUTE_MS = 60_000L
         private const val OFFLINE_AFTER_MS = 4_000L
         private const val RETRY_UNSENT_MS = 15_000L

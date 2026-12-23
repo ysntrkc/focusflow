@@ -61,7 +61,7 @@ class TimerService : Service() {
             busy.update { it + 1 }
             scope.launch {
                 try {
-                    perform(action, intent.getStringExtra(SESSION))
+                    perform(action, intent.getStringExtra(SESSION), intent.getStringExtra(TASK))
                 } finally {
                     busy.update { it - 1 }
                 }
@@ -118,7 +118,7 @@ class TimerService : Service() {
         }
     }
 
-    private suspend fun perform(action: TimerAction, sessionId: String?) {
+    private suspend fun perform(action: TimerAction, sessionId: String?, taskId: String?) {
         val state = withTimeoutOrNull(START_TIMEOUT_MS) { app.graph.state.first { it != AppState.Loading } }
         val session = (state as? AppState.SignedIn)?.session ?: return
         val timer = withTimeoutOrNull(FIRST_SYNC_MS) { session.timer.snapshot.first { it != null } } ?: return
@@ -126,6 +126,8 @@ class TimerService : Service() {
         if (action == TimerAction.START_BREAK) {
             app.timer.notifications.cancelEnd()
             startBreak(session, sessionId)
+        } else if (action == TimerAction.START_FOCUS) {
+            if (!timer.isActive) startFocus(session, taskId)
         } else if (timer.sessionId == sessionId && action.fits(timer)) {
             when (action) {
                 TimerAction.PAUSE -> session.timer.pause()
@@ -133,10 +135,19 @@ class TimerService : Service() {
                 TimerAction.EXTEND -> session.timer.extend()
                 TimerAction.FINISH -> session.timer.finish()
                 TimerAction.SKIP_BREAK -> session.timer.skipBreak()
-                TimerAction.START_BREAK -> Unit
+                TimerAction.START_BREAK, TimerAction.START_FOCUS -> Unit
             }
         }
         session.timer.pending.first { !it }
+    }
+
+    /** [taskId] is the task the button showed; the tile and the shortcut take today's first one. */
+    private suspend fun startFocus(session: UserSession, taskId: String?) {
+        val tasks = withTimeoutOrNull(LOCAL_READ_MS) { session.tasks.first { it != null } }.orEmpty()
+        withTimeoutOrNull(LOCAL_READ_MS) { session.plannedToday.first { it != null } }
+        val task = tasks.find { it.id == taskId } ?: session.nextTask.first()
+        val minutes = task?.focusMinutes ?: session.settings.value?.focusMinutes ?: UserSession.DEFAULT_FOCUS_MINUTES
+        session.timer.startFocus(minutes, task?.id)
     }
 
     /** The phone may not know yet that the focus it announced has ended; the break waits for that. */
@@ -150,24 +161,29 @@ class TimerService : Service() {
     companion object {
         private const val TAG = "TimerService"
         private const val SESSION = "sessionId"
+        private const val TASK = "taskId"
+        private const val LOCAL_READ_MS = 2_000L
         private const val START_TIMEOUT_MS = 30_000L
         private const val FIRST_SYNC_MS = 10_000L
         private const val END_TIMEOUT_MS = 20_000L
         private const val LINGER_MS = 5_000L
 
-        /** Starts the service if the system allows it now. */
-        fun start(context: Context) {
-            try {
-                ContextCompat.startForegroundService(context, Intent(context, TimerService::class.java))
-            } catch (e: IllegalStateException) {
-                Log.w(TAG, "The system refused to start the service", e)
-            }
+        /** Starts the service; false when the system does not allow it now. */
+        fun start(context: Context, intent: Intent = Intent(context, TimerService::class.java)): Boolean = try {
+            ContextCompat.startForegroundService(context, intent)
+            true
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "The system refused to start the service", e)
+            false
         }
+
+        fun actionIntent(context: Context, action: TimerAction, sessionId: String?, taskId: String? = null): Intent =
+            Intent(context, TimerService::class.java).setAction(action.name).putExtra(SESSION, sessionId).putExtra(TASK, taskId)
 
         fun pendingAction(context: Context, action: TimerAction, sessionId: String?): PendingIntent = PendingIntent.getForegroundService(
             context,
             0,
-            Intent(context, TimerService::class.java).setAction(action.name).putExtra(SESSION, sessionId),
+            actionIntent(context, action, sessionId),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
     }

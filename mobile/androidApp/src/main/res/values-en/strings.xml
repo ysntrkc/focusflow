@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_label">Focus</string>
+    <string name="capture_label">Add to FocusFlow</string>
+    <string name="widget_small">Timer</string>
+    <string name="widget_medium">Timer and next task</string>
+    <string name="widget_small_description">Shows the time; starts, pauses and resumes a focus.</string>
+    <string name="widget_medium_description">The time, today\'s first task and quick add.</string>
+</resources>

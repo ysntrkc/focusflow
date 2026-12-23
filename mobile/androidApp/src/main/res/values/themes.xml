@@ -4,4 +4,11 @@
     <style name="Theme.FocusFlow" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">#F4F5F8</item>
     </style>
+
+    <!-- Only the dialog is drawn; the screen behind it stays visible. -->
+    <style name="Theme.FocusFlow.Dialog" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
 </resources>

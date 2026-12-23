@@ -8,7 +8,9 @@ import dev.ysntrkc.focusflow.platform.androidHttpClient
 import dev.ysntrkc.focusflow.platform.androidServerClock
 import dev.ysntrkc.focusflow.platform.openDatabase
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
 
 /** Holds the one [AppGraph] of the process, so it outlives the activity. */
 open class FocusFlowApplication : Application() {
@@ -23,9 +25,10 @@ open class FocusFlowApplication : Application() {
 
     val phone: AndroidPhoneAccess by lazy { AndroidPhoneAccess(this) }
 
+    private val scope = MainScope()
+
     override fun onCreate() {
         super.onCreate()
-        val scope = MainScope()
         graph = createGraph(scope)
         timer = TimerSurfaces(this, graph, preferences, scope)
         timer.start()
@@ -42,6 +45,9 @@ open class FocusFlowApplication : Application() {
         scope = scope,
         finishedStore = PreferencesFinishedFocusStore(this),
     )
+
+    /** Work that a closing dialog must not cancel. */
+    fun launch(block: suspend CoroutineScope.() -> Unit): Job = scope.launch(block = block)
 
     fun setVisible(visible: Boolean) {
         graph.setForeground(visible)

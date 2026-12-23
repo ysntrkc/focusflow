@@ -156,6 +156,9 @@ object EnglishStrings : Strings {
     override val notificationsOff = "Notifications are off, so the phone cannot tell you when time is up."
     override val openNotificationSettings = "Turn on notifications"
 
+    override val quickAdd = "Quick add"
+    override fun until(time: String) = "Until $time"
+
     override val account = "Account"
     override val signOut = "Sign out"
     override val signingOut = "Signing out…"

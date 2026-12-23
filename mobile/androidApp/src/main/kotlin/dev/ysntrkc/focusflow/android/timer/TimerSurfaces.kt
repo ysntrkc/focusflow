@@ -3,6 +3,11 @@ package dev.ysntrkc.focusflow.android.timer
 import android.content.Context
 import androidx.core.content.edit
 import dev.ysntrkc.focusflow.android.DevicePreferences
+import dev.ysntrkc.focusflow.android.entry.publishShortcuts
+import dev.ysntrkc.focusflow.android.widget.WidgetModel
+import dev.ysntrkc.focusflow.android.widget.updateWidgets
+import dev.ysntrkc.focusflow.android.widget.widgetModel
+import dev.ysntrkc.focusflow.api.generated.TaskResponse
 import dev.ysntrkc.focusflow.api.generated.TimerSnapshot
 import dev.ysntrkc.focusflow.api.generated.TimerStatus
 import dev.ysntrkc.focusflow.app.AppGraph
@@ -14,6 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
@@ -25,7 +31,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** The timer as shown outside the app; [timer] is null when signed out or nothing was read yet. */
-data class TimerView(val session: UserSession?, val timer: TimerSnapshot?, val task: String?)
+data class TimerView(val session: UserSession?, val timer: TimerSnapshot?, val task: String?, val next: TaskResponse? = null)
 
 /**
  * Follows the timer for as long as the process lives: starts the service when a timer runs, keeps
@@ -48,15 +54,24 @@ class TimerSurfaces(
         when (state) {
             AppState.Loading -> emptyFlow()
             is AppState.SignedIn -> with(state.session) {
-                combine(timer.snapshot, tasks) { timer, tasks -> TimerView(this, timer, tasks?.find { it.id == timer?.taskId }?.title) }
+                combine(timer.snapshot, tasks, nextTask) { timer, tasks, next ->
+                    TimerView(this, timer, tasks?.find { it.id == timer?.taskId }?.title, next)
+                }
             }
             AppState.SignedOut, AppState.WaitingForNetwork -> flowOf(TimerView(null, null, null))
         }
     }.distinctUntilChanged()
 
+    /** What the widgets show, in the chosen language. */
+    val widget: Flow<WidgetModel> = combine(view, preferences.locale) { view, locale ->
+        widgetModel(view, view.session?.timer?.nowMs() ?: 0, System.currentTimeMillis(), stringsFor(locale))
+    }.distinctUntilChanged()
+
     fun start() {
         notifications.createChannels()
         scope.launch { preferences.locale.drop(1).collect { notifications.createChannels() } }
+        scope.launch { preferences.locale.collect { publishShortcuts(context, stringsFor(it)) } }
+        scope.launch { combine(widget, preferences.theme) { model, theme -> model to theme }.collectLatest { updateWidgets(context) } }
         scope.launch {
             var before: TimerSnapshot? = null
             view.collect { now ->

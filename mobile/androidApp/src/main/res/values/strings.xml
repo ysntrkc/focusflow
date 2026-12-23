@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Only names the system reads by itself; everything else is in ui's Strings (§6.7). -->
 <resources>
     <string name="app_name" translatable="false">FocusFlow</string>
+    <string name="tile_label">Odak</string>
+    <string name="capture_label">FocusFlow\'a ekle</string>
+    <string name="widget_small">Zamanlayıcı</string>
+    <string name="widget_medium">Zamanlayıcı ve sıradaki görev</string>
+    <string name="widget_small_description">Süreyi gösterir; odağı başlatır, duraklatır ve sürdürür.</string>
+    <string name="widget_medium_description">Süre, bugünün ilk görevi ve hızlı ekleme.</string>
 </resources>
