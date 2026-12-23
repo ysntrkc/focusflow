@@ -25,10 +25,12 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.utils.io.ByteChannel
 import io.ktor.utils.io.ByteReadChannel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
@@ -39,6 +41,7 @@ import kotlinx.coroutines.withTimeout
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -215,6 +218,60 @@ class AppGraphTest {
         withTimeout(5_000) { while (db.captureDao().pending(alice.id).isNotEmpty()) delay(10) }
         awaitState<AppState.SignedOut>()
         Unit
+    }
+
+    @Test
+    fun should_stop_a_background_sync_when_the_user_signs_out() = runBlocking {
+        emptyAccount()
+        val asked = CompletableDeferred<Unit>()
+        val answer = CompletableDeferred<Unit>()
+        holdTasks(asked, answer)
+        graph.start()
+        awaitState<AppState.SignedOut>()
+        graph.signIn("alice@example.com", "secret")
+        val session = awaitState<AppState.SignedIn>().session
+
+        val sync = async { session.syncNow() }
+        withTimeout(5_000) { asked.await() }
+        graph.signOut()
+        answer.complete(Unit)
+
+        assertFalse(withTimeout(5_000) { sync.await() })
+        assertTrue(server.requestsTo("sessions").isEmpty(), "nothing more is asked for the old account")
+        assertTrue(db.mirrorDao().observeTasks(alice.id).first().isEmpty())
+        assertNull(db.mirrorDao().settings(alice.id))
+    }
+
+    @Test
+    fun should_stop_a_background_sync_when_its_worker_is_cancelled() = runBlocking {
+        emptyAccount()
+        val asked = CompletableDeferred<Unit>()
+        val answer = CompletableDeferred<Unit>()
+        holdTasks(asked, answer)
+        graph.start()
+        awaitState<AppState.SignedOut>()
+        graph.signIn("alice@example.com", "secret")
+        val session = awaitState<AppState.SignedIn>().session
+
+        val worker = launch { session.syncNow() }
+        withTimeout(5_000) { asked.await() }
+        worker.cancelAndJoin()
+        answer.complete(Unit)
+
+        assertTrue(worker.isCancelled)
+        // The session itself goes on and can sync again.
+        assertTrue(withTimeout(5_000) { session.syncNow() })
+    }
+
+    private fun holdTasks(asked: CompletableDeferred<Unit>, answer: CompletableDeferred<Unit>) {
+        val online = server.handler
+        server.handler = { request ->
+            if (request.path == "tasks") {
+                asked.complete(Unit)
+                answer.await()
+            }
+            online(this, request)
+        }
     }
 
     @Test

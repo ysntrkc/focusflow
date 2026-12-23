@@ -28,12 +28,15 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -177,11 +180,23 @@ public class UserSession internal constructor(
         combine(timerRepository.offlineData, captures.pendingCount) { offline, waiting -> offline.outbox != null || waiting > 0 }
             .distinctUntilChanged()
 
-    /** One run of the reconnect steps with the app closed; true when the server was reached. */
+    /**
+     * One run of the reconnect steps with the app closed; true when the server was reached. It belongs
+     * to this session: signing out stops it before the rows are cleared, and the caller gets false.
+     */
     public suspend fun syncNow(): Boolean {
-        clock.markResyncPending()
-        sync()
-        return syncStatus.value == SyncStatus.SYNCED
+        val run = scope.async {
+            clock.markResyncPending()
+            sync()
+            syncStatus.value == SyncStatus.SYNCED
+        }
+        return try {
+            run.await()
+        } catch (_: CancellationException) {
+            run.cancel()
+            currentCoroutineContext().ensureActive()
+            false
+        }
     }
 
     /** The old connection may hang without an error after a change of network, so the stream starts over. */
