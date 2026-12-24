@@ -17,7 +17,10 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Collector;
 import java.util.stream.Collectors;
+
+import jakarta.persistence.EntityManager;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -61,6 +64,7 @@ class McpTaskWriter {
   private final Clock clock;
   private final JdbcClient db;
   private final ObjectMapper json;
+  private final EntityManager entities;
   private final TransactionTemplate transaction;
   private final TaskService tasks;
   private final ProjectService projects;
@@ -72,6 +76,7 @@ class McpTaskWriter {
       Clock clock,
       JdbcClient db,
       ObjectMapper json,
+      EntityManager entities,
       PlatformTransactionManager transactions,
       TaskService tasks,
       ProjectService projects,
@@ -81,6 +86,7 @@ class McpTaskWriter {
     this.clock = clock;
     this.db = db;
     this.json = json;
+    this.entities = entities;
     this.transaction = new TransactionTemplate(transactions);
     this.tasks = tasks;
     this.projects = projects;
@@ -310,10 +316,15 @@ class McpTaskWriter {
   }
 
   private TaskResponse current(UUID user, UUID id) {
-    return tasks.readForAssistant(user, List.of(id)).stream()
-        .map(TaskService.AssistantTask::task)
-        .findFirst()
-        .orElseThrow(() -> new ResourceNotFoundException("No such task"));
+    var task =
+        tasks.readForAssistant(user, List.of(id)).stream()
+            .map(TaskService.AssistantTask::task)
+            .findFirst()
+            .orElseThrow(() -> new ResourceNotFoundException("No such task"));
+    // Forget this unlocked read. Otherwise the update would lock the row but check the version of
+    // the cached copy, and overwrite an edit that landed in between.
+    entities.clear();
+    return task;
   }
 
   /** Runs the real change and rolls it back, so a preview passes the same checks as the save. */
@@ -353,18 +364,15 @@ class McpTaskWriter {
     compare(changes, "title", before, after, task -> withoutLinks(task.title()));
     compare(changes, "status", before, after, task -> task.status().name());
     var projectNames =
-        projects.list(user).stream()
-            .collect(Collectors.toMap(row -> row.id(), row -> withoutLinks(row.name())));
+        projects.list(user).stream().collect(labels(row -> row.id(), row -> row.name()));
     compare(changes, "project", before, after, task -> name(projectNames, task.projectId()));
     if (after.milestoneId() != null || (before != null && before.milestoneId() != null)) {
       var titles =
           milestones.list(user, null, MilestoneState.ALL).stream()
-              .collect(Collectors.toMap(row -> row.id(), row -> withoutLinks(row.title())));
+              .collect(labels(row -> row.id(), row -> row.title()));
       compare(changes, "milestone", before, after, task -> name(titles, task.milestoneId()));
     }
-    var tagNames =
-        tags.list(user).stream()
-            .collect(Collectors.toMap(row -> row.id(), row -> withoutLinks(row.name())));
+    var tagNames = tags.list(user).stream().collect(labels(row -> row.id(), row -> row.name()));
     compare(
         changes,
         "tags",
@@ -436,6 +444,24 @@ class McpTaskWriter {
     return notes == null || notes.length() <= McpArguments.NOTES
         ? notes
         : notes.substring(0, McpArguments.NOTES) + "... (" + notes.length() + " characters)";
+  }
+
+  /**
+   * Names by id. Names may repeat, so one that reads like another in the summary gets its id in
+   * front: a move between the two would otherwise look like no change.
+   */
+  private static <T> Collector<T, ?, Map<UUID, String>> labels(
+      Function<T, UUID> id, Function<T, String> name) {
+    return Collectors.collectingAndThen(
+        Collectors.toMap(id, row -> withoutLinks(name.apply(row))),
+        names -> {
+          var uses =
+              names.values().stream()
+                  .collect(Collectors.groupingBy(McpTaskWriter::brief, Collectors.counting()));
+          names.replaceAll(
+              (key, label) -> uses.get(brief(label)) > 1 ? "(id " + key + ") " + label : label);
+          return names;
+        });
   }
 
   private static String string(Object value) {

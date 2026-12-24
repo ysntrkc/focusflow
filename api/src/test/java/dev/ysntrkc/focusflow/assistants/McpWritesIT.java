@@ -231,6 +231,49 @@ class McpWritesIT extends AssistantIntegrationTest {
   }
 
   @Test
+  void should_refuseTheEdit_when_theTaskChangesWhileItIsBeingSaved() throws Exception {
+    UUID owner = user();
+    UUID task = task(owner, "Draft", null);
+    String token = writer(owner);
+    var preview = result(token, "preview_task_edit", Map.of("taskId", task, "title", "Late"));
+    try (var other = jdbc.getDataSource().getConnection();
+        var workers = Executors.newVirtualThreadPerTaskExecutor()) {
+      other.setAutoCommit(false);
+      try (var edit =
+          other.prepareStatement(
+              "UPDATE tasks SET title = 'Mine', version = version + 1 WHERE id = ?")) {
+        edit.setObject(1, task);
+        edit.executeUpdate();
+      }
+      var save = workers.submit(() -> refusal(token, "save_task_change", saving(preview)));
+      long deadline = System.nanoTime() + java.time.Duration.ofSeconds(10).toNanos();
+      while (jdbc.queryForObject(
+              "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'", Long.class)
+          == 0) {
+        assertThat(System.nanoTime()).as("the save waits for the row").isLessThan(deadline);
+        Thread.sleep(20);
+      }
+      other.commit();
+      assertThat(save.get()).contains("changed after the preview");
+    }
+    assertThat(row(task).get("title")).isEqualTo("Mine");
+  }
+
+  @Test
+  void should_showTheMove_when_twoProjectsShareAName() throws Exception {
+    UUID owner = user();
+    UUID first = project(owner, "Tez");
+    UUID second = project(owner, "Tez");
+    UUID task = task(owner, "Draft", null);
+    jdbc.update("UPDATE tasks SET project_id = ? WHERE id = ?", first, task);
+    var preview =
+        result(writer(owner), "preview_task_edit", Map.of("taskId", task, "projectId", second));
+    assertThat(preview.at("/changes/0/field").asString()).isEqualTo("project");
+    assertThat(preview.path("summary").asString())
+        .contains(first.toString(), second.toString(), "Tez");
+  }
+
+  @Test
   void should_keepHiddenLinks_when_anAssistantEditsNotes() throws Exception {
     UUID owner = user();
     UUID task = task(owner, "Read", "See https://private.example/doc?sig=secret");
