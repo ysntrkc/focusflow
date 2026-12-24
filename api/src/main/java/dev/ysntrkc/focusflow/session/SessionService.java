@@ -14,6 +14,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import dev.ysntrkc.focusflow.common.Language;
 import dev.ysntrkc.focusflow.common.PatchValue;
 import dev.ysntrkc.focusflow.common.VersionMatch;
 import dev.ysntrkc.focusflow.exception.BusinessRuleException;
@@ -226,12 +227,13 @@ public class SessionService {
   }
 
   @Transactional
-  public void resolve(UUID userId, UUID id, String version, ResolveSessionRequest request) {
+  public void resolve(
+      UUID userId, UUID id, String version, ResolveSessionRequest request, Language language) {
     if (request.action() == ResolveSessionRequest.Action.KEEP) {
       // Expire before loading the target and any sessions that could cover it.
       var live = timers.lockFocus(userId);
       FocusSession session = requireOverlap(userId, id, version);
-      keep(userId, session, live);
+      keep(userId, session, live, language);
     } else {
       timers.lockForSessionEdit(userId);
       requireOverlap(userId, id, version).markEditedAndDelete(clock.instant());
@@ -239,10 +241,13 @@ public class SessionService {
     changed(userId, id);
   }
 
-  private void keep(UUID userId, FocusSession session, TimerService.LiveFocus live) {
+  private void keep(
+      UUID userId, FocusSession session, TimerService.LiveFocus live, Language language) {
     var original = session.segmentResponses();
     if (intersects(original, live.segments())) {
-      throw new ConflictException("Zamanlayıcı bitince tekrar dene");
+      throw new ConflictException(
+          language.pick(
+              "Zamanlayıcı bitince tekrar dene", "Try again when the timer has finished"));
     }
     var coverage = new ArrayList<SegmentResponse>();
     for (var counted :

@@ -640,11 +640,11 @@ title, resumeNote, returnLink}], markdown}`. A session counts on the day and wee
 Days include all seven dates. Each day, project and tag sums whole segment milliseconds and
 truncates its bucket to whole seconds. The week total sums the seven daily second values.
 A segment on a task with two tags counts for both tags. Project and tag attribution uses the
-task's current assignments, with unassigned time grouped as `Projesiz`. Soft-deleted tasks keep
+task's current assignments, with unassigned time grouped as `Projesiz` / `No project`. Soft-deleted tasks keep
 their historical time attribution. Completed tasks are those currently done with a completion
 timestamp within the week. Waiting tasks are all currently open in `WAITING`. Resume notes use the latest saved
 note or return link for each active task with counted focus in the week. The server renders
-`markdown` in Turkish so the web, the assistants (P3) and the desktop copy the same text.
+`markdown` in the interface language (§6.7) so the web and the desktop copy the same text.
 It escapes Markdown punctuation in user text. Return links are clickable when their decoded URL
 is absolute HTTP or HTTPS, with other destinations shown as plain text. Follow-up dates include
 the year when it differs from the year of `weekStart`. Today's weekly line and History's weekly
@@ -1912,5 +1912,12 @@ write. Workers never commit.
    localStorage `focusflow.locale` and read once at start, so changing it saves and reloads the
    window; other windows (the mini timer) follow through the storage event. The desktop shell
    gets it with `locale_set` and redraws the tray menu, the macOS app menu, the mini timer title
-   and its notifications (`desktop/src-tauri/src/i18n.rs`). Server text (problem details, the week
-   Markdown, MCP tool output, default tag names) stays Turkish for now.
+   and its notifications (`desktop/src-tauri/src/i18n.rs`).
+   **Server text (2026-12-24):** the web and the desktop send the choice as `X-Interface-Language:
+   tr|en`, and Turkish is used without it. `Accept-Language` is not read: web views fill it from the
+   operating system, not from the choice in the app. The header covers the week Markdown, the name
+   of the group without a project (week and Analiz), the refusal to keep an overlap while the timer
+   runs, and the names of the tags a new account starts with (existing tags are the user's data and
+   are never renamed). Problem details are otherwise English in both languages. The phone shows none
+   of these texts, so it does not send the header. MCP has no interface language: its tool text is
+   English and its server instructions carry both languages.

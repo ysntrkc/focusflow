@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import dev.ysntrkc.focusflow.common.Language;
 import dev.ysntrkc.focusflow.exception.UnauthenticatedException;
 import dev.ysntrkc.focusflow.security.AuthRateLimiter;
 import dev.ysntrkc.focusflow.security.CurrentUser;
@@ -45,10 +46,11 @@ class AuthController {
   TokenPairResponse register(
       @Valid @RequestBody RegisterRequest request,
       @RequestHeader(name = TRANSPORT, required = false) String transport,
+      @RequestHeader(name = Language.HEADER, required = false) String language,
       HttpServletRequest http,
       HttpServletResponse response) {
     checkAttempt(http, request.email());
-    return send(authService.register(request), transport, response);
+    return send(authService.register(request, Language.fromHeader(language)), transport, response);
   }
 
   @PostMapping("/login")

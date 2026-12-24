@@ -15,6 +15,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import dev.ysntrkc.focusflow.common.Language;
 import dev.ysntrkc.focusflow.config.WithApiSecurity;
 import dev.ysntrkc.focusflow.exception.FieldViolationException;
 import dev.ysntrkc.focusflow.security.JwtService;
@@ -30,7 +31,7 @@ class InsightsControllerTest {
   @Test
   void should_requireAuthAndDefaultToTwelveWeeks_when_fetchingInsights() throws Exception {
     var user = signIn(jwt);
-    given(insights.get(user, 12))
+    given(insights.get(user, 12, Language.TR))
         .willReturn(new InsightsResponse(List.of(), List.of(), List.of(), null));
 
     mvc.perform(get(PATH)).andExpect(status().isUnauthorized());
@@ -45,9 +46,9 @@ class InsightsControllerTest {
   @Test
   void should_returnBadRequest_when_weeksOutOfRange() throws Exception {
     var user = signIn(jwt);
-    given(insights.get(user, 3))
+    given(insights.get(user, 3, Language.TR))
         .willThrow(new FieldViolationException("weeks", "must be between 4 and 52"));
-    given(insights.get(user, 53))
+    given(insights.get(user, 53, Language.TR))
         .willThrow(new FieldViolationException("weeks", "must be between 4 and 52"));
 
     mvc.perform(get(PATH).header("Authorization", BEARER).param("weeks", "3"))

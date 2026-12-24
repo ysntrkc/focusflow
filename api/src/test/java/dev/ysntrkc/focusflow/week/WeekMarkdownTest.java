@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import dev.ysntrkc.focusflow.common.Language;
 import dev.ysntrkc.focusflow.task.WeekTasks.DoneTask;
 import dev.ysntrkc.focusflow.task.WeekTasks.ResumeNote;
 import dev.ysntrkc.focusflow.task.WeekTasks.WaitingTask;
@@ -19,17 +20,20 @@ import dev.ysntrkc.focusflow.week.WeekResponse.ProjectWords;
 import dev.ysntrkc.focusflow.week.WeekResponse.TagTime;
 
 class WeekMarkdownTest {
+  private static final WeekMarkdown TURKISH = new WeekMarkdown(Language.TR);
+  private static final WeekMarkdown ENGLISH = new WeekMarkdown(Language.EN);
+
   @ParameterizedTest
   @CsvSource({"0, 0 dk", "59, 0 dk", "2400, 40 dk", "21600, 6 sa", "45059, 12 sa 30 dk"})
   void should_formatDurations_when_renderingWholeMinutes(long seconds, String formatted) {
-    assertThat(WeekMarkdown.duration(seconds)).isEqualTo(formatted);
+    assertThat(TURKISH.duration(seconds)).isEqualTo(formatted);
   }
 
   @Test
   void should_renderTurkishDatesAndEveryPopulatedSection_when_theWeekHasActivity() {
     var id = UUID.randomUUID();
     String markdown =
-        WeekMarkdown.render(
+        TURKISH.render(
             LocalDate.parse("2026-12-14"),
             45000,
             36000,
@@ -106,7 +110,7 @@ class WeekMarkdownTest {
   void should_escapeMarkdownPunctuation_when_renderingUserText(String value, String escaped) {
     var id = UUID.randomUUID();
     String markdown =
-        WeekMarkdown.render(
+        TURKISH.render(
             LocalDate.parse("2026-12-14"),
             0,
             36000,
@@ -135,23 +139,23 @@ class WeekMarkdownTest {
             new DoneTask(id, "B", Instant.EPOCH, 40, 6300L),
             new DoneTask(id, "Off-timer", Instant.EPOCH, 120, 0L),
             new DoneTask(id, "Unestimated", Instant.EPOCH, null, 3600L));
-    assertThat(WeekMarkdown.estimateAccuracyLine(tasks))
+    assertThat(TURKISH.estimateAccuracyLine(tasks))
         .isEqualTo("Tahmin isabeti: 1,4 (%40 uzun sürdü)");
     assertThat(
-            WeekMarkdown.estimateAccuracyLine(
+            TURKISH.estimateAccuracyLine(
                 List.of(new DoneTask(id, "Fast", Instant.EPOCH, 100, 4800L))))
         .isEqualTo("Tahmin isabeti: 0,8 (%20 kısa sürdü)");
     assertThat(
-            WeekMarkdown.estimateAccuracyLine(
+            TURKISH.estimateAccuracyLine(
                 List.of(new DoneTask(id, "Exact", Instant.EPOCH, 60, 3600L))))
         .isEqualTo("Tahmin isabeti: 1,0 (tam tuttu)");
     assertThat(
-            WeekMarkdown.estimateAccuracyLine(
+            TURKISH.estimateAccuracyLine(
                 List.of(new DoneTask(id, "Off-timer", Instant.EPOCH, 60, 0L))))
         .isNull();
 
     String markdown =
-        WeekMarkdown.render(
+        TURKISH.render(
             LocalDate.parse("2026-12-14"),
             8400,
             36000,
@@ -168,7 +172,7 @@ class WeekMarkdownTest {
   void should_includeTheYear_when_followUpIsOutsideTheReportYear() {
     var id = UUID.randomUUID();
     String markdown =
-        WeekMarkdown.render(
+        TURKISH.render(
             LocalDate.parse("2026-12-14"),
             0,
             36000,
@@ -193,7 +197,7 @@ class WeekMarkdownTest {
   void should_omitEmptySections_when_renderingAWeekAcrossCalendarBoundaries(
       String start, String header) {
     assertThat(
-            WeekMarkdown.render(
+            TURKISH.render(
                 LocalDate.parse(start),
                 0,
                 36000,
@@ -211,7 +215,7 @@ class WeekMarkdownTest {
     var p1 = UUID.randomUUID();
     var p2 = UUID.randomUUID();
     String markdown =
-        WeekMarkdown.render(
+        TURKISH.render(
             LocalDate.parse("2026-12-14"),
             3600,
             36000,
@@ -230,8 +234,68 @@ class WeekMarkdownTest {
                 + "- Notlar: -320 kelime (ilk ölçümden beri)\n");
   }
 
+  @Test
+  void should_renderEverySectionInEnglish_when_theLanguageIsEnglish() {
+    var id = UUID.randomUUID();
+    String markdown =
+        ENGLISH.render(
+            LocalDate.parse("2026-12-28"),
+            45000,
+            36000,
+            List.of(new ProjectTime(id, "Thesis", 33000), new ProjectTime(null, "No project", 60)),
+            List.of(new TagTime(id, "Yazım", 21600)),
+            List.of(new DoneTask(id, "Draft", Instant.EPOCH, 100, 4800L)),
+            List.of(new WaitingTask(id, "Review", "Advisor", LocalDate.parse("2026-12-31"))),
+            List.of(new ResumeNote(id, "Draft", "second paragraph", "https://example.org")),
+            List.of(
+                new ProjectWords(id, "Thesis", 6240, 1240, false),
+                new ProjectWords(id, "Notes", 1200, -1, true)));
+
+    assertThat(markdown)
+        .isEqualTo(
+            """
+        ## Week 53 (28 December 2026–3 January 2027)
+
+        Focus: 12 h 30 min (goal 10 h)
+        Estimate accuracy: 0.8 (took 20% less)
+
+        ### Projects
+        - Thesis: 9 h 10 min
+        - No project: 1 min
+
+        ### Writing
+        - Thesis: +1 240 words
+        - Notes: -1 word (since the first count)
+
+        ### Tags
+        - Yazım: 6 h
+
+        ### Completed tasks
+        - Draft
+
+        ### Waiting
+        - Advisor (Review), follow up: 31 December
+
+        ### Where I left off
+        - Draft: second paragraph ([link](https://example.org))
+        """);
+  }
+
+  @Test
+  void should_describeAccuracyInEnglish_when_theLanguageIsEnglish() {
+    var id = UUID.randomUUID();
+    assertThat(
+            ENGLISH.estimateAccuracyLine(
+                List.of(new DoneTask(id, "Slow", Instant.EPOCH, 100, 8400L))))
+        .isEqualTo("Estimate accuracy: 1.4 (took 40% longer)");
+    assertThat(
+            ENGLISH.estimateAccuracyLine(
+                List.of(new DoneTask(id, "Exact", Instant.EPOCH, 60, 3600L))))
+        .isEqualTo("Estimate accuracy: 1.0 (right on)");
+  }
+
   private static String renderNote(String link) {
-    return WeekMarkdown.render(
+    return TURKISH.render(
         LocalDate.parse("2026-12-14"),
         0,
         36000,

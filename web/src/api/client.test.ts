@@ -3,6 +3,7 @@ import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest'
 import { apiUrl, tokens, user } from '../test/fixtures'
 import { apiRequest, fetchWithAuth, logoutSession, onSignOut, setAccessToken } from './client'
+import { setLocale } from '../i18n'
 import type { UserResponse } from './schema'
 import { excludeSession, getSession } from './timer'
 
@@ -12,6 +13,7 @@ beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
 afterEach(() => {
   server.resetHandlers()
   setAccessToken(null)
+  setLocale('tr')
 })
 afterAll(() => server.close())
 
@@ -24,6 +26,20 @@ test('attaches the bearer token and sends same-origin credentials', async () => 
   }))
 
   await expect(apiRequest<UserResponse>('/users/me')).resolves.toEqual(user)
+})
+
+test('should_sendTheInterfaceLanguage_when_callingTheApi', async () => {
+  const languages: (string | null)[] = []
+  server.use(http.get(apiUrl('/users/me'), ({ request }) => {
+    languages.push(request.headers.get('X-Interface-Language'))
+    return HttpResponse.json(user)
+  }))
+
+  await apiRequest<UserResponse>('/users/me')
+  setLocale('en')
+  await apiRequest<UserResponse>('/users/me')
+
+  expect(languages).toEqual(['tr', 'en'])
 })
 
 test('shares one refresh across two concurrent 401s and retries both requests', async () => {

@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import dev.ysntrkc.focusflow.common.Language;
 import dev.ysntrkc.focusflow.exception.FieldViolationException;
 import dev.ysntrkc.focusflow.insights.InsightsResponse.EstimateAccuracy;
 import dev.ysntrkc.focusflow.insights.InsightsResponse.HeatmapCell;
@@ -33,7 +34,6 @@ import lombok.RequiredArgsConstructor;
 public class InsightsService {
   static final int MIN_WEEKS = 4;
   static final int MAX_WEEKS = 52;
-  private static final String NO_PROJECT = "Projesiz";
   private static final Duration HEATMAP_SCAN_BUFFER = Duration.ofDays(7);
 
   private final WeekSettingsReader settings;
@@ -41,7 +41,7 @@ public class InsightsService {
   private final Clock clock;
 
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-  public InsightsResponse get(UUID userId, int weeks) {
+  public InsightsResponse get(UUID userId, int weeks, Language language) {
     if (weeks < MIN_WEEKS || weeks > MAX_WEEKS) {
       throw new FieldViolationException("weeks", "must be between 4 and 52");
     }
@@ -84,7 +84,7 @@ public class InsightsService {
               weekDates.get(i), MILLISECONDS.toSeconds(weekMillis[i]), preferences.goalSeconds()));
     }
 
-    List<ProjectSeries> byProject = buildProjects(userId, weekStarts, from, to, weeks);
+    List<ProjectSeries> byProject = buildProjects(userId, weekStarts, from, to, weeks, language);
 
     var accuracyRow = repository.estimateAccuracy(userId, from, to);
     EstimateAccuracy estimateAccuracy =
@@ -98,7 +98,12 @@ public class InsightsService {
   }
 
   private List<ProjectSeries> buildProjects(
-      UUID userId, List<Instant> weekStarts, Instant from, Instant to, int weeks) {
+      UUID userId,
+      List<Instant> weekStarts,
+      Instant from,
+      Instant to,
+      int weeks,
+      Language language) {
     Map<UUID, ProjectAccumulator> accumulators = new HashMap<>();
     for (var row : repository.byProject(userId, weekStarts, from, to)) {
       if (row.weekIdx() < 1 || row.weekIdx() > weeks) {
@@ -109,7 +114,9 @@ public class InsightsService {
               row.projectId(),
               id ->
                   new ProjectAccumulator(
-                      id, row.projectName() == null ? NO_PROJECT : row.projectName(), weeks));
+                      id,
+                      row.projectName() == null ? language.noProject() : row.projectName(),
+                      weeks));
       acc.millis[row.weekIdx() - 1] += row.milliseconds();
     }
     return accumulators.values().stream()

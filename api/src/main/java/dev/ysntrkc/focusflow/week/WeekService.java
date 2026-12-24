@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import dev.ysntrkc.focusflow.common.Language;
 import dev.ysntrkc.focusflow.exception.BusinessRuleException;
 import dev.ysntrkc.focusflow.project.ProjectReferences;
 import dev.ysntrkc.focusflow.session.FocusedTime;
@@ -38,7 +39,6 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class WeekService {
-  private static final String NO_PROJECT = "Projesiz";
   private final WeekSettingsReader settings;
   private final FocusedTime focusedTime;
   private final WeekTasks tasks;
@@ -47,8 +47,8 @@ public class WeekService {
   private final WordCountService wordCounts;
 
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-  public WeekResponse get(UUID userId, LocalDate weekStart) {
-    var week = calculate(userId, weekStart, new Filter(null, null), false);
+  public WeekResponse get(UUID userId, LocalDate weekStart, Language language) {
+    var week = calculate(userId, weekStart, new Filter(null, null), false, language);
     return new WeekResponse(
         weekStart,
         week.seconds(),
@@ -60,21 +60,23 @@ public class WeekService {
         week.waiting(),
         week.notes(),
         week.wordCounts(),
-        WeekMarkdown.render(
-            weekStart,
-            week.seconds(),
-            week.goal(),
-            week.projects(),
-            week.tags(),
-            week.done(),
-            week.waiting(),
-            week.notes(),
-            week.wordCounts()));
+        new WeekMarkdown(language)
+            .render(
+                weekStart,
+                week.seconds(),
+                week.goal(),
+                week.projects(),
+                week.tags(),
+                week.done(),
+                week.waiting(),
+                week.notes(),
+                week.wordCounts()));
   }
 
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public AssistantWeek forAssistant(UUID userId, LocalDate weekStart, UUID projectId, UUID tagId) {
-    var week = calculate(userId, weekStart, new Filter(projectId, tagId), true);
+    // Assistants have no interface language; the rest of the tool text is English.
+    var week = calculate(userId, weekStart, new Filter(projectId, tagId), true, Language.EN);
     return new AssistantWeek(
         weekStart,
         week.seconds(),
@@ -104,7 +106,11 @@ public class WeekService {
   }
 
   private WeekData calculate(
-      UUID userId, LocalDate weekStart, Filter filter, boolean includeTaskAttribution) {
+      UUID userId,
+      LocalDate weekStart,
+      Filter filter,
+      boolean includeTaskAttribution,
+      Language language) {
     if (weekStart.getDayOfWeek() != DayOfWeek.MONDAY) {
       throw new BusinessRuleException("Week start must be a Monday");
     }
@@ -146,12 +152,13 @@ public class WeekService {
     var periodWords =
         filter.tagId() != null
             ? List.<ProjectWords>of()
-            : byProjectWords(userId, midnights.getFirst(), midnights.getLast(), filter.projectId());
+            : byProjectWords(
+                userId, midnights.getFirst(), midnights.getLast(), filter.projectId(), language);
     return new WeekData(
         days.stream().mapToLong(Day::focusedSeconds).sum(),
         preferences.goalSeconds(),
         days,
-        byProject(userId, totals.projects),
+        byProject(userId, totals.projects, language),
         byTag(userId, totals.tags),
         done.stream().filter(task -> filter.matches(details.get(task.id()))).toList(),
         waiting.stream().filter(task -> filter.matches(details.get(task.id()))).toList(),
@@ -161,7 +168,11 @@ public class WeekService {
   }
 
   private List<ProjectWords> byProjectWords(
-      UUID userId, java.time.Instant from, java.time.Instant to, UUID projectFilter) {
+      UUID userId,
+      java.time.Instant from,
+      java.time.Instant to,
+      UUID projectFilter,
+      Language language) {
     var raw =
         wordCounts.forPeriod(userId, from, to).stream()
             .filter(item -> projectFilter == null || projectFilter.equals(item.projectId()))
@@ -177,7 +188,7 @@ public class WeekService {
             item ->
                 new ProjectWords(
                     item.projectId(),
-                    names.getOrDefault(item.projectId(), NO_PROJECT),
+                    names.getOrDefault(item.projectId(), language.noProject()),
                     item.latestWords(),
                     item.delta(),
                     item.fromFirst()))
@@ -224,14 +235,14 @@ public class WeekService {
       List<WeekTask<WaitingTask>> waitingOn,
       List<AssistantNote> resumeNotes) {}
 
-  private List<ProjectTime> byProject(UUID userId, Map<UUID, Long> totals) {
+  private List<ProjectTime> byProject(UUID userId, Map<UUID, Long> totals, Language language) {
     var names = projects.names(userId, totals.keySet().stream().filter(Objects::nonNull).toList());
     return totals.entrySet().stream()
         .map(
             entry ->
                 new ProjectTime(
                     entry.getKey(),
-                    names.getOrDefault(entry.getKey(), NO_PROJECT),
+                    names.getOrDefault(entry.getKey(), language.noProject()),
                     MILLISECONDS.toSeconds(entry.getValue())))
         .sorted(
             Comparator.comparingLong(ProjectTime::seconds)
