@@ -1,48 +1,67 @@
 # FocusFlow
 
-A focus timer and planner for any work that needs sustained attention (a work day, personal
-projects, exam preparation, a thesis): one timer across devices, "where I left off" notes, Today,
-quick capture, weekly summary. Invite-only.
+A focus timer and planner for work that needs sustained attention: a work day, personal projects,
+exam preparation, a thesis. It answers three questions every day: what do I do now, where did I
+leave off, and am I on track for the deadline?
 
-- Design and roadmap: [docs/focusflow-design.md](docs/focusflow-design.md)
-- API: [api/README.md](api/README.md)
-- Desktop (macOS, Windows): [desktop/README.md](desktop/README.md)
-- Android: [mobile/README.md](mobile/README.md)
-- Web: `cd web && npm ci && npm run dev` (proxies `/api` to `localhost:8080`)
+One timer runs across the web, desktop and Android apps. Start it on one device and it shows live
+on the others.
 
-## CLI (`tools/ff.py`)
+## Features
 
-`tools/ff.py` is a single-file Python 3 CLI (standard library only) for reporting experiment runs
-and writing word counts to FocusFlow. Create a personal API token under **Ayarlar → Asistanlar**
-with `runs:write` and/or `words:write`, then configure:
+- **Focus timer** with presets, fullscreen mode, a five-minute start for hard tasks and a count-up
+  flow mode. Switching task mid-session keeps the time on the right task.
+- **"Where I left off" notes** and a return link, shown the next time you open the task.
+- **Today, tasks and inbox**: a short daily list, projects and tags, tasks waiting on someone else,
+  and one-line quick capture that does not break your focus.
+- **Weekly goal and summary**, ready to copy as Markdown into meeting notes.
+- **Milestones and trends**: a deadline forecast and a history of your best hours.
+- **Works offline** where it matters: the timer and quick capture sync when the connection returns.
+- **Assistants and scripts**: a read-only [MCP](https://modelcontextprotocol.io) server for
+  assistants, and a [command-line tool](tools/README.md) that reports experiment runs and word
+  counts.
+
+The interface is in Turkish (default) and English.
+
+## Get the app
+
+The hosted instance is **invite-only**: you need an invite from its administrator to register.
+
+| Platform | How to get it |
+|---|---|
+| Web | [focusflow.ysntrkc.dev](https://focusflow.ysntrkc.dev), also installable as an app from the browser |
+| macOS (universal), Windows (x64) | Newest **FocusFlow Desktop** on the [releases page](https://github.com/ysntrkc/focusflow/releases): `.dmg` or `.exe` |
+| Android 10 or later | Newest **FocusFlow Android** on the [releases page](https://github.com/ysntrkc/focusflow/releases): `.apk` |
+
+The desktop installers are not signed with an Apple or Windows certificate, so the first launch
+needs an extra step. See the install notes for [desktop](desktop/README.md#installing-unsigned-builds)
+and [Android](mobile/README.md#install).
+
+## Development
+
+| Directory | Contents |
+|---|---|
+| [`api/`](api/README.md) | Java 25, Spring Boot, PostgreSQL |
+| `web/` | React, TypeScript, Vite, Tailwind |
+| [`desktop/`](desktop/README.md) | Tauri (Rust) shell around the web app |
+| [`mobile/`](mobile/README.md) | Kotlin Multiplatform and Compose, Android |
+| `contract/` | Timer cases shared by the API, web and mobile tests |
+| `deploy/` | systemd unit, nginx site and server scripts |
+| [`tools/`](tools/README.md) | `ff.py` command-line tool |
+
+To run it locally, start the API as described in [api/README.md](api/README.md) (needs Docker for
+PostgreSQL), then the web app with Node.js 24 or later:
 
 ```bash
-export FOCUSFLOW_URL="https://focusflow.ysntrkc.dev"
-export FOCUSFLOW_TOKEN="ff_pat_..."
+cd web
+npm ci
+npm run dev   # proxies /api to localhost:8080
 ```
 
-Wrap a training script so it reports start, 5-minute heartbeats, exit status, and optional JSON
-metrics without delaying or failing the command (the token is stripped from the child environment):
+Register the first administrator with the bootstrap invite code you set for the API.
 
-```bash
-python3 tools/ff.py run --name train-model --project Tez --metrics-file out/metrics.json -- \
-  python3 train.py --epochs 100
-```
-
-For workflows that cannot be wrapped, use the manual subcommands:
-
-```bash
-RUN_ID=$(python3 tools/ff.py run start --name train-model --project Tez)
-python3 tools/ff.py run metrics "$RUN_ID" --metric val_ssim=0.71
-python3 tools/ff.py run finish "$RUN_ID" --status SUCCEEDED
-```
-
-Record a thesis word count from `texcount`:
-
-```bash
-WORDS=$(texcount -total -sum -brief main.tex | awk -F: '{print $1}' | tr -d ' ')
-python3 tools/ff.py words --project Tez --source texcount "$WORDS"
-```
+Product decisions, architecture and roadmap are in the
+[design document](docs/focusflow-design.md).
 
 ## License
 
