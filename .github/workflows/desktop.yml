@@ -152,7 +152,7 @@ jobs:
             -H "Accept: application/vnd.github+json" \
             "/repos/${GITHUB_REPOSITORY}/releases" \
             -f tag_name="${TAG_NAME}" \
-            -f name="FocusFlow Desktop ${TAG_NAME}" \
+            -f name="FocusFlow Desktop v${TAG_NAME#desktop-v}" \
             -f body="FocusFlow Desktop for macOS (universal .dmg) and Windows (NSIS .exe). See desktop/README.md for first-run install instructions." \
             -F draft=true \
             -F prerelease=false \
