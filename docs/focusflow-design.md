@@ -124,7 +124,8 @@ the return link. Everything else in this list is phase 2.
 - **Close the day** (added 2026-12-24): "Günü kapat" on Today (`/?review=day`, also in the command
   palette) opens a sheet with today's focus time and finished tasks, the planned tasks still open,
   and a resume note for each. Open tasks go to tomorrow's plan unless switched off; the rest just
-  stay in Tasks. Reopening it shows the earlier choices, and a review that runs past midnight closes
+  stay in Tasks. Reopening it shows the earlier choices (kept per device in localStorage,
+  `focusflow.dayReview`; another device infers them from tomorrow's plan), and a review that runs past midnight closes
   the day it was opened for. It adds no server state: it writes tomorrow's `day-plans` entry and the
   tasks' `resumeNote`, and leaves today's plan as it was. Nothing moves without the review, waiting
   tasks are left out, and it needs a connection. Web and desktop only for now.

@@ -41,6 +41,27 @@ export function DayCloseSheet({ open, date, timeZone, onClose }: DayCloseSheetPr
   )
 }
 
+const REVIEW_STORAGE_KEY = 'focusflow.dayReview'
+
+/** Tasks left out of tomorrow in this device's last review of the day; null if it had none. */
+function readSkippedTasks(date: string): string[] | null {
+  try {
+    const stored = JSON.parse(localStorage.getItem(REVIEW_STORAGE_KEY) ?? 'null') as
+      { date?: unknown; skipped?: unknown } | null
+    return stored?.date === date && Array.isArray(stored.skipped) ? stored.skipped as string[] : null
+  } catch {
+    return null
+  }
+}
+
+function storeSkippedTasks(date: string, skipped: string[]) {
+  try {
+    localStorage.setItem(REVIEW_STORAGE_KEY, JSON.stringify({ date, skipped }))
+  } catch {
+    // Without storage, reopening falls back to what tomorrow's plan holds.
+  }
+}
+
 interface NoteDraft {
   text: string
   /** The saved note the draft started from, to notice an edit made elsewhere meanwhile. */
@@ -58,6 +79,7 @@ function DayCloseContent({
 }) {
   // A review that runs past midnight still closes the day it was opened for.
   const [date] = useState(initialDate)
+  const [skippedBefore] = useState(() => readSkippedTasks(initialDate))
   const tomorrow = shiftCalendarDate(date, 1)
   const queryClient = useQueryClient()
   const { showNotice } = useNotice()
@@ -100,13 +122,19 @@ function DayCloseContent({
   const doneToday = doneTasks.data.filter(
     (task) => task.completedAt && dateKeyInTimeZone(task.completedAt, timeZone) === date,
   )
-  // Reopening the review shows the earlier choices; the first time, everything moves.
+  // Reopening the review shows the earlier choices; the first time, everything moves. A review done
+  // on another device is only visible through tomorrow's plan.
   const reviewedBefore = plannedIds.some((id) => tomorrowIds.has(id))
   const focused = formatFocusedSeconds(
     week.data?.days.find((day) => day.date === date)?.focusedSeconds ?? 0,
   )
 
-  const movesTomorrow = (task: Task) => moves[task.id] ?? (reviewedBefore ? tomorrowIds.has(task.id) : true)
+  function movesTomorrow(task: Task): boolean {
+    const chosen = moves[task.id]
+    if (chosen !== undefined) return chosen
+    if (skippedBefore) return !skippedBefore.includes(task.id)
+    return !reviewedBefore || tomorrowIds.has(task.id)
+  }
 
   function changeNote(task: Task, text: string) {
     setDrafts((current) => ({
@@ -153,6 +181,10 @@ function DayCloseContent({
       setIsSaving(false)
       return
     }
+    storeSkippedTasks(
+      date,
+      unfinished.map((task) => task.id).filter((id) => !moving.includes(id)),
+    )
     showNotice(
       moving.length > 0 ? t('dayClose.closedWithTasks', { count: moving.length }) : t('dayClose.closed'),
     )

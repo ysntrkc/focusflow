@@ -71,6 +71,7 @@ let disposeApp: (() => void) | undefined
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
 beforeEach(() => {
+  localStorage.removeItem('focusflow.dayReview')
   planPuts = []
   taskPatches = []
   tasks = [
@@ -179,4 +180,17 @@ test('should_retry_only_the_plan_when_the_plan_could_not_be_saved', async () => 
 
   await waitFor(() => expect(planPuts).toEqual([{ date: tomorrow, taskIds: ['a', 'b'] }]))
   expect(taskPatches).toHaveLength(1)
+})
+
+test('should_keep_every_task_off_when_the_reopened_review_had_moved_none', async () => {
+  const { visitor, sheet } = await openReview()
+  await visitor.click(sheet.getByRole('switch', { name: 'Birinci yarına taşı' }))
+  await visitor.click(sheet.getByRole('switch', { name: 'İkinci yarına taşı' }))
+  await visitor.click(sheet.getByRole('button', { name: 'Günü kapat' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+  await visitor.click(screen.getByRole('link', { name: 'Günü kapat' }))
+  expect(await screen.findByRole('switch', { name: 'Birinci yarına taşı' })).not.toBeChecked()
+  expect(screen.getByRole('switch', { name: 'İkinci yarına taşı' })).not.toBeChecked()
+  expect(planPuts).toEqual([])
 })
