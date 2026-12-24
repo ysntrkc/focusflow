@@ -44,6 +44,9 @@ class TokenCleanupJob {
     db.sql("DELETE FROM api_tokens WHERE expires_at < ? OR revoked_at < ?")
         .params(monthAgo, monthAgo)
         .update();
+    db.sql("DELETE FROM assistant_previews WHERE expires_at < ?")
+        .param(from(now.minus(1, ChronoUnit.DAYS)))
+        .update();
     // Preserve reuse detection for a session family as long as any live generation exists.
     db.sql(
             """

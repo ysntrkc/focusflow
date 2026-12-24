@@ -134,7 +134,9 @@ class OAuthProtocolController {
       if (resource != null && !properties.resource().equals(resource)) {
         throw OAuthError.invalidTarget();
       }
-      // Authorization drops unknown scopes and offline_access. The only supported grant is read.
+      // Requested scopes are not read: the user picks on the consent page, where tasks:write is
+      // off by default. Metadata does not advertise it, so no client starts asking for it (or
+      // sends it with the refresh token of a read-only grant) on its own.
       location =
           "/oauth/consent?request=" + pending.open(client, params.getFirst("state"), challenge);
     } catch (OAuthError e) {

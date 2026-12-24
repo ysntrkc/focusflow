@@ -438,6 +438,47 @@ class OAuthIT extends AssistantIntegrationTest {
         .isZero();
   }
 
+  @Test
+  void should_letAGrantChangeTasks_when_theUserAllowsItOnTheConsentPage() throws Exception {
+    UUID owner = user();
+    String pending = pending();
+    describe(owner, pending);
+    for (String refused :
+        List.of("[]", "[\"tasks:write\"]", "[\"read\",\"runs:write\"]", "[\"read\",\"read\"]")) {
+      approve(owner, pending, refused).andExpect(status().isBadRequest());
+    }
+    var approved =
+        approve(owner, pending, "[\"read\",\"tasks:write\"]")
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse();
+    String location = json.readTree(approved.getContentAsByteArray()).path("redirectTo").asString();
+    String code = URI.create(location).getRawQuery().split("&")[0].substring("code=".length());
+    JsonNode issued = tokens(exchange(code, VERIFIER, REDIRECT, null));
+    assertThat(issued.path("scope").asString()).isEqualTo("read tasks:write");
+    JsonNode rotated =
+        tokens(refresh(issued.path("refresh_token").asString(), null, "read tasks:write"));
+    assertThat(rotated.path("scope").asString()).isEqualTo("read tasks:write");
+    tool(rotated.path("access_token").asString(), "preview_new_task", "{\"title\":\"From chat\"}")
+        .andExpect(jsonPath("$.result.isError").value(false));
+    mvc.perform(get(OAUTH + "/grants").header("Authorization", "Bearer " + session(owner)))
+        .andExpect(jsonPath("$[0].scopes[1]").value("tasks:write"));
+  }
+
+  @Test
+  void should_keepAGrantReadOnly_when_itsClientAsksForTaskWritesOnRefresh() throws Exception {
+    UUID owner = user();
+    JsonNode issued = tokens(exchange(code(owner), VERIFIER, REDIRECT, null));
+    assertThat(issued.path("scope").asString()).isEqualTo("read");
+    refresh(issued.path("refresh_token").asString(), null, "read tasks:write")
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").value("invalid_scope"));
+    JsonNode rotated = tokens(refresh(issued.path("refresh_token").asString(), null, null));
+    assertThat(rotated.path("scope").asString()).isEqualTo("read");
+    tool(rotated.path("access_token").asString(), "preview_new_task", "{\"title\":\"From chat\"}")
+        .andExpect(jsonPath("$.result.isError").value(true));
+  }
+
   private ResultActions authorize(String client, String redirect, String method, String resource)
       throws Exception {
     var request =

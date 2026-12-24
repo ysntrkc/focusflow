@@ -9,7 +9,7 @@ import { todayInTimeZone } from '../lib/date'
 import { apiUrl, defaultSettings, defaultTimerHandlers, tokens, user } from '../test/fixtures'
 import { renderApp } from '../test/renderApp'
 import { leaveTo } from './consentLink'
-import { READ_SCOPE_DESCRIPTION } from './scopeCopy'
+import { READ_SCOPE_DESCRIPTION, WRITE_SCOPE_DESCRIPTION } from './scopeCopy'
 
 vi.mock('./consentLink', async (importOriginal) => {
   const original = await importOriginal<typeof import('./consentLink')>()
@@ -177,10 +177,11 @@ test('should_approveWithReadScopeAndAssignRedirectTo_when_userApproves', async (
   const scopeCheckbox = screen.getByRole('checkbox', {
     name: READ_SCOPE_DESCRIPTION,
   })
+  expect(screen.getByRole('checkbox', { name: WRITE_SCOPE_DESCRIPTION })).not.toBeChecked()
   expect(scopeCheckbox).toBeChecked()
   expect(scopeCheckbox).toBeDisabled()
   expect(READ_SCOPE_DESCRIPTION).toBe(
-    'Görevlerini (notlar ve kontrol listeleri dahil), projelerini, kilometre taşlarını ve tahminlerini, deney koşularını, etiketlerini, oturumlarını (notlarıyla), zamanlayıcının durumunu, bugünü ve haftalık özetini okuyabilir. Bağlantılar paylaşılmaz. Hiçbir şeyi değiştiremez.',
+    'Görevlerini (notlar ve kontrol listeleri dahil), projelerini, kilometre taşlarını ve tahminlerini, deney koşularını, etiketlerini, oturumlarını (notlarıyla), zamanlayıcının durumunu, bugünü ve haftalık özetini okuyabilir. Bağlantılar paylaşılmaz. Bu izin hiçbir şeyi değiştirmez.',
   )
 
   await visitor.click(screen.getByRole('button', { name: 'İzin ver' }))
@@ -192,6 +193,28 @@ test('should_approveWithReadScopeAndAssignRedirectTo_when_userApproves', async (
   })
   expect(approvedBody).toEqual({ scopes: ['read'] })
   expect(approveSpy).toHaveBeenCalledTimes(1)
+})
+
+test('should_approveTaskWrites_when_userTicksThem', async () => {
+  let approvedBody: unknown
+  server.use(
+    http.get(apiUrl(`/oauth/requests/${VALID_ID}`), () => HttpResponse.json(consentRequest)),
+    http.post(apiUrl(`/oauth/requests/${VALID_ID}/approve`), async ({ request }) => {
+      approvedBody = await request.json()
+      return HttpResponse.json({ redirectTo: 'https://claude.ai/oauth/callback?code=write-ok' })
+    }),
+  )
+
+  const visitor = userEvent.setup()
+  disposeApp = renderApp(`/oauth/consent?request=${VALID_ID}`)
+
+  await visitor.click(await screen.findByRole('checkbox', { name: WRITE_SCOPE_DESCRIPTION }))
+  await visitor.click(screen.getByRole('button', { name: 'İzin ver' }))
+
+  await waitFor(() => {
+    expect(leaveTo).toHaveBeenCalledWith('https://claude.ai/oauth/callback?code=write-ok')
+  })
+  expect(approvedBody).toEqual({ scopes: ['read', 'tasks:write'] })
 })
 
 test('should_denyAndAssignRedirectTo_when_userDenies', async () => {

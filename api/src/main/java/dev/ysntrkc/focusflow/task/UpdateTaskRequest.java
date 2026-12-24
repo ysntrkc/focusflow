@@ -14,7 +14,7 @@ import dev.ysntrkc.focusflow.exception.FieldViolationException;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 
-record UpdateTaskRequest(
+public record UpdateTaskRequest(
     @Size(max = 200) @Pattern(regexp = "[\\s\\S]*\\S[\\s\\S]*", message = "must not be blank")
         String title,
     @Schema(

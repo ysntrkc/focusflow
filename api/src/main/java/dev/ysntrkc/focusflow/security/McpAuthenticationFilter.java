@@ -19,6 +19,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -30,6 +31,7 @@ import dev.ysntrkc.focusflow.oauth.OAuthTokenStore;
 public class McpAuthenticationFilter extends OncePerRequestFilter {
   public static final String RPC_METHOD = McpAuthenticationFilter.class.getName() + ".method";
   public static final String TOOL = McpAuthenticationFilter.class.getName() + ".tool";
+  public static final String SCOPE_AUTHORITY = "SCOPE_";
   private static final Logger LOG = LoggerFactory.getLogger(McpAuthenticationFilter.class);
   private static final String BEARER = "Bearer ";
   private static final int PREFIX_LENGTH = 12;
@@ -97,7 +99,12 @@ public class McpAuthenticationFilter extends OncePerRequestFilter {
             touch(use);
             var context = SecurityContextHolder.createEmptyContext();
             context.setAuthentication(
-                UsernamePasswordAuthenticationToken.authenticated(use.owner(), null, List.of()));
+                UsernamePasswordAuthenticationToken.authenticated(
+                    use.owner(),
+                    null,
+                    use.scopes().stream()
+                        .map(scope -> new SimpleGrantedAuthority(SCOPE_AUTHORITY + scope))
+                        .toList()));
             SecurityContextHolder.setContext(context);
           }
         }

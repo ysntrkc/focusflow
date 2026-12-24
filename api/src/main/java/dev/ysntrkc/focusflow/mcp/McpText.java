@@ -14,7 +14,19 @@ final class McpText {
   private static final Pattern LOCAL_PATH =
       Pattern.compile("(?<![\\w:/])(?:(?:~|\\.{1,2})?/|[A-Za-z]:[\\\\/]|\\\\\\\\)[^\\s<>\"'`]+");
 
+  private static final String LINK_PLACEHOLDER = "[link omitted]";
+  private static final String PATH_PLACEHOLDER = "[path omitted]";
+
   private McpText() {}
+
+  /** Whether an assistant sees less than the stored text, so replacing it would lose something. */
+  static boolean hidesPart(String value) {
+    return value != null && !value.equals(withoutLinks(value));
+  }
+
+  static boolean hasPlaceholder(String value) {
+    return value.contains(LINK_PLACEHOLDER) || value.contains(PATH_PLACEHOLDER);
+  }
 
   static String withoutLinks(String value) {
     if (value == null) {
@@ -22,7 +34,7 @@ final class McpText {
     }
     String text = MARKDOWN_LINK.matcher(value).replaceAll("$1");
     text = LINK_DEFINITION.matcher(text).replaceAll("");
-    text = URL.matcher(text).replaceAll("[link omitted]");
-    return LOCAL_PATH.matcher(text).replaceAll("[path omitted]");
+    text = URL.matcher(text).replaceAll(LINK_PLACEHOLDER);
+    return LOCAL_PATH.matcher(text).replaceAll(PATH_PLACEHOLDER);
   }
 }

@@ -10,6 +10,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Component;
 
+import dev.ysntrkc.focusflow.apitoken.ApiTokenService;
 import dev.ysntrkc.focusflow.auth.TokenHasher;
 import dev.ysntrkc.focusflow.exception.FieldViolationException;
 import dev.ysntrkc.focusflow.exception.ResourceNotFoundException;
@@ -19,7 +20,9 @@ import lombok.RequiredArgsConstructor;
 @Component
 @RequiredArgsConstructor
 class PendingAuthorizations {
-  static final List<String> READ = List.of("read");
+  static final List<String> READ = List.of(ApiTokenService.SCOPE_READ);
+  static final List<String> READ_AND_TASKS =
+      List.of(ApiTokenService.SCOPE_READ, ApiTokenService.SCOPE_TASKS_WRITE);
   private static final SecureRandom RANDOM = new SecureRandom();
 
   private final Clock clock;
@@ -59,14 +62,15 @@ class PendingAuthorizations {
 
   synchronized String approve(String id, UUID user, List<String> scopes) {
     Pending request = require(id, user, true);
-    if (!READ.equals(scopes)) {
-      throw new FieldViolationException("scopes", "must contain the read scope");
+    if (!READ.equals(scopes) && !READ_AND_TASKS.equals(scopes)) {
+      throw new FieldViolationException("scopes", "must be read, optionally with tasks:write");
     }
     pending.remove(id);
     String raw = TokenHasher.newRawToken();
     Instant now = clock.instant();
     trim(codes, now, 1000);
-    codes.put(TokenHasher.sha256Hex(raw), new Code(request, now.plusSeconds(60)));
+    codes.put(
+        TokenHasher.sha256Hex(raw), new Code(request, List.copyOf(scopes), now.plusSeconds(60)));
     return Redirects.success(
         request.client().redirectUri(), raw, request.state(), properties.issuer());
   }
@@ -107,7 +111,7 @@ class PendingAuthorizations {
     if (resource != null && !resource.equals(request.resource())) {
       throw OAuthError.invalidTarget();
     }
-    var issued = tokens.issueGrant(request);
+    var issued = tokens.issueGrant(request, code.scopes());
     trim(spent, now, 10_000);
     spent.put(digest, new Spent(issued.grantId(), now.plusSeconds(600)));
     return issued.tokens();
@@ -157,7 +161,8 @@ class PendingAuthorizations {
       Instant expiresAt)
       implements Expiring {}
 
-  private record Code(Pending request, Instant expiresAt) implements Expiring {}
+  private record Code(Pending request, List<String> scopes, Instant expiresAt)
+      implements Expiring {}
 
   private record Spent(UUID grant, Instant expiresAt) implements Expiring {}
 }

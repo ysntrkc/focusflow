@@ -87,6 +87,8 @@ class McpReadService {
       case PROJECTS -> listProjects(user);
       case MILESTONES -> listMilestones(user, zone, args);
       case RUNS -> listRuns(user, zone, args);
+      case PREVIEW_NEW_TASK, PREVIEW_TASK_EDIT, SAVE_TASK_CHANGE ->
+          throw new IllegalArgumentException("Not a read tool");
     };
   }
 
@@ -262,10 +264,13 @@ class McpReadService {
         status == null
             ? List.of(TaskStatus.TODO, TaskStatus.WAITING)
             : switch (status) {
+              case "INBOX" -> List.of(TaskStatus.INBOX);
               case "TODO" -> List.of(TaskStatus.TODO);
+              case "DOING" -> List.of(TaskStatus.DOING);
               case "WAITING" -> List.of(TaskStatus.WAITING);
               case "DONE" -> List.of(TaskStatus.DONE);
-              default -> throw new InvalidArgument("Use TODO, WAITING or DONE for status");
+              default ->
+                  throw new InvalidArgument("Use INBOX, TODO, DOING, WAITING or DONE for status");
             };
     UUID project = args.id("projectId", false);
     UUID tag = args.id("tagId", false);
