@@ -24,6 +24,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import dev.ysntrkc.focusflow.common.Language;
 import dev.ysntrkc.focusflow.common.UuidV7;
 import dev.ysntrkc.focusflow.config.WithApiSecurity;
 import dev.ysntrkc.focusflow.exception.ConflictException;
@@ -220,10 +221,20 @@ class SessionControllerTest {
     var path = PATH + "/" + id + "/resolve";
     willThrow(new ConflictException("Timer still overlaps"))
         .given(sessions)
-        .resolve(user, id, "0", new ResolveSessionRequest(ResolveSessionRequest.Action.KEEP));
+        .resolve(
+            user,
+            id,
+            "0",
+            new ResolveSessionRequest(ResolveSessionRequest.Action.KEEP),
+            Language.TR);
     willThrow(new ResourceNotFoundException("No such session"))
         .given(sessions)
-        .resolve(user, id, "1", new ResolveSessionRequest(ResolveSessionRequest.Action.KEEP));
+        .resolve(
+            user,
+            id,
+            "1",
+            new ResolveSessionRequest(ResolveSessionRequest.Action.KEEP),
+            Language.TR);
     mvc.perform(
             post(path)
                 .header("Authorization", BEARER)

@@ -6,7 +6,7 @@ import {
   secretSet,
 } from '../native'
 import type { ProblemDetail, TokenPairResponse } from './schema'
-import { t } from '../i18n'
+import { getLocale, t } from '../i18n'
 
 type RequestOptions = Omit<RequestInit, 'body'> & { body?: object }
 
@@ -139,6 +139,8 @@ function send(path: string, { body, ...options }: RequestOptions, token: string 
   const headers = new Headers(options.headers)
   if (token) headers.set('Authorization', `Bearer ${token}`)
   if (body !== undefined) headers.set('Content-Type', 'application/json')
+  // The server writes the week Markdown and a few other texts in this language (design §6.7).
+  headers.set('X-Interface-Language', getLocale())
   if (native && authPaths.has(path)) {
     headers.set('X-Refresh-Transport', 'body')
   }

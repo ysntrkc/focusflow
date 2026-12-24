@@ -1598,6 +1598,7 @@ export interface operations {
             query?: never;
             header?: {
                 "X-Refresh-Transport"?: string;
+                "X-Interface-Language"?: string;
             };
             path?: never;
             cookie?: never;
@@ -1721,7 +1722,9 @@ export interface operations {
             query?: {
                 weeks?: number;
             };
-            header?: never;
+            header?: {
+                "X-Interface-Language"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -2600,6 +2603,7 @@ export interface operations {
             query?: never;
             header: {
                 "If-Match": string;
+                "X-Interface-Language"?: string;
             };
             path: {
                 id: string;
@@ -3213,7 +3217,9 @@ export interface operations {
     getWeek: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-Interface-Language"?: string;
+            };
             path: {
                 weekStart: string;
             };

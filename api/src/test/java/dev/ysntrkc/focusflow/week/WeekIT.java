@@ -117,6 +117,15 @@ class WeekIT extends AbstractIntegrationTest {
         .andExpect(
             jsonPath("$.markdown")
                 .value(org.hamcrest.Matchers.containsString("Odak: 41 dk (hedef 12 sa)")));
+    mvc.perform(
+            get(WEEKS + MONDAY)
+                .header("Authorization", bearer(user))
+                .header("X-Interface-Language", "en"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.byProject[1].name").value("No project"))
+        .andExpect(
+            jsonPath("$.markdown")
+                .value(org.hamcrest.Matchers.containsString("Focus: 41 min (goal 12 h)")));
     mvc.perform(get("/api/v1/tasks").param("status", "DONE").header("Authorization", bearer(user)))
         .andExpect(status().isOk())
         .andExpect(

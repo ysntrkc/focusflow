@@ -9,6 +9,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import dev.ysntrkc.focusflow.common.Language;
 import dev.ysntrkc.focusflow.common.UuidV7;
 import dev.ysntrkc.focusflow.exception.UnauthenticatedException;
 import dev.ysntrkc.focusflow.security.BcryptLength;
@@ -34,7 +35,7 @@ class AuthService {
   private final DefaultTags defaultTags;
 
   @Transactional
-  public TokenPairResponse register(RegisterRequest request) {
+  public TokenPairResponse register(RegisterRequest request, Language language) {
     boolean bootstrap = inviteService.isBootstrapCode(request.inviteCode());
     Invite invite =
         bootstrap ? null : inviteService.requireOpenInvite(request.inviteCode(), request.email());
@@ -49,7 +50,7 @@ class AuthService {
     user.setDisplayName(request.displayName());
     user.setRole(bootstrap ? Role.ADMIN : Role.USER);
     User saved = insert(user);
-    defaultTags.createFor(saved.getId());
+    defaultTags.createFor(saved.getId(), language);
     if (invite != null) {
       inviteService.markAccepted(invite, saved.getId());
     }

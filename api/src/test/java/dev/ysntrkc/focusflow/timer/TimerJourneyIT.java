@@ -752,7 +752,17 @@ class TimerJourneyIT extends AbstractIntegrationTest {
             .findFirst()
             .orElseThrow();
     assertThat(copy).isEqualTo(UUID.fromString("43852e77-25ae-5f1f-8e6d-96ef3c9451d5"));
-    resolve(owner, copy, 0, "KEEP").andExpect(status().isConflict());
+    resolve(owner, copy, 0, "KEEP")
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.detail").value("Zamanlayıcı bitince tekrar dene"));
+    as(
+            owner,
+            post(API + "/sessions/" + copy + "/resolve")
+                .header("If-Match", 0)
+                .header("X-Interface-Language", "en"),
+            Map.of("action", "KEEP"))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.detail").value("Try again when the timer has finished"));
     command(owner, change("DISCARD", 5)).andExpect(status().isOk());
     resolve(owner, copy, 0, "KEEP").andExpect(status().isNoContent());
     assertThat(historySession(owner, copy).path("focusedSeconds").asInt()).isEqualTo(100);

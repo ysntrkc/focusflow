@@ -29,6 +29,7 @@ import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import dev.ysntrkc.focusflow.AbstractIntegrationTest;
+import dev.ysntrkc.focusflow.common.Language;
 import dev.ysntrkc.focusflow.common.UuidV7;
 import dev.ysntrkc.focusflow.security.JwtService;
 import dev.ysntrkc.focusflow.user.Role;
@@ -102,7 +103,7 @@ class InsightsIT extends AbstractIntegrationTest {
     // Week rule: session started Sunday 23:30 counts wholly in the week starting 2026-10-26,
     // matching WeekService.
     for (var bucket : response.weeks()) {
-      var week = weekService.get(userId, bucket.weekStart());
+      var week = weekService.get(userId, bucket.weekStart(), Language.TR);
       assertThat(bucket.focusedSeconds()).isEqualTo(week.focusedSeconds());
       assertThat(bucket.goalSeconds()).isEqualTo(week.goalSeconds());
     }

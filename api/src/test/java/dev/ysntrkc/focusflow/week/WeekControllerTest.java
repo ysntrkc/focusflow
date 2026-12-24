@@ -16,6 +16,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import dev.ysntrkc.focusflow.common.Language;
 import dev.ysntrkc.focusflow.config.WithApiSecurity;
 import dev.ysntrkc.focusflow.exception.BusinessRuleException;
 import dev.ysntrkc.focusflow.security.JwtService;
@@ -32,7 +33,7 @@ class WeekControllerTest {
   void should_bindTheDateAndReturnASummary_when_requestingAMonday() throws Exception {
     var user = signIn(jwt);
     var monday = LocalDate.parse("2026-12-14");
-    given(weeks.get(user, monday))
+    given(weeks.get(user, monday, Language.TR))
         .willReturn(
             new WeekResponse(
                 monday,
@@ -59,7 +60,7 @@ class WeekControllerTest {
   void should_returnValidationProblems_when_theWeekStartIsMalformedOrNotMonday() throws Exception {
     var user = signIn(jwt);
     var tuesday = LocalDate.parse("2026-12-15");
-    given(weeks.get(user, tuesday))
+    given(weeks.get(user, tuesday, Language.TR))
         .willThrow(new BusinessRuleException("Week start must be a Monday"));
 
     mvc.perform(get(PATH + "bad-date").header("Authorization", BEARER))

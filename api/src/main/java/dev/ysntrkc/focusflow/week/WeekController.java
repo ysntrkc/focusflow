@@ -7,9 +7,11 @@ import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import dev.ysntrkc.focusflow.common.Language;
 import dev.ysntrkc.focusflow.exception.ApiProblem;
 import dev.ysntrkc.focusflow.security.CurrentUser;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -36,7 +38,9 @@ class WeekController {
               schema = @Schema(implementation = ApiProblem.class)))
   WeekResponse getWeek(
       @AuthenticationPrincipal CurrentUser principal,
-      @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate weekStart) {
-    return weeks.get(CurrentUser.require(principal).userId(), weekStart);
+      @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate weekStart,
+      @RequestHeader(name = Language.HEADER, required = false) String language) {
+    return weeks.get(
+        CurrentUser.require(principal).userId(), weekStart, Language.fromHeader(language));
   }
 }

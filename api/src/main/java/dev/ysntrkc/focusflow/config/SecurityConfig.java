@@ -29,6 +29,7 @@ import org.springframework.security.web.util.matcher.DispatcherTypeRequestMatche
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import dev.ysntrkc.focusflow.common.Language;
 import dev.ysntrkc.focusflow.security.JwtAuthenticationFilter;
 import dev.ysntrkc.focusflow.security.JwtService;
 import io.jsonwebtoken.Jwts;
@@ -104,7 +105,12 @@ class SecurityConfig {
     configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));
     configuration.setAllowedHeaders(
         List.of(
-            "Authorization", "Content-Type", "If-Match", "X-Refresh-Transport", "X-Request-Id"));
+            "Authorization",
+            "Content-Type",
+            "If-Match",
+            Language.HEADER,
+            "X-Refresh-Transport",
+            "X-Request-Id"));
     configuration.setExposedHeaders(List.of("Location", "Retry-After", "X-Request-Id"));
     configuration.setAllowCredentials(false);
     var source = new UrlBasedCorsConfigurationSource();

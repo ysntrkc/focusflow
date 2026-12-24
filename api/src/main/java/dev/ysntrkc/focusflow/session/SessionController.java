@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import dev.ysntrkc.focusflow.common.Language;
 import dev.ysntrkc.focusflow.exception.ApiProblem;
 import dev.ysntrkc.focusflow.exception.VersionConflictProblem;
 import dev.ysntrkc.focusflow.security.CurrentUser;
@@ -192,8 +193,14 @@ class SessionController {
       @AuthenticationPrincipal CurrentUser principal,
       @PathVariable UUID id,
       @RequestHeader(HttpHeaders.IF_MATCH) String version,
-      @Valid @RequestBody ResolveSessionRequest request) {
-    sessions.resolve(CurrentUser.require(principal).userId(), id, version, request);
+      @Valid @RequestBody ResolveSessionRequest request,
+      @RequestHeader(name = Language.HEADER, required = false) String language) {
+    sessions.resolve(
+        CurrentUser.require(principal).userId(),
+        id,
+        version,
+        request,
+        Language.fromHeader(language));
   }
 
   @PatchMapping("/{id}")

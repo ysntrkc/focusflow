@@ -35,7 +35,7 @@ class CorsConfigTest {
                 .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
                 .header(
                     HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS,
-                    "Content-Type, X-Refresh-Transport"));
+                    "Content-Type, X-Interface-Language, X-Refresh-Transport"));
 
     // Then
     result

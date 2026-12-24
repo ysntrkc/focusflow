@@ -127,6 +127,26 @@ class AuthFlowIT extends AbstractIntegrationTest {
   }
 
   @Test
+  void should_seedEnglishTags_when_registeringFromTheEnglishInterface() throws Exception {
+    // Given
+    String code = createInvite(bootstrap(), invitation().build()).path("code").asString();
+    var request = registration().inviteCode(code).email("guest@example.com").build();
+
+    // When
+    var guest =
+        json(
+            perform(body(post(AUTH + "register"), request).header("X-Interface-Language", "en"))
+                .andExpect(status().isCreated()));
+
+    // Then
+    perform(get("/api/v1/tags").header("Authorization", bearer(guest)))
+        .andExpect(
+            jsonPath(
+                "$[*].name",
+                containsInAnyOrder("Writing", "Experiment", "Reading", "Code", "Admin")));
+  }
+
+  @Test
   void should_refuseAnExpiredInvite_when_presented() throws Exception {
     // Given
     JsonNode admin = bootstrap();
