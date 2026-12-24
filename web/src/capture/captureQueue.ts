@@ -20,6 +20,34 @@ export interface QueuedCapture {
   id: string
   title: string
   createdAt: string
+  projectId?: string
+  tagIds?: string[]
+  /** The line as typed, when `#tag` or `@project` markers were taken out of the title. */
+  text?: string
+}
+
+/** The server's limit on a task title. */
+const MAX_TITLE_LENGTH = 200
+
+/**
+ * Creates the queued task. Its project or tags may have been deleted since the capture; then the
+ * task goes in with the line as typed, so the markers stay readable and the queue moves on.
+ */
+async function sendCapture(item: QueuedCapture, signal: AbortSignal): Promise<void> {
+  const { id, title, projectId, tagIds, text } = item
+  try {
+    await createTask({ id, title, status: 'INBOX', projectId, tagIds }, signal)
+  } catch (error) {
+    const labelled = projectId !== undefined || tagIds !== undefined
+    if (!labelled || !isRejectedLabel(error)) throw error
+    const plainTitle = text && text.length <= MAX_TITLE_LENGTH ? text : title
+    await createTask({ id, title: plainTitle, status: 'INBOX' }, signal)
+  }
+}
+
+/** The server refused the request because of an unknown or deleted project or tag. */
+export function isRejectedLabel(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 404 || error.status === 422)
 }
 
 interface InFlightFlush {
@@ -146,10 +174,7 @@ export function flushCaptureQueue(userId: string): Promise<{ flushed: number; re
       }
 
       try {
-        await createTask(
-          { id: item.id, title: item.title, status: 'INBOX' },
-          controller.signal,
-        )
+        await sendCapture(item, controller.signal)
         flushed += 1
         try {
           removeAcknowledgedCapture(userId, item.id)

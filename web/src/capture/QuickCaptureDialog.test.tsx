@@ -3,10 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest'
-import type { CreateTaskRequest } from '../api/phase1'
+import type { CreateTaskRequest, Tag } from '../api/phase1'
 import type { TokenPairResponse, UserResponse } from '../api/schema'
 import { todayInTimeZone } from '../lib/date'
-import { apiUrl, defaultSettings, defaultTimerHandlers, makeTask, tokens, user } from '../test/fixtures'
+import { apiUrl, defaultSettings, defaultTimerHandlers, makeProject, makeTask, tokens, user } from '../test/fixtures'
 import { renderApp } from '../test/renderApp'
 import {
   CAPTURE_STORAGE_ERROR_MESSAGE,
@@ -42,12 +42,18 @@ const bobTokens: TokenPairResponse = {
   user: bobUser,
 }
 
+const tagList: Tag[] = [
+  { id: 'tag-code', name: 'Kod', color: '#3D3A8C', version: 0 },
+  { id: 'tag-writing', name: 'Yazım', color: '#C2486F', version: 0 },
+]
+
 const server = setupServer(
   http.post(apiUrl('/auth/refresh'), () => HttpResponse.json(tokens)),
   http.get(apiUrl('/settings'), () => HttpResponse.json(defaultSettings)),
   http.get(apiUrl('/projects'), () => HttpResponse.json([])),
   http.get(apiUrl(`/day-plans/${today}`), () => HttpResponse.json({ date: today, taskIds: [] })),
   http.get(apiUrl('/tasks'), () => HttpResponse.json([])),
+  http.get(apiUrl('/tags'), () => HttpResponse.json(tagList)),
   ...defaultTimerHandlers(),
 )
 let disposeApp: (() => void) | undefined
@@ -310,4 +316,114 @@ test('retains draft and shows an actionable error when localStorage fails during
   expect(screen.getByRole('dialog', { name: 'Gelen kutusuna ekle' })).toBeVisible()
   expect(captureInput).toHaveValue('Kaybolmaması gereken taslak')
   expect(screen.queryByText('Bağlantı gelince eklenecek')).toBeNull()
+})
+
+function recordCreates(respond: (body: CreateTaskRequest, attempt: number) => Response) {
+  const received: CreateTaskRequest[] = []
+  server.use(
+    http.get(apiUrl('/projects'), () => HttpResponse.json([makeProject()])),
+    http.post(apiUrl('/tasks'), async ({ request }) => {
+      const body = await request.json() as CreateTaskRequest
+      received.push(body)
+      return respond(body, received.length)
+    }),
+  )
+  return received
+}
+
+function created(body: CreateTaskRequest) {
+  return HttpResponse.json(makeTask({ id: body.id, title: body.title, status: 'INBOX' }), { status: 201 })
+}
+
+async function openCapture() {
+  const visitor = userEvent.setup()
+  disposeApp = renderApp('/')
+  expect(await screen.findByText('Bugün için görev seç')).toBeVisible()
+  await visitor.keyboard('n')
+  return { visitor, input: await screen.findByLabelText('Görev başlığı') }
+}
+
+test('should_complete_tag_and_project_from_suggestions_when_typing_markers', async () => {
+  const received = recordCreates(created)
+  const { visitor, input } = await openCapture()
+
+  await visitor.type(input, 'Şekli yenile #ya')
+  expect(await screen.findByRole('option', { name: 'Yazım' })).toBeVisible()
+  await visitor.keyboard('{Enter}')
+  expect(input).toHaveValue('Şekli yenile #Yazım ')
+  expect(received).toHaveLength(0)
+
+  await visitor.keyboard('@yuk')
+  await visitor.click(await screen.findByRole('option', { name: 'Yüksek lisans tezi' }))
+  expect(input).toHaveValue('Şekli yenile #Yazım @Yüksek lisans tezi ')
+  expect(screen.getByRole('list', { name: 'Göreve eklenecekler' })).toHaveTextContent('Yüksek lisans teziYazım')
+
+  await visitor.keyboard('{Enter}')
+  await waitFor(() => expect(received).toHaveLength(1))
+  expect(received[0]).toMatchObject({
+    title: 'Şekli yenile',
+    status: 'INBOX',
+    projectId: makeProject().id,
+    tagIds: ['tag-writing'],
+  })
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+})
+
+test('should_keep_the_text_in_the_title_when_markers_match_nothing', async () => {
+  const received = recordCreates(created)
+  const { visitor, input } = await openCapture()
+
+  await visitor.type(input, 'PR #42 için @ahmet ile konuş{Enter}')
+
+  await waitFor(() => expect(received).toHaveLength(1))
+  expect(received[0]?.title).toBe('PR #42 için @ahmet ile konuş')
+  expect(received[0]).not.toHaveProperty('projectId')
+  expect(received[0]).not.toHaveProperty('tagIds')
+})
+
+test('should_close_only_the_suggestions_when_escape_is_pressed', async () => {
+  recordCreates(created)
+  const { visitor, input } = await openCapture()
+
+  await visitor.type(input, 'Oku #')
+  expect(await screen.findByRole('listbox', { name: 'Etiket önerileri' })).toBeVisible()
+  await visitor.keyboard('{Escape}')
+  expect(screen.queryByRole('listbox')).toBeNull()
+  expect(input).toHaveValue('Oku #')
+
+  await visitor.keyboard('{Escape}')
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+test('should_send_labels_when_an_offline_capture_is_flushed', async () => {
+  let offline = true
+  const received = recordCreates((body) => offline ? HttpResponse.error() : created(body))
+  const { visitor, input } = await openCapture()
+
+  await visitor.type(input, 'Testi düzelt #kod')
+  expect(await screen.findByRole('list', { name: 'Göreve eklenecekler' })).toHaveTextContent('Kod')
+  await visitor.keyboard('{Enter}')
+  expect(await screen.findByText('Bağlantı gelince eklenecek')).toBeVisible()
+
+  offline = false
+  window.dispatchEvent(new Event('online'))
+  await waitFor(() => expect(received).toHaveLength(2))
+  expect(received[1]).toMatchObject({ title: 'Testi düzelt', tagIds: ['tag-code'] })
+})
+
+test('should_add_the_line_as_typed_when_a_queued_label_was_deleted', async () => {
+  const received = recordCreates((body, attempt) => attempt === 1
+    ? HttpResponse.json({ detail: 'Invalid tags' }, { status: 422 })
+    : created(body))
+  enqueueCapture(user.id, {
+    id: 'capture-labelled',
+    title: 'Testi düzelt',
+    tagIds: ['tag-gone'],
+    text: 'Testi düzelt #eski',
+    createdAt: '2026-12-15T09:00:00Z',
+  })
+
+  expect(await flushCaptureQueue(user.id)).toEqual({ flushed: 1, remaining: 0 })
+
+  expect(received[1]).toEqual({ id: 'capture-labelled', title: 'Testi düzelt #eski', status: 'INBOX' })
 })

@@ -8,15 +8,17 @@ export interface DialogProps {
   title: string
   onClose: () => void
   dismissible?: boolean
+  /** Runs before Escape closes the dialog; return true when the key was used for something else. */
+  onEscape?: () => boolean
   children: ReactNode
 }
 
-export function Dialog({ open, title, onClose, dismissible = true, children }: DialogProps) {
+export function Dialog({ open, title, onClose, dismissible = true, onEscape, children }: DialogProps) {
   const titleId = useId()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
 
-  useModalDialog(open, () => { if (dismissible) onClose() }, dialogRef, bodyRef)
+  useModalDialog(open, () => { if (dismissible) onClose() }, dialogRef, bodyRef, onEscape)
 
   if (!open) return null
 

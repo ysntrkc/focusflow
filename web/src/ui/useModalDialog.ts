@@ -33,11 +33,14 @@ export function useModalDialog(
   onClose: () => void,
   dialogRef: RefObject<HTMLDialogElement | null>,
   bodyRef: RefObject<HTMLElement | null>,
+  onEscape?: () => boolean,
 ) {
   const onCloseRef = useRef(onClose)
+  const onEscapeRef = useRef(onEscape)
   useEffect(() => {
     onCloseRef.current = onClose
-  }, [onClose])
+    onEscapeRef.current = onEscape
+  }, [onClose, onEscape])
 
   useLayoutEffect(() => {
     if (!open) return
@@ -86,7 +89,7 @@ export function useModalDialog(
       if (event.key === 'Escape') {
         event.preventDefault()
         event.stopPropagation()
-        onCloseRef.current()
+        if (!onEscapeRef.current?.()) onCloseRef.current()
         return
       }
 

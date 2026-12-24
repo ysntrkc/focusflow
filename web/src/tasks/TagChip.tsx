@@ -3,7 +3,7 @@ import type { Tag } from '../api/phase1'
 import { Button } from '../ui/Button'
 import { projectDisplayColor } from './projectSwatches'
 
-export function TagLabel({ tag }: { tag: Tag }) {
+export function TagLabel({ tag }: { tag: Pick<Tag, 'name' | 'color'> }) {
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5">
       <span

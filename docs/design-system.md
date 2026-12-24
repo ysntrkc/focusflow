@@ -60,7 +60,8 @@ Phone (< 1024 px)                      Desktop (≥ 1024 px)
 - Today's hero is the next task in large type (26–34 px) with its "Kaldığın yer" note and one
   primary "Odaklan" button. Not a stats block.
 - Quick capture: the `+` in the phone nav, the `n` key on desktop (ignored inside inputs). One
-  input, Enter saves to Gelen kutusu, Escape closes.
+  input, Enter saves to Gelen kutusu, Escape closes. `#` and `@` suggest tags and projects under
+  the input; recognised ones show as chips below it.
 
 ## Motion
 
