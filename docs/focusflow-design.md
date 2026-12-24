@@ -128,6 +128,14 @@ the return link. Everything else in this list is phase 2.
   upload, the task is added with the line as typed. The Inbox shows each task's project and tags.
 - **Today.** A short ordered list; the first item is one action from focus. Every task shows its
   next step.
+- **Close the day** (added 2026-12-24): "Günü kapat" on Today (`/?review=day`, also in the command
+  palette) opens a sheet with today's focus time and finished tasks, the planned tasks still open,
+  and a resume note for each. Open tasks go to tomorrow's plan unless switched off; the rest just
+  stay in Tasks. Reopening it shows the earlier choices (kept per device in localStorage,
+  `focusflow.dayReview`; another device infers them from tomorrow's plan), and a review that runs past midnight closes
+  the day it was opened for. It adds no server state: it writes tomorrow's `day-plans` entry and the
+  tasks' `resumeNote`, and leaves today's plan as it was. Nothing moves without the review, waiting
+  tasks are left out, and it needs a connection. Web and desktop only for now.
 - **Waiting on.** A task status with what is awaited and a follow-up date ("reviewer owes feedback on
   chapter 2 — follow up Monday"). It stays off Today until the follow-up date.
 - **Tasks.** Projects, tags for the kind of work (writing, experiment, reading, coding, admin;
@@ -155,7 +163,7 @@ the return link. Everything else in this list is phase 2.
 
 - Flow mode (count-up with a break nudge), focus rating, distraction count. (P5)
 - Milestones with a deadline forecast ("behind by 6 hours"), estimates vs actuals, best-hours
-  heatmap, trends, shutdown review. (P5)
+  heatmap, trends. (P5)
 - **Experiment runs**: a training script reports `started / finished / failed` with a name and
   metrics through an API token (`curl` or a tiny CLI); runs show on the timeline and notify on
   finish. **Writing tracker**: word-count snapshots pushed by a script running `texcount`. (P5)
@@ -184,7 +192,7 @@ behaviour on the server. Target layout:
   bottom: Quick capture, and under it Settings, which also carries the account.
 - **Command palette** (`Cmd+K` on macOS, `Ctrl+K` elsewhere, or the rail's "Ara" button; not while
   another dialog is open): one field over a list of commands (Quick capture, start focusing or
-  pause/resume), pages (every rail page and Settings) and, once you type, active tasks; picking a
+  pause/resume, close the day), pages (every rail page and Settings) and, once you type, active tasks; picking a
   task opens Focus on it (`/focus?task=…`). Matching ignores case and Turkish accents; arrows move,
   Enter runs, Esc closes.
 - **"Now" panel** on the right of Today only (timer with a progress ring, task and intent, pause or
@@ -1514,7 +1522,7 @@ nudge dedupe (Rust), the rating sheet, insights over midnight and DST. Live acce
 real training script wrapped by `ff run` shows on the History timeline and notifies on the
 desktop when it ends; the thesis milestone shows on track or behind with real estimates.
 
-**Out of scope** — shutdown review and trends beyond 52 weeks (later), editing run metrics in the
+**Out of scope** — shutdown review (added later, §2.4), trends beyond 52 weeks (later), editing run metrics in the
 web, word-count forecasts, write tools for assistants (P7), per-task word counts, a distraction
 shortcut.
 

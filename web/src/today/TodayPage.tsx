@@ -1,6 +1,6 @@
-import { ArrowDown, ArrowUp, ExternalLink, Flag, Plus, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ExternalLink, Flag, Moon, Plus, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { getErrorMessage } from '../api/client'
 import { defaultUserSettings, type Task } from '../api/phase1'
 import {
@@ -39,11 +39,13 @@ import { Card } from '../ui/Card'
 import { PageHeader } from '../ui/PageHeader'
 import { ExternalAnchor } from '../ui/ExternalLink'
 import { t } from '../i18n'
+import { DayCloseSheet } from './DayCloseSheet'
 
 export function TodayPage() {
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const navigate = useNavigate()
-  const { date: todayDate, isReady: dateReady, settings } = useTodayDate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const { date: todayDate, timeZone, isReady: dateReady, settings } = useTodayDate()
   const { snapshot: timerSnapshot } = useTimer()
   const timerCommands = useTimerCommands()
   const dayPlan = useDayPlanQuery(todayDate, dateReady)
@@ -170,12 +172,20 @@ export function TodayPage() {
               </>
             )
           : undefined}
-        actions={heroTask && !isLoading && !loadError
+        actions={!isLoading && !loadError
           ? (
-              <Link to="/tasks" className="button">
-                <Plus className="size-4" aria-hidden="true" />
-                {t('today.pick')}
-              </Link>
+              <>
+                <Link to="/?review=day" className="button button-ghost">
+                  <Moon className="size-4" aria-hidden="true" />
+                  {t('dayClose.title')}
+                </Link>
+                {heroTask && (
+                  <Link to="/tasks" className="button">
+                    <Plus className="size-4" aria-hidden="true" />
+                    {t('today.pick')}
+                  </Link>
+                )}
+              </>
             )
           : undefined}
       />
@@ -466,6 +476,15 @@ export function TodayPage() {
       )}
 
       <TaskEditSheet task={editingTask} projects={projects.data ?? []} onClose={() => setEditingTask(null)} />
+
+      {timeZone && (
+        <DayCloseSheet
+          open={searchParams.get('review') === 'day'}
+          date={todayDate}
+          timeZone={timeZone}
+          onClose={() => setSearchParams({}, { replace: true })}
+        />
+      )}
 
       {putDayPlan.isError && (
         <p role="alert" className="error">
