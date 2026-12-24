@@ -119,9 +119,12 @@ function DayCloseContent({
   const unfinished = plannedIds
     .map((id) => activeById.get(id))
     .filter((task): task is Task => task !== undefined && task.status !== 'WAITING')
-  const doneToday = doneTasks.data.filter(
-    (task) => task.completedAt && dateKeyInTimeZone(task.completedAt, timeZone) === date,
-  )
+  // Planned tasks ticked off in a review that ran past midnight still belong to this day.
+  const doneToday = doneTasks.data.filter((task) => {
+    if (!task.completedAt) return false
+    const doneOn = dateKeyInTimeZone(task.completedAt, timeZone)
+    return doneOn === date || (doneOn > date && plannedIds.includes(task.id))
+  })
   // Reopening the review shows the earlier choices; the first time, everything moves. A review done
   // on another device is only visible through tomorrow's plan.
   const reviewedBefore = plannedIds.some((id) => tomorrowIds.has(id))
@@ -149,7 +152,7 @@ function DayCloseContent({
     setError(null)
     const moving = unfinished.filter(movesTomorrow).map((task) => task.id)
     const notMoving = new Set(
-      [...unfinished, ...doneToday.filter((task) => plannedIds.includes(task.id))]
+      [...unfinished, ...(doneTasks.data ?? []).filter((task) => plannedIds.includes(task.id))]
         .map((task) => task.id)
         .filter((id) => !moving.includes(id)),
     )

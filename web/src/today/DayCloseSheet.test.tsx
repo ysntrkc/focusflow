@@ -194,3 +194,16 @@ test('should_keep_every_task_off_when_the_reopened_review_had_moved_none', async
   expect(screen.getByRole('switch', { name: 'İkinci yarına taşı' })).not.toBeChecked()
   expect(planPuts).toEqual([])
 })
+
+test('should_drop_a_planned_task_from_tomorrow_when_it_was_finished_after_midnight', async () => {
+  plans[tomorrow] = ['done', 'a', 'b']
+  tasks = tasks.map((task) => (
+    task.id === 'done' ? { ...task, completedAt: new Date(Date.now() + 86_400_000).toISOString() } : task
+  ))
+  const { visitor, sheet } = await openReview()
+
+  expect(sheet.getByText('Biten iş')).toBeInTheDocument()
+  await visitor.click(sheet.getByRole('button', { name: 'Günü kapat' }))
+
+  await waitFor(() => expect(planPuts).toEqual([{ date: tomorrow, taskIds: ['a', 'b'] }]))
+})
