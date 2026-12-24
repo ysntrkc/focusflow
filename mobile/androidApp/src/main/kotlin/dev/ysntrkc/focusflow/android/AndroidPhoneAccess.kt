@@ -13,17 +13,27 @@ import android.util.Log
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import dev.ysntrkc.focusflow.android.push.PushPreferences
 import dev.ysntrkc.focusflow.app.FinishedFocusStore
 import dev.ysntrkc.focusflow.ui.BackgroundAccess
 import dev.ysntrkc.focusflow.ui.PhoneAccess
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-class AndroidPhoneAccess(private val context: Context) : PhoneAccess {
+class AndroidPhoneAccess(private val context: Context, private val push: PushPreferences) : PhoneAccess {
     private val store = context.getSharedPreferences("focusflow_device", Context.MODE_PRIVATE)
 
     private val _notificationsOff = MutableStateFlow(false)
     override val notificationsOff: StateFlow<Boolean> = _notificationsOff
+
+    private val _notificationsAllowed = MutableStateFlow(NotificationManagerCompat.from(context).areNotificationsEnabled())
+
+    /** Messages from other devices are pointless without it, and Google slows them down. */
+    val notificationsAllowed: StateFlow<Boolean> = _notificationsAllowed
+
+    override val otherDevices: StateFlow<Boolean?> = push.offered
+
+    override fun setOtherDevices(on: Boolean) = push.set(on)
 
     private val _background = MutableStateFlow(readBackground())
     override val background: StateFlow<BackgroundAccess?> = _background
@@ -33,9 +43,10 @@ class AndroidPhoneAccess(private val context: Context) : PhoneAccess {
 
     /** The settings can change while the app is away, so this runs whenever it comes back. */
     fun refresh() {
-        // Before the first question it is not a refusal yet.
         _background.value = readBackground()
-        _notificationsOff.value = !NotificationManagerCompat.from(context).areNotificationsEnabled() && !canAsk()
+        _notificationsAllowed.value = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        // Before the first question it is not a refusal yet.
+        _notificationsOff.value = !_notificationsAllowed.value && !canAsk()
     }
 
     /** True once: Android stops showing the question after refusals, and the app does not nag. */

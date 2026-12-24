@@ -20,6 +20,7 @@ import dev.ysntrkc.focusflow.android.timer.TimerService
 import dev.ysntrkc.focusflow.timer.isActive
 import dev.ysntrkc.focusflow.ui.FocusFlowApp
 import dev.ysntrkc.focusflow.ui.theme.isDark
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -45,8 +46,10 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) startFromShortcut(intent)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                // At the first focus, when it is clear what the notification is for.
-                app.timer.view.first { it.timer?.isActive == true }
+                // At the first focus, when it is clear what the notification is for, or once signed
+                // in when timers from other devices can show here.
+                combine(app.timer.view, app.phone.otherDevices) { view, others -> view.timer?.isActive == true || (view.session != null && others == true) }
+                    .first { it }
                 if (app.phone.shouldAskForNotifications()) askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }

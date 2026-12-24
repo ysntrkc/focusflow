@@ -22,6 +22,11 @@ interface PhoneAccess {
     fun openAutostartSettings()
 
     fun closeGuide()
+
+    /** Whether timers from other devices show here; null when the server sends no phone messages. */
+    val otherDevices: StateFlow<Boolean?>
+
+    fun setOtherDevices(on: Boolean)
 }
 
 /** @property unrestricted the battery saver leaves the app alone. */

@@ -230,7 +230,7 @@ class TimerJourneyIT extends AbstractIntegrationTest {
   void should_deliverTheNewSnapshot_when_anIntermediateVersionIsMissing() throws Exception {
     var stream = openStream(mvc);
     try {
-      broadcaster.afterCommit(new TimerChanged(jwt.parse(owner).userId(), snapshot(2), null));
+      broadcaster.afterCommit(new TimerChanged(jwt.parse(owner).userId(), snapshot(2), null, null));
 
       await()
           .atMost(Duration.ofSeconds(2))
@@ -285,12 +285,13 @@ class TimerJourneyIT extends AbstractIntegrationTest {
         awaitSnapshot(slow, 0);
         awaitSnapshot(healthy, 0);
         blocked.arm();
-        executor.submit(() -> broadcaster.afterCommit(new TimerChanged(user, snapshot(1), null)));
+        executor.submit(
+            () -> broadcaster.afterCommit(new TimerChanged(user, snapshot(1), null, null)));
         assertThat(blocked.entered.await(2, TimeUnit.SECONDS)).isTrue();
         awaitSnapshot(healthy, 1);
 
         for (int version = 2; version <= 18; version++) {
-          var change = new TimerChanged(user, snapshot(version), null);
+          var change = new TimerChanged(user, snapshot(version), null, null);
           executor.submit(() -> broadcaster.afterCommit(change)).get(2, TimeUnit.SECONDS);
           awaitSnapshot(healthy, version);
         }
@@ -298,7 +299,7 @@ class TimerJourneyIT extends AbstractIntegrationTest {
 
         assertThat(slow.getAsyncResult(2000)).isNull();
         assertThat(slow.getResponse().getContentAsString()).doesNotContain("\"version\":2,");
-        broadcaster.afterCommit(new TimerChanged(user, snapshot(19), null));
+        broadcaster.afterCommit(new TimerChanged(user, snapshot(19), null, null));
         awaitSnapshot(healthy, 19);
       } finally {
         blocked.release.countDown();

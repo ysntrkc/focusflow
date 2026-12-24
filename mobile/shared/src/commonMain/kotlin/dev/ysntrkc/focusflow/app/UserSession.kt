@@ -7,6 +7,7 @@ import dev.ysntrkc.focusflow.api.FocusFlowApi
 import dev.ysntrkc.focusflow.api.NetworkException
 import dev.ysntrkc.focusflow.api.StreamEvent
 import dev.ysntrkc.focusflow.api.generated.OfflineSyncResult
+import dev.ysntrkc.focusflow.api.generated.PushConfigResponse
 import dev.ysntrkc.focusflow.api.generated.SessionResponse
 import dev.ysntrkc.focusflow.api.generated.SettingsResponse
 import dev.ysntrkc.focusflow.api.generated.TaskResponse
@@ -235,6 +236,14 @@ public class UserSession internal constructor(
         withTimeoutOrNull(CAPTURE_WAIT_MS) { sending.join() }
         return !captures.isPending(id)
     }
+
+    /** The Firebase project behind the server's phone messages; null when it sends none. */
+    public suspend fun pushConfig(): PushConfigResponse? = api.pushConfig()
+
+    /** Where the server reaches this phone about changes made on other devices. */
+    public suspend fun registerPush(installationId: String): Unit = api.registerPush(installationId)
+
+    public suspend fun unregisterPush(): Unit = api.unregisterPush()
 
     public fun dismissFinishedFocus(): Unit = finishedFocus.dismiss()
 

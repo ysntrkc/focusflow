@@ -32,7 +32,6 @@ import dev.ysntrkc.focusflow.timer.OfflineSyncResponse.Result;
 import dev.ysntrkc.focusflow.timer.TimerRepository.AppliedCommand;
 import dev.ysntrkc.focusflow.timer.TimerRepository.ReceiptKind;
 import dev.ysntrkc.focusflow.timer.TimerState.ActiveSession;
-import dev.ysntrkc.focusflow.timer.TimerStateMachine.Decision;
 import lombok.RequiredArgsConstructor;
 import tools.jackson.databind.ObjectMapper;
 
@@ -62,9 +61,8 @@ class OfflineSyncService {
       throw new OfflineSyncRejectedException("An applied command id belongs to an offline sync");
     }
     if (receipt.isPresent()) {
-      var expiry = timer.expireLocked(userId, row, now);
-      publishExpiry(userId, expiry, now);
-      return new OfflineSyncResponse(expiry.state().snapshot(now), Result.ALREADY_APPLIED);
+      return new OfflineSyncResponse(
+          timer.expire(userId, row, now).snapshot(now), Result.ALREADY_APPLIED);
     }
     Set<UUID> applied = Set.copyOf(request.appliedCommandIds());
     var commands = timers.recentCommands(userId);
@@ -131,7 +129,7 @@ class OfflineSyncService {
         events.publishEvent(new SessionChanged(userId, id));
       }
       state = current;
-      publishExpiry(userId, expiry, now);
+      timer.publishExpiry(userId, beforeExpiry, expiry, now);
     }
     timers.recordSync(userId, request.syncId(), now, state.version());
     return new OfflineSyncResponse(
@@ -386,12 +384,6 @@ class OfflineSyncService {
                     ? segment
                     : segment.withTask(null))
         .toList();
-  }
-
-  private void publishExpiry(UUID userId, TimerStateMachine.Result expiry, Instant now) {
-    if (expiry.decision() == Decision.APPLIED) {
-      timer.publish(userId, expiry, now);
-    }
   }
 
   private static UUID offlineCopyId(UUID syncId, UUID id) {

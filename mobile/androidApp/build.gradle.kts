@@ -68,6 +68,11 @@ dependencies {
     implementation(libs.core)
     implementation(libs.glance.appwidget)
     implementation(libs.work.runtime)
+    implementation(libs.firebase.messaging)
+    constraints {
+        // Play services asks for a version too old for registerForActivityResult; the app has no fragments.
+        implementation(libs.fragment)
+    }
 
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.kotlinx.coroutines.test)

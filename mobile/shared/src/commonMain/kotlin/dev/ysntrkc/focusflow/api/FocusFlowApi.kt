@@ -5,6 +5,8 @@ import dev.ysntrkc.focusflow.api.generated.DayPlanResponse
 import dev.ysntrkc.focusflow.api.generated.OfflineSyncRequest
 import dev.ysntrkc.focusflow.api.generated.OfflineSyncResponse
 import dev.ysntrkc.focusflow.api.generated.ProjectResponse
+import dev.ysntrkc.focusflow.api.generated.PushConfigResponse
+import dev.ysntrkc.focusflow.api.generated.PushRegistrationRequest
 import dev.ysntrkc.focusflow.api.generated.ReplaceDayPlanRequest
 import dev.ysntrkc.focusflow.api.generated.ResolveSessionRequest
 import dev.ysntrkc.focusflow.api.generated.SessionResponse
@@ -101,6 +103,21 @@ public class FocusFlowApi(
 
     public suspend fun resolveSession(id: String, version: Long, request: ResolveSessionRequest) {
         authorized { method = HttpMethod.Post; url("sessions/${id.encodeURLPathPart()}/resolve"); ifMatch(version); json(request) }
+    }
+
+    /** The Firebase project behind this server's phone messages; null when it sends none. */
+    public suspend fun pushConfig(): PushConfigResponse? = try {
+        get("push").body()
+    } catch (e: ApiException) {
+        if (e.status == 404) null else throw e
+    }
+
+    public suspend fun registerPush(installationId: String) {
+        authorized { method = HttpMethod.Put; url("push/registration"); json(PushRegistrationRequest(installationId)) }
+    }
+
+    public suspend fun unregisterPush() {
+        authorized { method = HttpMethod.Delete; url("push/registration") }
     }
 
     private suspend fun get(path: String): HttpResponse = authorized { method = HttpMethod.Get; url(path) }

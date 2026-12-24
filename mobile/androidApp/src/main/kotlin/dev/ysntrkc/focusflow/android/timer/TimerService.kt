@@ -11,6 +11,7 @@ import android.util.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import dev.ysntrkc.focusflow.android.FocusFlowApplication
+import dev.ysntrkc.focusflow.android.sync.SyncWorker
 import dev.ysntrkc.focusflow.api.generated.TimerPhase
 import dev.ysntrkc.focusflow.api.generated.TimerSnapshot
 import dev.ysntrkc.focusflow.app.AppState
@@ -57,15 +58,9 @@ class TimerService : Service() {
             return START_NOT_STICKY
         }
         val action = intent?.action?.let { name -> TimerAction.entries.find { it.name == name } }
-        if (action != null) {
-            busy.update { it + 1 }
-            scope.launch {
-                try {
-                    perform(action, intent.getStringExtra(SESSION), intent.getStringExtra(TASK))
-                } finally {
-                    busy.update { it - 1 }
-                }
-            }
+        when {
+            action != null -> whileBusy { perform(action, intent.getStringExtra(SESSION), intent.getStringExtra(TASK)) }
+            intent?.action == CATCH_UP -> whileBusy { catchUp(intent.getLongExtra(VERSION, 0)) }
         }
         if (!following) {
             following = true
@@ -79,6 +74,26 @@ class TimerService : Service() {
         scope.cancel()
         app.graph.setServiceRunning(false)
         super.onDestroy()
+    }
+
+    private fun whileBusy(block: suspend () -> Unit) {
+        busy.update { it + 1 }
+        scope.launch {
+            try {
+                block()
+            } finally {
+                busy.update { it - 1 }
+            }
+        }
+    }
+
+    /** Another device changed the timer: the service stays until this phone shows [version] too. */
+    private suspend fun catchUp(version: Long) {
+        val shown = withTimeoutOrNull(START_TIMEOUT_MS) {
+            val session = (app.graph.state.first { it != AppState.Loading } as? AppState.SignedIn)?.session ?: return@withTimeoutOrNull false
+            session.syncNow() && app.timer.view.first { (it.timer?.version ?: -1) >= version } != null
+        }
+        if (shown != true) SyncWorker.enqueue(this)
     }
 
     private suspend fun follow() {
@@ -162,6 +177,8 @@ class TimerService : Service() {
         private const val TAG = "TimerService"
         private const val SESSION = "sessionId"
         private const val TASK = "taskId"
+        private const val CATCH_UP = "CATCH_UP"
+        private const val VERSION = "version"
         private const val LOCAL_READ_MS = 2_000L
         private const val START_TIMEOUT_MS = 30_000L
         private const val FIRST_SYNC_MS = 10_000L
@@ -179,6 +196,10 @@ class TimerService : Service() {
 
         fun actionIntent(context: Context, action: TimerAction, sessionId: String?, taskId: String? = null): Intent =
             Intent(context, TimerService::class.java).setAction(action.name).putExtra(SESSION, sessionId).putExtra(TASK, taskId)
+
+        /** For a message about a timer that runs elsewhere; the service reads it and shows it. */
+        fun catchUpIntent(context: Context, version: Long): Intent =
+            Intent(context, TimerService::class.java).setAction(CATCH_UP).putExtra(VERSION, version)
 
         fun pendingAction(context: Context, action: TimerAction, sessionId: String?): PendingIntent = PendingIntent.getForegroundService(
             context,

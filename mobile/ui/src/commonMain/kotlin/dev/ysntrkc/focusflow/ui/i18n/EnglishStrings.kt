@@ -155,6 +155,10 @@ object EnglishStrings : Strings {
     override val nudgeTitle = "Flow reminder"
     override val notificationsOff = "Notifications are off, so the phone cannot tell you when time is up."
     override val openNotificationSettings = "Turn on notifications"
+    override val otherDevicesTitle = "Timer on other devices"
+    override val otherDevicesHint = "A timer you start on the web or the computer shows here too, and the phone tells you when time is up."
+    override val on = "On"
+    override val off = "Off"
 
     override val quickAdd = "Quick add"
     override fun until(time: String) = "Until $time"

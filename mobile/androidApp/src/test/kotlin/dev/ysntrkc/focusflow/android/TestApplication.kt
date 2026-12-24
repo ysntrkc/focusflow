@@ -5,6 +5,8 @@ import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
+import dev.ysntrkc.focusflow.android.push.Messaging
+import dev.ysntrkc.focusflow.api.generated.PushConfigResponse
 import dev.ysntrkc.focusflow.app.AppGraph
 import dev.ysntrkc.focusflow.app.AppState
 import dev.ysntrkc.focusflow.app.UserSession
@@ -32,12 +34,35 @@ class TestApplication : FocusFlowApplication(), Configuration.Provider {
         return Backend(database, scope).also { backend = it }.graph
     }
 
+    val messaging = FakeMessaging()
+
+    override fun createMessaging() = messaging
+
     fun signIn(): UserSession {
         scope.launch { graph.signIn("deniz@example.com", "secret") }
         waitUntil("signed in") { graph.state.value is AppState.SignedIn }
         val session = (graph.state.value as AppState.SignedIn).session
         waitUntil("the timer is read") { session.timer.snapshot.value != null || !backend.online }
         return session
+    }
+}
+
+/** Play services, without the phone. */
+class FakeMessaging : Messaging {
+    var project: String? = null
+    var registered = false
+
+    override fun prepare(config: PushConfigResponse) {
+        project = config.projectId
+    }
+
+    override suspend fun register(): String {
+        registered = true
+        return "installation-1"
+    }
+
+    override suspend fun unregister() {
+        registered = false
     }
 }
 

@@ -118,7 +118,12 @@ class TimerServiceTest {
                 (Object event) ->
                     event instanceof TimerChanged change
                         && change.completedSessionId().equals(session)
-                        && change.snapshot().version() == 2));
+                        && change.snapshot().version() == 2
+                        && change
+                            .ended()
+                            .equals(
+                                new TimerChanged.PhaseEnd(
+                                    session, TimerPhase.FOCUS, TimerMode.TIMED, null))));
     then(timers).should(never()).prune(any());
   }
 

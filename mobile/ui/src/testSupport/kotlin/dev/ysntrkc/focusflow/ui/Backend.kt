@@ -7,6 +7,8 @@ import dev.ysntrkc.focusflow.api.TokenStore
 import dev.ysntrkc.focusflow.api.createHttpClient
 import dev.ysntrkc.focusflow.api.generated.CreateTaskRequest
 import dev.ysntrkc.focusflow.api.generated.DayPlanResponse
+import dev.ysntrkc.focusflow.api.generated.PushConfigResponse
+import dev.ysntrkc.focusflow.api.generated.PushRegistrationRequest
 import dev.ysntrkc.focusflow.api.generated.ReplaceDayPlanRequest
 import dev.ysntrkc.focusflow.api.generated.ResolveSessionAction
 import dev.ysntrkc.focusflow.api.generated.ResolveSessionRequest
@@ -73,6 +75,10 @@ class Backend(
     @Volatile var timer = TimerMachine.initialState()
     val sessionEdits = CopyOnWriteArrayList<UpdateSessionRequest>()
     val commands = CopyOnWriteArrayList<TimerCommand>()
+    @Volatile var push: PushConfigResponse? = null
+
+    /** Where the phone asked to be reached. */
+    @Volatile var pushAddress: String? = null
 
     private val engine = MockEngine { request -> if (online) handle(request) else error("offline") }
     private val http = createHttpClient(engine, "https://focusflow.test")
@@ -119,6 +125,11 @@ class Backend(
             path.startsWith("tasks/") -> editTask(path.removePrefix("tasks/"), body(request))
             path == "sessions" -> ok(sessions.toList())
             path.startsWith("sessions/") -> editSession(path.removePrefix("sessions/"), request)
+            path == "push" -> push?.let { ok(it) } ?: problem(404, "Phone messages are not set up")
+            path == "push/registration" -> {
+                pushAddress = if (request.method == HttpMethod.Put) body<PushRegistrationRequest>(request).installationId else null
+                respond("", HttpStatusCode.NoContent)
+            }
             path == "projects" || path == "tags" -> json("[]")
             path.startsWith("day-plans/") && request.method == HttpMethod.Put -> {
                 plan = body<ReplaceDayPlanRequest>(request).taskIds
