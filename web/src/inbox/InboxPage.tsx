@@ -6,11 +6,14 @@ import {
   queryKeys,
   useDayPlanQuery,
   useInboxTasksQuery,
+  useProjectsQuery,
   usePutDayPlanMutation,
+  useTagsQuery,
   useTodayDate,
   useUpdateTaskMutation,
 } from '../api/queries'
 import { todayInTimeZone } from '../lib/date'
+import { TaskLabels } from '../tasks/TaskLabels'
 import { Button } from '../ui/Button'
 import { PageHeader } from '../ui/PageHeader'
 import { intlLocale, t } from '../i18n'
@@ -25,6 +28,8 @@ export function InboxPage() {
   const queryClient = useQueryClient()
   const { date: todayDate, isReady: dateReady, settings } = useTodayDate()
   const inbox = useInboxTasksQuery()
+  const projects = useProjectsQuery()
+  const tags = useTagsQuery()
   const dayPlan = useDayPlanQuery(todayDate, dateReady)
   const updateTask = useUpdateTaskMutation()
   const putDayPlan = usePutDayPlanMutation(todayDate)
@@ -219,6 +224,11 @@ export function InboxPage() {
                       {dateFormat.format(new Date(task.createdAt))}
                     </time>
                   </p>
+                  <TaskLabels
+                    label={t('inbox.labels')}
+                    project={projects.data?.find((project) => project.id === task.projectId)}
+                    tags={(tags.data ?? []).filter((tag) => task.tagIds.includes(tag.id))}
+                  />
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Button

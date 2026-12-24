@@ -39,6 +39,10 @@ export const shell = defineMessages(
     'capture.failed': 'Görev eklenemedi. Tekrar deneyin.',
     'capture.titleLabel': 'Görev başlığı',
     'capture.placeholder': 'Ne yakalamak istiyorsun?',
+    'capture.hint': '# ile etiket, @ ile proje ekle.',
+    'capture.labels': 'Göreve eklenecekler',
+    'capture.tagSuggestions': 'Etiket önerileri',
+    'capture.projectSuggestions': 'Proje önerileri',
     'capture.adding': 'Ekleniyor…',
     'capture.storageFailed':
       'Bağlantı yok ve tarayıcı depolamasına kaydedilemedi. Depolama alanını kontrol edip bağlantı gelince tekrar dene.',
@@ -92,6 +96,10 @@ export const shell = defineMessages(
     'capture.failed': 'Could not add the task. Try again.',
     'capture.titleLabel': 'Task title',
     'capture.placeholder': 'What do you want to capture?',
+    'capture.hint': 'Type # to add a tag, @ to add a project.',
+    'capture.labels': 'Will be added to the task',
+    'capture.tagSuggestions': 'Tag suggestions',
+    'capture.projectSuggestions': 'Project suggestions',
     'capture.adding': 'Adding…',
     'capture.storageFailed':
       'You are offline and it could not be saved to browser storage. Check your storage and try again once you are online.',

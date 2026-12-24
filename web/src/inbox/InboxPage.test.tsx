@@ -5,7 +5,7 @@ import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, expect, test } from 'vitest'
 import type { PutDayPlanRequest, Task, UpdateTaskRequest } from '../api/phase1'
 import { todayInTimeZone } from '../lib/date'
-import { apiUrl, defaultSettings, defaultTimerHandlers, makeTask, tokens } from '../test/fixtures'
+import { apiUrl, defaultSettings, defaultTimerHandlers, makeProject, makeTask, tokens } from '../test/fixtures'
 import { renderApp } from '../test/renderApp'
 
 const today = todayInTimeZone(defaultSettings.timeZone)
@@ -13,6 +13,8 @@ const today = todayInTimeZone(defaultSettings.timeZone)
 const server = setupServer(
   http.post(apiUrl('/auth/refresh'), () => HttpResponse.json(tokens)),
   http.get(apiUrl('/settings'), () => HttpResponse.json(defaultSettings)),
+  http.get(apiUrl('/projects'), () => HttpResponse.json([makeProject()])),
+  http.get(apiUrl('/tags'), () => HttpResponse.json([{ id: 'tag-code', name: 'Kod', color: '#3D3A8C', version: 0 }])),
   ...defaultTimerHandlers(),
 )
 let disposeApp: (() => void) | undefined
@@ -144,4 +146,23 @@ test('aborts PUT when day-plan GET fails and lets the user retry without overwri
   })
   expect(patchCount).toBe(1)
   expect(screen.queryByText('Sunum slaytlarını gözden geçir')).toBeNull()
+})
+
+test('should_show_project_and_tags_when_an_inbox_task_has_them', async () => {
+  const labelled = makeTask({
+    id: 'inbox-labelled',
+    title: 'Şekli yenile',
+    status: 'INBOX',
+    projectId: makeProject().id,
+    tagIds: ['tag-code'],
+  })
+  server.use(
+    http.get(apiUrl('/tasks'), () => HttpResponse.json([labelled])),
+    http.get(apiUrl(`/day-plans/${today}`), () => HttpResponse.json({ date: today, taskIds: [] })),
+  )
+
+  disposeApp = renderApp('/inbox')
+
+  const labels = await screen.findByRole('list', { name: 'Proje ve etiketler' })
+  await waitFor(() => expect(labels).toHaveTextContent('Yüksek lisans teziKod'))
 })

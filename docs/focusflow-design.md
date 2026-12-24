@@ -119,6 +119,13 @@ the return link. Everything else in this list is phase 2.
 - **Start for 5 minutes.** A tiny-start action on any task: a 5-minute session that offers to keep
   going when it ends.
 - **Quick capture.** One shortcut, one line, into the Inbox; focus continues. Works offline.
+  On web and desktop, `#tag` and `@project` in the line set the task's tags and project and leave
+  the title. A marker counts at the start of a word and must name an existing tag or non-archived
+  project in full (spaces allowed, longest name wins; letter case and Turkish accents are
+  ignored). Anything else, including a second `@project`, stays in the title. Typing a marker
+  opens suggestions: arrows to move, Enter or Tab to choose, Escape to close. Nothing is created
+  from a marker. An offline capture keeps its tags and project; if one is deleted before the
+  upload, the task is added with the line as typed. The Inbox shows each task's project and tags.
 - **Today.** A short ordered list; the first item is one action from focus. Every task shows its
   next step.
 - **Waiting on.** A task status with what is awaited and a follow-up date ("reviewer owes feedback on

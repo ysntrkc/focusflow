@@ -18,6 +18,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { useNavigate } from 'react-router'
 import { useActiveTasksQuery } from '../api/queries'
 import { t } from '../i18n'
+import { fold } from '../lib/fold'
 import { useTimer, useTimerCommands } from '../timer/TimerProvider'
 import { Kbd } from '../ui/Kbd'
 import { useModalDialog } from '../ui/useModalDialog'
@@ -42,15 +43,6 @@ interface Command {
   icon: LucideIcon
   hint?: string
   run: () => void
-}
-
-/** Lower-cased, accent-folded text for matching (so "gorev" finds "Görevler"). */
-function fold(text: string): string {
-  return text
-    .toLocaleLowerCase('tr')
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .replace(/ı/g, 'i')
 }
 
 export interface CommandPaletteProps {
