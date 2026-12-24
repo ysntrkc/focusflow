@@ -361,6 +361,19 @@ public data class ProjectWords(
 )
 
 @Serializable
+public data class PushConfigResponse(
+    @SerialName("apiKey") public val apiKey: String,
+    @SerialName("applicationId") public val applicationId: String,
+    @SerialName("projectId") public val projectId: String,
+    @SerialName("senderId") public val senderId: String,
+)
+
+@Serializable
+public data class PushRegistrationRequest(
+    @SerialName("installationId") public val installationId: String,
+)
+
+@Serializable
 public data class RefreshRequest(
     @SerialName("refreshToken") public val refreshToken: String,
 )

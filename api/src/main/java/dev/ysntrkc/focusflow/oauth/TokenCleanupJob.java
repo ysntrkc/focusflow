@@ -56,5 +56,14 @@ class TokenCleanupJob {
         """)
         .params(monthAgo, from(now))
         .update();
+    // A phone whose session has ended gets no more messages, so its address is not kept.
+    db.sql(
+            """
+        DELETE FROM push_registrations p WHERE NOT EXISTS (
+          SELECT 1 FROM refresh_tokens live WHERE live.family_id = p.family_id
+          AND live.expires_at > ? AND live.revoked_at IS NULL)
+        """)
+        .param(from(now))
+        .update();
   }
 }

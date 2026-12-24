@@ -84,6 +84,20 @@ class ShellTest {
     }
 
     @Test
+    fun should_turn_timers_from_other_devices_off_in_settings() {
+        val phone = FakePhone()
+        appTest(phone = phone) {
+            signIn()
+            waitForText("Geçmiş")
+            ui.onNodeWithContentDescription("Ayarlar").performClick()
+            waitForText("Diğer cihazlardaki sayaç")
+            screenshot("settings-other-devices")
+            click("Kapalı")
+            assertEquals(false, phone.otherDevices.value)
+        }
+    }
+
+    @Test
     fun should_guide_to_the_battery_settings_once() {
         val phone = FakePhone(background = BackgroundAccess(unrestricted = false, hasAutostart = true))
         appTest(phone = phone) {
@@ -131,6 +145,11 @@ private class FakePhone(notificationsOff: Boolean = false, background: Backgroun
     override val notificationsOff = MutableStateFlow(notificationsOff)
     override val background = MutableStateFlow(background)
     override val guideDue = MutableStateFlow(true)
+    override val otherDevices = MutableStateFlow<Boolean?>(true)
+
+    override fun setOtherDevices(on: Boolean) {
+        otherDevices.value = on
+    }
 
     override fun openNotificationSettings() {
         notificationsOff.value = false

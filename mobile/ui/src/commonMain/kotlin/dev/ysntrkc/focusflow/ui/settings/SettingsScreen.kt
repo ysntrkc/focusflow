@@ -96,6 +96,7 @@ fun SettingsScreen(
 
         if (phone != null) {
             NotificationsLine(phone)
+            OtherDevicesSection(phone)
             BackgroundSection(phone)
         }
 
@@ -150,6 +151,17 @@ private fun UpdateCard(updates: UpdateCheck) {
         Text(strings.updateReady(update.version), style = MaterialTheme.typography.titleMedium)
         MutedText(strings.updateHint, Modifier.padding(top = 4.dp))
         SecondaryButton(strings.download, { runCatching { uris.openUri(update.downloadUrl) } }, Modifier.fillMaxWidth().padding(top = 12.dp))
+    }
+}
+
+@Composable
+private fun OtherDevicesSection(phone: PhoneAccess) {
+    val strings = LocalStrings.current
+    val on = phone.otherDevices.collectAsState().value ?: return
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle(strings.otherDevicesTitle)
+        SegmentedChoice(listOf(true to strings.on, false to strings.off), on, phone::setOtherDevices)
+        MutedText(strings.otherDevicesHint)
     }
 }
 

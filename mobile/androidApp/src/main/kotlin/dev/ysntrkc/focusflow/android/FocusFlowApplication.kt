@@ -1,6 +1,10 @@
 package dev.ysntrkc.focusflow.android
 
 import android.app.Application
+import dev.ysntrkc.focusflow.android.push.FirebaseGateway
+import dev.ysntrkc.focusflow.android.push.Messaging
+import dev.ysntrkc.focusflow.android.push.Push
+import dev.ysntrkc.focusflow.android.push.PushPreferences
 import dev.ysntrkc.focusflow.android.sync.sendLaterWhenUnsent
 import dev.ysntrkc.focusflow.android.sync.watchNetwork
 import dev.ysntrkc.focusflow.android.timer.TimerSurfaces
@@ -26,7 +30,13 @@ open class FocusFlowApplication : Application() {
     lateinit var timer: TimerSurfaces
         private set
 
-    val phone: AndroidPhoneAccess by lazy { AndroidPhoneAccess(this) }
+    private val pushPreferences by lazy { PushPreferences(this) }
+
+    val phone: AndroidPhoneAccess by lazy { AndroidPhoneAccess(this, pushPreferences) }
+
+    /** Timer changes made on the user's other devices. */
+    lateinit var push: Push
+        private set
 
     /** Null in debug builds: a release has another signature and cannot be installed over them. */
     val updates: UpdateCheck? by lazy {
@@ -41,6 +51,8 @@ open class FocusFlowApplication : Application() {
         graph = createGraph(scope)
         timer = TimerSurfaces(this, graph, preferences, scope)
         timer.start()
+        push = Push(this, graph, timer, pushPreferences, phone.notificationsAllowed, createMessaging(), scope)
+        push.start()
         graph.start()
         watchNetwork(this, graph)
         scope.launch { sendLaterWhenUnsent(this@FocusFlowApplication, graph) }
@@ -56,6 +68,8 @@ open class FocusFlowApplication : Application() {
         scope = scope,
         finishedStore = PreferencesFinishedFocusStore(this),
     )
+
+    protected open fun createMessaging(): Messaging = FirebaseGateway(this)
 
     /** Work that a closing dialog must not cancel. */
     fun launch(block: suspend CoroutineScope.() -> Unit): Job = scope.launch(block = block)

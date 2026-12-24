@@ -1037,6 +1037,73 @@
         "tags" : [ "project-word-count-controller" ]
       }
     },
+    "/api/v1/push" : {
+      "get" : {
+        "operationId" : "pushConfig",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PushConfigResponse"
+                }
+              }
+            },
+            "description" : "The Firebase project that sends the messages"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "This server sends no phone messages"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "tags" : [ "push-controller" ]
+      }
+    },
+    "/api/v1/push/registration" : {
+      "delete" : {
+        "operationId" : "unregisterPush",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "tags" : [ "push-controller" ]
+      },
+      "put" : {
+        "operationId" : "registerPush",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PushRegistrationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "tags" : [ "push-controller" ]
+      }
+    },
     "/api/v1/runs" : {
       "get" : {
         "operationId" : "listRuns",
@@ -3425,6 +3492,34 @@
           }
         },
         "required" : [ "delta", "fromFirst", "latestWords", "name", "projectId" ]
+      },
+      "PushConfigResponse" : {
+        "type" : "object",
+        "properties" : {
+          "apiKey" : {
+            "type" : "string"
+          },
+          "applicationId" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "senderId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "apiKey", "applicationId", "projectId", "senderId" ]
+      },
+      "PushRegistrationRequest" : {
+        "type" : "object",
+        "properties" : {
+          "installationId" : {
+            "type" : "string",
+            "pattern" : "[A-Za-z0-9_-]{1,200}"
+          }
+        },
+        "required" : [ "installationId" ]
       },
       "RefreshRequest" : {
         "type" : "object",

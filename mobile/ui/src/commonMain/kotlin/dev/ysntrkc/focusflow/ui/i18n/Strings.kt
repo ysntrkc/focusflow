@@ -176,6 +176,10 @@ interface Strings {
     val nudgeTitle: String
     val notificationsOff: String
     val openNotificationSettings: String
+    val otherDevicesTitle: String
+    val otherDevicesHint: String
+    val on: String
+    val off: String
 
     // Widget, tile and shortcuts
     val quickAdd: String

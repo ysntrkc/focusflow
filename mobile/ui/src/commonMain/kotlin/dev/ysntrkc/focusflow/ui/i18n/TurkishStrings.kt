@@ -155,6 +155,10 @@ object TurkishStrings : Strings {
     override val nudgeTitle = "Akış hatırlatması"
     override val notificationsOff = "Bildirimler kapalı. Süre dolduğunda telefon haber veremez."
     override val openNotificationSettings = "Bildirimleri aç"
+    override val otherDevicesTitle = "Diğer cihazlardaki sayaç"
+    override val otherDevicesHint = "Web'de ya da bilgisayarda başlattığın sayaç burada da görünür, süre dolunca telefon haber verir."
+    override val on = "Açık"
+    override val off = "Kapalı"
 
     override val quickAdd = "Hızlı ekle"
     override fun until(time: String) = "Bitiş $time"

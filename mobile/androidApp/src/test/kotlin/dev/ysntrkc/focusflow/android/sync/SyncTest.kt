@@ -13,6 +13,7 @@ import androidx.work.testing.TestListenableWorkerBuilder
 import dev.ysntrkc.focusflow.android.AndroidPhoneAccess
 import dev.ysntrkc.focusflow.android.TestApplication
 import dev.ysntrkc.focusflow.android.app
+import dev.ysntrkc.focusflow.android.push.PushPreferences
 import dev.ysntrkc.focusflow.android.waitUntil
 import org.junit.After
 import org.junit.Test
@@ -70,7 +71,7 @@ class SyncTest {
     @Test
     fun should_open_xiaomis_pages_and_fall_back_to_the_apps_own() {
         ReflectionHelpers.setStaticField(Build::class.java, "MANUFACTURER", "Xiaomi")
-        val phone = AndroidPhoneAccess(app)
+        val phone = AndroidPhoneAccess(app, PushPreferences(app))
 
         phone.openBatterySettings()
         assertEquals("com.miui.powerkeeper", shadowOf(app).nextStartedActivity.component?.packageName)
@@ -91,6 +92,6 @@ class SyncTest {
     fun should_leave_phones_without_a_strict_battery_manager_alone() {
         ReflectionHelpers.setStaticField(Build::class.java, "MANUFACTURER", "Google")
 
-        assertNull(AndroidPhoneAccess(app).background.value)
+        assertNull(AndroidPhoneAccess(app, PushPreferences(app)).background.value)
     }
 }

@@ -1739,8 +1739,8 @@ It does on the phone what the Rust tray clock does on the desktop.
   is not on Play, so no review form is needed.
 - It starts from the app, a notification action, the widget or the tile. These count as user
   interaction, so Android's background start restriction does not block them. A timer started
-  on another device shows on the phone when the app or the widget next opens; push (FCM) is
-  left out of phase 6 (owner decision, 2026-12-20) and is a phase 7 candidate.
+  on another device arrives through a phone message (§3.15), whose high priority also allows the
+  start; without messages it shows when the app or the widget next opens.
 - A button outside the app starts the service with its action (`getForegroundService`), so it
   works when the process is gone. The service then waits for the stored session, and the action
   runs only if the button's session is still the current one.
@@ -1846,7 +1846,7 @@ shortcuts. agy `gemini-4-neon-high`: the event stream, the Room schema and repos
 Compose screens, the update check. Codex `gpt-6.3-astra` reviews this draft before code and each
 pull request's diff.
 
-**Out of scope** — push for timers started elsewhere (FCM, phase 7 candidate), offline task
+**Out of scope** — push for timers started elsewhere (added in phase 7, §3.15), offline task
 status, projects, tags and milestones on the phone, the week's Markdown, Analiz, iOS, Play
 Store, Wear OS.
 
@@ -1918,6 +1918,51 @@ again; its default is unchanged.
 elicitation (the endpoint is stateless and has no server-to-client requests); a change history in
 the UI.
 
+### 3.15 Phase 7: phone messages (draft 1)
+
+Goal: a timer started or changed on the web or the desktop shows on the phone within seconds, and
+its end rings there, with the app closed. Firebase Cloud Messaging (FCM) carries the messages: it
+is the only channel Android lets through while the phone sleeps, and it survives HyperOS's battery
+manager better than a connection of our own would.
+
+**What is sent** — a wake-up call, never content. A message has the user's id, the timer's version, whether it is
+active and, when a phase has just run out, that session's id, phase, mode and task id. The phone
+reads everything else from this server, so no title or note passes through Google. Messages are
+data-only with high priority. A change expires with the phase it describes (one hour when paused
+or idle), an end after 10 minutes, so an old one never rings.
+
+**Who gets it** — every phone of the user that is signed in and registered, except the one whose
+request made the change. An end by itself goes to all of them. An end the server only noticed more
+than 10 minutes later (an outage) is not announced. Finishing or discarding by hand only updates
+the phone.
+
+**On the phone** — a message leads into the parts of §3.13: the foreground service reads the timer
+and shows the live notification, the end alarm is set, and the end is announced once per
+`sessionId` whether the alarm or the message comes first. An end is ignored while the same session
+is still open on this phone, paused or extended there without a network (§3.3, rule 9), and so is
+any message for an account that is no longer signed in here. If Google lowered the
+priority the service may not start; the alarm is set all the same. A timer change needs the
+notification permission, so the app now also asks for it once signed in when the server sends
+messages. Ayarlar → **Diğer cihazlardaki sayaç** turns them off on that phone.
+
+**Server** — table `push_registrations` (V14), keyed by the session family: signing out, a password
+change elsewhere or an expired session stops the messages, and the nightly cleanup removes the row.
+- `GET /push` → `{projectId, applicationId, apiKey, senderId}`, or 404 when messages are off. The
+  app takes the Firebase project from here, so the public repository and the APK contain none.
+- `PUT /push/registration {installationId}` (the Firebase installation ID; the app repeats it at
+  every start) · `DELETE /push/registration`.
+- Sending runs after the commit on virtual threads, so FCM can never delay or fail a command: up
+  to three attempts for 401, 429 and 5xx. `UNREGISTERED` and `SENDER_ID_MISMATCH` delete the row.
+- The HTTP v1 API is called directly; the Admin SDK is too heavy for this server's heap.
+
+**Setup** — once, by the owner: a Firebase project with the Android app `dev.ysntrkc.focusflow`
+gives `google-services.json` and a service-account key. `deploy/push-credentials.sh` puts both in
+`/etc/focusflow/fcm/`, readable by the service only. Without them, or if they do not belong
+together, the api logs one line and sends nothing. Steps: `mobile/README.md`.
+
+**Out of scope** — messages for finished experiment runs, flow reminders, per-event choices, web
+push.
+
 ---
 
 ## 4. Testing
@@ -1943,7 +1988,7 @@ apps ship, the phone uses the responsive PWA.
 | 4 Desktop | Tauri shell for macOS and Windows built in CI; tray / menu-bar countdown; global shortcuts for start/pause and quick capture; native notifications. 4b (§3.11): idle detection, mini window, start at login, auto-update, configurable shortcuts | Timer and capture work from the menu bar on the Mac and the tray on Windows | 1–2 sessions (+1 for 4b) |
 | 5 Long-project insight | Milestones and forecast; flow mode; rating; estimates; heatmap and trends; experiment runs and writing tracker via API token | A training script's end shows on the timeline; the forecast says on track or behind | 2–3 sessions |
 | 6 Mobile (Android) | KMP shared core (timer rules, Room mirror and outbox, Ktor); Compose UI for Today, timer, capture, history; foreground notification with live countdown; widget (§3.13: 6a core, 6b UI, 6c Android parts, 6d release) | A timer started on the phone shows live in the desktop tray | 3–5 sessions |
-| 7 Extras | MCP write tools (§3.14), then phone push notifications (FCM) | A task discussed with Claude is saved from the chat after its preview; a timer that ends elsewhere notifies the phone | 1 session each |
+| 7 Extras | MCP write tools (§3.14), then phone push notifications (FCM, §3.15) | A task discussed with Claude is saved from the chat after its preview; a timer that ends elsewhere notifies the phone | 1 session each |
 
 ### How the work runs
 

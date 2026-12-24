@@ -1,6 +1,7 @@
 package dev.ysntrkc.focusflow.timer;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -30,6 +31,7 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 @RequiredArgsConstructor
 public class TimerService {
+  private static final Duration END_IS_NEWS = Duration.ofMinutes(10);
   private final TimerRepository timers;
   private final CompletedSessions sessions;
   private final TaskReferences tasks;
@@ -147,16 +149,11 @@ public class TimerService {
     return seen;
   }
 
-  private TimerState expire(UUID userId, TimerRow row, Instant now) {
-    Result expiry = expireLocked(userId, row, now);
-    if (expiry.decision() == Decision.APPLIED) {
-      publish(userId, expiry, now);
-    }
+  TimerState expire(UUID userId, TimerRow row, Instant now) {
+    TimerState before = row.state(mapper);
+    Result expiry = expireState(userId, row, before, now, SessionSource.LIVE);
+    publishExpiry(userId, before, expiry, now);
     return expiry.state();
-  }
-
-  Result expireLocked(UUID userId, TimerRow row, Instant now) {
-    return expireState(userId, row, row.state(mapper), now, SessionSource.LIVE);
   }
 
   Result expireState(
@@ -194,10 +191,30 @@ public class TimerService {
   }
 
   void publish(UUID userId, Result result, Instant now) {
+    publish(userId, result, now, null);
+  }
+
+  void publishExpiry(UUID userId, TimerState before, Result expiry, Instant now) {
+    if (expiry.decision() != Decision.APPLIED) {
+      return;
+    }
+    var active = before.active();
+    // After an outage the end can be hours old; that is not worth ringing a phone for.
+    boolean news = before.endsAt().plus(END_IS_NEWS).isAfter(now);
+    publish(
+        userId,
+        expiry,
+        now,
+        news
+            ? new TimerChanged.PhaseEnd(active.id(), before.phase(), before.mode(), active.taskId())
+            : null);
+  }
+
+  private void publish(UUID userId, Result result, Instant now, TimerChanged.PhaseEnd ended) {
     var session = result.storedSession();
     events.publishEvent(
         new TimerChanged(
-            userId, result.state().snapshot(now), session == null ? null : session.id()));
+            userId, result.state().snapshot(now), session == null ? null : session.id(), ended));
   }
 
   Instant now() {
