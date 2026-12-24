@@ -81,3 +81,11 @@ test('should_replace_the_whole_word_when_a_suggestion_is_chosen', () => {
     caret: 11,
   })
 })
+
+test('should_keep_suggesting_a_longer_name_when_a_shorter_one_already_matches', () => {
+  const suggest = (text: string) => suggestQuickAdd(text, text.length, labels)?.options.map((item) => item.id)
+  expect(suggest('Oku @Yüksek lisans t')).toEqual(['thesis'])
+  expect(suggest('Oku @Yüksek lisans ')).toBeUndefined()
+  expect(suggest('Oku @Yüksek lisans bölüm')).toBeUndefined()
+  expect(suggest('Oku @Yüksek lisans #kod @yük')).toBeUndefined()
+})

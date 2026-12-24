@@ -110,9 +110,12 @@ export function suggestQuickAdd(
 
   const kind = text[start] === '#' ? 'tag' : 'project'
   const parsed = parseQuickAdd(text, labels)
-  // Already names something, or the task already has its project: Enter should save.
-  if (parsed.markers.some((marker) => marker.start === start)) return null
-  if (kind === 'project' && parsed.projectId !== undefined) return null
+  // Already names something: Enter should save, unless more letters are on their way to a longer
+  // name ("@Yüksek lisans t" towards "Yüksek lisans tezi").
+  const named = parsed.markers.find((marker) => marker.start === start)
+  if (named && text.slice(0, caret).trimEnd().length <= named.end) return null
+  // The task already has its project from another marker.
+  if (kind === 'project' && !named && parsed.projectId !== undefined) return null
 
   const query = fold(text.slice(start + 1, caret))
   const items: readonly (Project | Tag)[] = kind === 'tag'
