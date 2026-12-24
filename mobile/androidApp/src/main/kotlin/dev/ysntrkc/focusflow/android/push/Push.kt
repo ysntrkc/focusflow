@@ -9,6 +9,8 @@ import dev.ysntrkc.focusflow.android.timer.TimerSurfaces
 import dev.ysntrkc.focusflow.android.timer.msUntilEnd
 import dev.ysntrkc.focusflow.api.generated.TimerMode
 import dev.ysntrkc.focusflow.api.generated.TimerPhase
+import dev.ysntrkc.focusflow.api.generated.TimerSnapshot
+import dev.ysntrkc.focusflow.api.generated.TimerStatus
 import dev.ysntrkc.focusflow.app.AppGraph
 import dev.ysntrkc.focusflow.app.AppState
 import dev.ysntrkc.focusflow.app.UserSession
@@ -92,7 +94,8 @@ class Push(
     /** [urgent] is false when Google lowered the priority; the service may not start then. */
     suspend fun receive(data: Map<String, String>, urgent: Boolean): Unit = withContext(Dispatchers.Main) {
         val session = (graph.state.first { it != AppState.Loading } as? AppState.SignedIn)?.session ?: return@withContext
-        if (!preferences.enabled.value) return@withContext
+        // Another account on this phone may still get what was on its way to the last one.
+        if (!preferences.enabled.value || data["userId"] != session.user.id) return@withContext
         val version = data["version"]?.toLongOrNull() ?: return@withContext
 
         announceEnd(session, data)
@@ -105,8 +108,13 @@ class Push(
     private suspend fun announceEnd(session: UserSession, data: Map<String, String>) {
         val ended = data["endedSessionId"] ?: return
         val known = withTimeoutOrNull(LOCAL_READ_MS) { session.timer.snapshot.first { it != null } }
-        // Extended here without a network: this phone is the witness (§3.3, rule 9).
-        if (known?.sessionId == ended && (msUntilEnd(known, session.timer.nowMs()) ?: 0) > CLOCK_TOLERANCE_MS) return
+        if (known?.sessionId == ended && !isDue(known, session)) {
+            // Paused or extended here without a network, this phone is the witness (§3.3, rule 9);
+            // otherwise it missed a change. The server settles which.
+            session.syncNow()
+            val settled = session.timer.snapshot.value
+            if (settled?.sessionId == ended && !isDue(settled, session)) return
+        }
         val tasks = withTimeoutOrNull(LOCAL_READ_MS) { session.tasks.first { it != null } }.orEmpty()
         timer.announce(
             PhaseEnd(
@@ -117,6 +125,9 @@ class Push(
             ),
         )
     }
+
+    private fun isDue(timer: TimerSnapshot, session: UserSession): Boolean =
+        timer.status == TimerStatus.RUNNING && (msUntilEnd(timer, session.timer.nowMs()) ?: 0) <= CLOCK_TOLERANCE_MS
 
     private companion object {
         const val TAG = "Push"

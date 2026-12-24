@@ -76,6 +76,7 @@ class PushIT extends AssistantIntegrationTest {
             argThat(
                 message ->
                     message.data().get("active").equals("true")
+                        && message.data().get("userId").equals(user.toString())
                         && message.data().get("version").equals("1")
                         && message.ttl().compareTo(Duration.ofMinutes(24)) > 0));
   }

@@ -15,6 +15,7 @@ import dev.ysntrkc.focusflow.api.generated.TimerCommand
 import dev.ysntrkc.focusflow.api.generated.TimerCommandType
 import dev.ysntrkc.focusflow.api.generated.TimerMode
 import dev.ysntrkc.focusflow.api.generated.TimerPhase
+import dev.ysntrkc.focusflow.api.generated.TimerStatus
 import dev.ysntrkc.focusflow.app.UserSession
 import dev.ysntrkc.focusflow.timer.TimerMachine
 import dev.ysntrkc.focusflow.timer.isActive
@@ -72,7 +73,7 @@ class PushTest {
     private fun receive(vararg data: Pair<String, String>, urgent: Boolean = true) {
         var done = false
         app.launch {
-            app.push.receive(mapOf(*data), urgent)
+            app.push.receive(mapOf("userId" to app.backend.user.id) + data, urgent)
             done = true
         }
         waitUntil("the message is handled") { done }
@@ -142,6 +143,49 @@ class PushTest {
         waitUntil("the focus is known") { session.timer.snapshot.value?.isActive == true }
 
         receive(*ended(id))
+
+        assertNull(end)
+    }
+
+    @Test
+    fun should_not_announce_a_focus_that_was_paused_here_without_a_network() {
+        val session = signInAndLeave()
+        val id = startElsewhere()
+        receive("version" to "1", "active" to "true", urgent = false)
+        waitUntil("the focus is known") { session.timer.snapshot.value?.isActive == true }
+        app.backend.online = false
+        session.timer.pause()
+        waitUntil("the focus is paused here") { session.timer.snapshot.value?.status == TimerStatus.PAUSED }
+
+        receive(*ended(id))
+
+        assertNull(end)
+    }
+
+    @Test
+    fun should_announce_the_end_when_the_phone_missed_that_a_pause_was_over() {
+        val session = signInAndLeave()
+        val id = startElsewhere()
+        fun elsewhere(type: TimerCommandType, commandId: String) {
+            val command = TimerCommand(commandId = commandId, expectedVersion = app.backend.timer.version, type = type)
+            app.backend.timer = TimerMachine.apply(app.backend.timer, command, app.backend.now, 4).state
+        }
+        elsewhere(TimerCommandType.PAUSE, "019b0000-0000-7000-8000-00000000c002")
+        receive("version" to "2", "active" to "true", urgent = false)
+        waitUntil("the pause is known") { session.timer.snapshot.value?.status == TimerStatus.PAUSED }
+        elsewhere(TimerCommandType.RESUME, "019b0000-0000-7000-8000-00000000c003")
+        app.backend.now += 25 * 60_000
+
+        receive(*ended(id))
+
+        assertNotNull(end)
+    }
+
+    @Test
+    fun should_ignore_a_message_meant_for_the_account_before() {
+        signInAndLeave()
+
+        receive("userId" to "someone-else", *ended("019b0000-0000-7000-8000-00000000f009"))
 
         assertNull(end)
     }

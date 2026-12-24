@@ -1925,7 +1925,7 @@ its end rings there, with the app closed. Firebase Cloud Messaging (FCM) carries
 is the only channel Android lets through while the phone sleeps, and it survives HyperOS's battery
 manager better than a connection of our own would.
 
-**What is sent** — a wake-up call, never content. A message has the timer's version, whether it is
+**What is sent** — a wake-up call, never content. A message has the user's id, the timer's version, whether it is
 active and, when a phase has just run out, that session's id, phase, mode and task id. The phone
 reads everything else from this server, so no title or note passes through Google. Messages are
 data-only with high priority. A change expires with the phase it describes (one hour when paused
@@ -1939,7 +1939,8 @@ the phone.
 **On the phone** — a message leads into the parts of §3.13: the foreground service reads the timer
 and shows the live notification, the end alarm is set, and the end is announced once per
 `sessionId` whether the alarm or the message comes first. An end is ignored while the same session
-still runs on this phone, extended there without a network (§3.3, rule 9). If Google lowered the
+is still open on this phone, paused or extended there without a network (§3.3, rule 9), and so is
+any message for an account that is no longer signed in here. If Google lowered the
 priority the service may not start; the alarm is set all the same. A timer change needs the
 notification permission, so the app now also asks for it once signed in when the server sends
 messages. Ayarlar → **Diğer cihazlardaki sayaç** turns them off on that phone.

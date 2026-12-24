@@ -19,6 +19,7 @@ record PushMessage(Map<String, String> data, String collapseKey, Duration ttl) {
   static PushMessage of(TimerChanged change, Instant now) {
     var snapshot = change.snapshot();
     var data = new LinkedHashMap<String, String>();
+    data.put("userId", change.userId().toString());
     data.put("version", Long.toString(snapshot.version()));
     data.put("active", Boolean.toString(snapshot.status() != TimerStatus.IDLE));
     var ended = change.ended();
