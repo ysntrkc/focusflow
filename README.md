@@ -7,6 +7,11 @@ leave off, and am I on track for the deadline?
 One timer runs across the web, desktop and Android apps. Start it on one device and it shows live
 on the others.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/today-dark.png">
+  <img src="docs/screenshots/today-light.png" alt="Today page with the current task, the note on where you left off and a running focus timer">
+</picture>
+
 ## Features
 
 - **Focus timer** with presets, fullscreen mode, a five-minute start for hard tasks and a count-up
@@ -22,6 +27,31 @@ on the others.
   counts.
 
 The interface is in Turkish (default) and English.
+
+## Screenshots
+
+The tasks and hours shown are sample data.
+
+**Tasks and milestones**, with a forecast for each deadline:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/tasks-dark.png">
+  <img src="docs/screenshots/tasks-light.png" alt="Tasks page with two milestones, their progress and deadline forecast">
+</picture>
+
+**Insights**, with your most productive hours and weekly focus against the goal:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/insights-dark.png">
+  <img src="docs/screenshots/insights-light.png" alt="Insights page with a heat map of focus hours and weekly bars against the goal">
+</picture>
+
+**Android**, with the day's plan and the same timer:
+
+<p>
+  <img src="docs/screenshots/android-today.png" width="300" alt="Today screen of the Android app">
+  <img src="docs/screenshots/android-focus.png" width="300" alt="Running focus timer in the Android app">
+</p>
 
 ## Get the app
 
