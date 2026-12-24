@@ -5,6 +5,7 @@ import {
   Clock,
   History,
   Inbox,
+  Moon,
   Pause,
   Play,
   Plus,
@@ -94,6 +95,7 @@ function PaletteDialog({ onClose, onQuickAdd }: Omit<CommandPaletteProps, 'open'
       list.push({ id: 'focus-page', label: t('palette.startFocus'), group: actions, icon: Play, run: go('/focus') })
     }
     list.push(
+      { id: 'close-day', label: t('dayClose.title'), group: actions, icon: Moon, run: go('/?review=day') },
       { id: 'nav-today', label: t('nav.today'), group: pages, icon: Sun, run: go('/') },
       { id: 'nav-focus', label: t('nav.focus'), group: pages, icon: Clock, run: go('/focus') },
       { id: 'nav-tasks', label: t('nav.tasks'), group: pages, icon: CheckSquare, run: go('/tasks') },
