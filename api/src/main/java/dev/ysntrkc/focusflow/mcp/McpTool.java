@@ -1,6 +1,7 @@
 package dev.ysntrkc.focusflow.mcp;
 
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -42,7 +43,7 @@ enum McpTool {
       "List task summaries. The default statuses are TODO and WAITING.",
       Map.of(
           "status",
-          Map.of("type", "string", "enum", List.of("TODO", "WAITING", "DONE")),
+          Map.of("type", "string", "enum", List.of("INBOX", "TODO", "DOING", "WAITING", "DONE")),
           "projectId",
           uuid(),
           "tagId",
@@ -88,7 +89,35 @@ enum McpTool {
           "limit",
           limit()),
       "from",
-      "to");
+      "to"),
+  PREVIEW_NEW_TASK(
+      "preview_new_task",
+      "Preview a new task",
+      "Prepare a new task without saving it. Show the user the returned preview and wait for their "
+          + "yes before you call save_task_change. Leave out what the user did not give you. "
+          + "New tasks go to the Inbox unless you set a status.",
+      newTaskFields(),
+      "title"),
+  PREVIEW_TASK_EDIT(
+      "preview_task_edit",
+      "Preview a task edit",
+      "Prepare changes to one task without saving them. Show the user the returned preview and wait "
+          + "for their yes before you call save_task_change. Fields you leave out stay as they are; "
+          + "use clear to empty a field. Prefer appendNotes over notes, which replaces every note.",
+      taskEditFields(),
+      "taskId"),
+  SAVE_TASK_CHANGE(
+      "save_task_change",
+      "Save a task change",
+      "Save a previewed task change. Call it only after the user has seen the preview and said yes. "
+          + "If the answer gets lost, call it again with the same previewId: a change is saved once.",
+      Map.of(
+          "previewId",
+          uuid(),
+          "summary",
+          Map.of("type", "string", "description", "The summary of the preview, copied unchanged")),
+      "previewId",
+      "summary");
 
   private static final Map<String, McpTool> BY_NAME =
       Arrays.stream(values())
@@ -124,12 +153,20 @@ enum McpTool {
     return BY_NAME.get(name);
   }
 
-  static List<Map<String, Object>> definitions() {
-    return Arrays.stream(values()).map(McpTool::definition).toList();
+  /** Whether the tool prepares or saves a task change, which needs the tasks:write scope. */
+  boolean changesTasks() {
+    return this == PREVIEW_NEW_TASK || this == PREVIEW_TASK_EDIT || this == SAVE_TASK_CHANGE;
+  }
+
+  static List<Map<String, Object>> definitions(boolean canWrite) {
+    return Arrays.stream(values())
+        .filter(tool -> canWrite || !tool.changesTasks())
+        .map(McpTool::definition)
+        .toList();
   }
 
   private Map<String, Object> definition() {
-    var input = new java.util.LinkedHashMap<String, Object>();
+    var input = new LinkedHashMap<String, Object>();
     input.put("type", "object");
     input.put("properties", properties);
     input.put("additionalProperties", false);
@@ -146,7 +183,102 @@ enum McpTool {
         "inputSchema",
         input,
         "annotations",
-        Map.of("readOnlyHint", true, "openWorldHint", false));
+        // Clients ask the user before a tool that is not read-only. An edit replaces values, so
+        // saving is marked destructive although nothing is ever deleted.
+        this == SAVE_TASK_CHANGE
+            ? Map.of(
+                "readOnlyHint",
+                false,
+                "destructiveHint",
+                true,
+                "idempotentHint",
+                true,
+                "openWorldHint",
+                false)
+            : Map.of("readOnlyHint", true, "openWorldHint", false));
+  }
+
+  private static Map<String, Object> newTaskFields() {
+    var fields = taskFields();
+    fields.put("notes", text(McpArguments.NOTES, "Notes"));
+    fields.put("checklist", texts("Checklist items, in order"));
+    return fields;
+  }
+
+  private static Map<String, Object> taskEditFields() {
+    var fields = new LinkedHashMap<String, Object>();
+    fields.put("taskId", uuid());
+    fields.putAll(taskFields());
+    fields.put("notes", text(McpArguments.NOTES, "Replaces every note of the task"));
+    fields.put("appendNotes", text(McpArguments.NOTES, "Added below the notes of the task"));
+    fields.put("addChecklistItems", texts("Checklist items to add at the end"));
+    fields.put("checkItemIds", uuids("Checklist items of the task to tick"));
+    fields.put("uncheckItemIds", uuids("Checklist items of the task to untick"));
+    fields.put(
+        "clear",
+        Map.of(
+            "type",
+            "array",
+            "items",
+            Map.of("type", "string", "enum", McpArguments.CLEARABLE),
+            "description",
+            "Fields to empty"));
+    return fields;
+  }
+
+  private static Map<String, Object> taskFields() {
+    var fields = new LinkedHashMap<String, Object>();
+    fields.put("title", text(McpArguments.LINE, "Title, one line"));
+    fields.put("status", Map.of("type", "string", "enum", McpArguments.STATUSES));
+    fields.put("projectId", described(uuid(), "From list_projects"));
+    fields.put(
+        "milestoneId", described(uuid(), "From list_milestones, in the project of the task"));
+    fields.put("tagIds", uuids("Every tag of the task, from list_projects"));
+    fields.put("nextStep", text(McpArguments.LINE, "The next concrete step, one line"));
+    fields.put("dueOn", date("Due date"));
+    fields.put("focusMinutes", minutes(180, "Length of one focus on this task"));
+    fields.put("estimateMinutes", minutes(10_000, "Estimated total work"));
+    fields.put("waitingOn", text(McpArguments.LINE, "Who or what a WAITING task waits for"));
+    fields.put("followUpOn", date("When to follow up on a WAITING task"));
+    return fields;
+  }
+
+  private static Map<String, Object> text(int max, String description) {
+    return Map.of("type", "string", "maxLength", max, "description", description);
+  }
+
+  private static Map<String, Object> texts(String description) {
+    return Map.of(
+        "type",
+        "array",
+        "items",
+        Map.of("type", "string", "maxLength", McpArguments.LINE),
+        "maxItems",
+        McpArguments.ITEMS,
+        "description",
+        description);
+  }
+
+  private static Map<String, Object> uuids(String description) {
+    return Map.of(
+        "type",
+        "array",
+        "items",
+        uuid(),
+        "maxItems",
+        McpArguments.ITEMS,
+        "description",
+        description);
+  }
+
+  private static Map<String, Object> minutes(int max, String description) {
+    return Map.of("type", "integer", "minimum", 1, "maximum", max, "description", description);
+  }
+
+  private static Map<String, String> described(Map<String, String> schema, String description) {
+    var copy = new LinkedHashMap<>(schema);
+    copy.put("description", description);
+    return copy;
   }
 
   private static Map<String, String> date(String description) {

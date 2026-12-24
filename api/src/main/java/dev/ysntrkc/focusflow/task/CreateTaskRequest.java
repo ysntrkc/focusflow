@@ -15,7 +15,7 @@ import dev.ysntrkc.focusflow.common.ClientId;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 
-record CreateTaskRequest(
+public record CreateTaskRequest(
     @NotNull @ClientId UUID id,
     @NotBlank @Size(max = 200) String title,
     String notes,

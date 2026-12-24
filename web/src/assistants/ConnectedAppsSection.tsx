@@ -6,6 +6,7 @@ import { useOAuthGrantsQuery, useRevokeOAuthGrantMutation, useSettingsQuery } fr
 import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { intlLocale, t } from '../i18n'
+import { TASKS_WRITE_SCOPE } from './scopeCopy'
 
 function formatInstantDate(iso: string, timeZone: string): string {
   const date = new Date(iso)
@@ -119,6 +120,9 @@ export function ConnectedAppsSection() {
                 {grant.clientHost && (
                   <p className="muted">{grant.clientHost}</p>
                 )}
+                <p className="muted">
+                  {grant.scopes.includes(TASKS_WRITE_SCOPE) ? t('apps.access.write') : t('apps.access.read')}
+                </p>
                 <p className="muted">
                   {t('apps.connected')}{' '}
                   <time dateTime={grant.createdAt}>

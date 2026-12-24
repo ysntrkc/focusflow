@@ -4,15 +4,35 @@ import java.nio.charset.StandardCharsets;
 import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
 import dev.ysntrkc.focusflow.common.HexDigest;
+import dev.ysntrkc.focusflow.task.TaskStatus;
 import tools.jackson.databind.JsonNode;
 
 final class McpArguments {
   private static final Pattern DATE = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}");
+  static final int LINE = 200;
+  static final int NOTES = 10_000;
+  static final int ITEMS = 50;
+  static final List<String> STATUSES = List.of("INBOX", "TODO", "DOING", "WAITING", "DONE");
+  static final List<String> CLEARABLE =
+      List.of(
+          "notes",
+          "projectId",
+          "milestoneId",
+          "nextStep",
+          "dueOn",
+          "focusMinutes",
+          "estimateMinutes",
+          "waitingOn",
+          "followUpOn");
   private final JsonNode values;
 
   McpArguments(McpTool tool, JsonNode values) {
@@ -58,10 +78,15 @@ final class McpArguments {
   }
 
   UUID id(String field, boolean required) {
-    String id = text(field);
-    if (id == null && !required) {
+    JsonNode value = values.path(field);
+    if (value.isMissingNode() && !required) {
       return null;
     }
+    return uuid(field, value);
+  }
+
+  private static UUID uuid(String field, JsonNode value) {
+    String id = value.isString() ? value.asString() : null;
     try {
       if (id != null && id.length() == 36) {
         UUID parsed = UUID.fromString(id);
@@ -73,6 +98,122 @@ final class McpArguments {
       // A malformed UUID must be a tool error.
     }
     throw new InvalidArgument("Supply " + field + " as a UUID");
+  }
+
+  JsonNode json() {
+    return values;
+  }
+
+  /**
+   * Whether a task field was given. Some assistants fill every optional field with null, so null
+   * means "not given" and emptying a field takes the explicit clear list.
+   */
+  boolean has(String field) {
+    JsonNode value = values.path(field);
+    return !value.isMissingNode() && !value.isNull();
+  }
+
+  String line(String field) {
+    return has(field) ? content(field, values.path(field), LINE, false) : null;
+  }
+
+  String paragraphs(String field) {
+    return has(field) ? content(field, values.path(field), NOTES, true) : null;
+  }
+
+  List<String> lines(String field) {
+    return list(field).stream().map(item -> content(field, item, LINE, false)).toList();
+  }
+
+  List<UUID> ids(String field) {
+    var ids = list(field).stream().map(item -> uuid(field, item)).toList();
+    if (Set.copyOf(ids).size() != ids.size()) {
+      throw new InvalidArgument("Repeat no id in " + field);
+    }
+    return ids;
+  }
+
+  UUID taskField(String field) {
+    return has(field) ? id(field, true) : null;
+  }
+
+  LocalDate day(String field) {
+    return has(field) ? date(field, true) : null;
+  }
+
+  Integer minutes(String field, int max) {
+    if (!has(field)) {
+      return null;
+    }
+    var value = values.path(field);
+    if (value.isIntegralNumber()
+        && value.canConvertToInt()
+        && value.intValue() >= 1
+        && value.intValue() <= max) {
+      return value.intValue();
+    }
+    throw new InvalidArgument("Supply " + field + " as an integer from 1 to " + max);
+  }
+
+  TaskStatus status() {
+    if (!has("status")) {
+      return null;
+    }
+    String status = text("status");
+    if (!STATUSES.contains(status)) {
+      throw new InvalidArgument("Use INBOX, TODO, DOING, WAITING or DONE for status");
+    }
+    return TaskStatus.valueOf(status);
+  }
+
+  Set<String> clear() {
+    var fields = new LinkedHashSet<String>();
+    for (JsonNode item : list("clear")) {
+      if (!item.isString() || !CLEARABLE.contains(item.asString())) {
+        throw new InvalidArgument(
+            "Use only these fields in clear: " + String.join(", ", CLEARABLE));
+      }
+      if (has(item.asString())) {
+        throw new InvalidArgument("Either set or clear " + item.asString() + ", not both");
+      }
+      fields.add(item.asString());
+    }
+    return fields;
+  }
+
+  private List<JsonNode> list(String field) {
+    if (!has(field)) {
+      return List.of();
+    }
+    JsonNode value = values.path(field);
+    if (!value.isArray() || value.size() > ITEMS) {
+      throw new InvalidArgument("Supply " + field + " as a list of at most " + ITEMS + " items");
+    }
+    var items = new ArrayList<JsonNode>();
+    value.forEach(items::add);
+    return items;
+  }
+
+  private static String content(String field, JsonNode value, int max, boolean multiline) {
+    if (!value.isString()) {
+      throw new InvalidArgument("Supply " + field + " as text");
+    }
+    String text = value.asString().replace("\r\n", "\n").strip();
+    if (text.isEmpty() || text.length() > max) {
+      throw new InvalidArgument("Supply " + field + " as 1 to " + max + " characters, or omit it");
+    }
+    if (text.chars()
+        .anyMatch(c -> Character.isISOControl(c) && !(multiline && (c == '\n' || c == '\t')))) {
+      throw new InvalidArgument(
+          "Remove the control characters from " + field + (multiline ? "" : "; use one line"));
+    }
+    if (McpText.hasPlaceholder(text)) {
+      throw new InvalidArgument(
+          field
+              + " repeats a placeholder for a link or path you cannot see. Leave it out, "
+              + "or add your text with appendNotes");
+    }
+    return text;
   }
 
   int limit() {

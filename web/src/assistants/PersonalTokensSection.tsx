@@ -18,12 +18,14 @@ import { Dialog } from '../ui/Dialog'
 import { TextField } from '../ui/TextField'
 import { useCopy } from './useCopy'
 import { intlLocale, t } from '../i18n'
+import { TASKS_WRITE_SCOPE } from './scopeCopy'
 
 type ExpiryOption = CreateApiTokenRequest['expiresInDays']
 type TokenScope = NonNullable<CreateApiTokenRequest['scopes']>[number]
 const EXPIRY_OPTIONS: readonly ExpiryOption[] = [30, 90, 365]
 const TOKEN_SCOPE_OPTIONS: readonly { value: TokenScope; label: string }[] = [
   { value: 'read', label: t('tokens.scope.read') },
+  { value: TASKS_WRITE_SCOPE, label: t('tokens.scope.tasks') },
   { value: 'runs:write', label: t('tokens.scope.runs') },
   { value: 'words:write', label: t('tokens.scope.words') },
 ]
@@ -96,13 +98,17 @@ export function PersonalTokensSection() {
   }, [pendingRevoke, tokens.data])
 
   function toggleScope(scope: TokenScope) {
-    setScopes((current) =>
-      current.includes(scope)
-        ? current.filter((item) => item !== scope)
-        : TOKEN_SCOPE_OPTIONS.map((option) => option.value).filter(
-          (item) => item === scope || current.includes(item),
-        ),
-    )
+    setScopes((current) => {
+      const next = new Set(current)
+      if (next.delete(scope)) {
+        // Task changes go through MCP, which always needs read.
+        if (scope === 'read') next.delete(TASKS_WRITE_SCOPE)
+      } else {
+        next.add(scope)
+        if (scope === TASKS_WRITE_SCOPE) next.add('read')
+      }
+      return TOKEN_SCOPE_OPTIONS.map((option) => option.value).filter((item) => next.has(item))
+    })
   }
 
   function handleCreate(event: FormEvent<HTMLFormElement>) {

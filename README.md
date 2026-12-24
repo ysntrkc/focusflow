@@ -22,9 +22,9 @@ on the others.
 - **Weekly goal and summary**, ready to copy as Markdown into meeting notes.
 - **Milestones and trends**: a deadline forecast and a history of your best hours.
 - **Works offline** where it matters: the timer and quick capture sync when the connection returns.
-- **Assistants and scripts**: a read-only [MCP](https://modelcontextprotocol.io) server for
-  assistants, and a [command-line tool](tools/README.md) that reports experiment runs and word
-  counts.
+- **Assistants and scripts**: an [MCP](https://modelcontextprotocol.io) server that lets assistants
+  read your data and, if you allow it, add and edit tasks after a preview; and a
+  [command-line tool](tools/README.md) that reports experiment runs and word counts.
 
 The interface is in Turkish (default) and English.
 

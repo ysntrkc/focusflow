@@ -10,7 +10,7 @@ import { ApiError, getErrorMessage } from '../api/client'
 import { useAuth } from '../auth/AuthProvider'
 import { Button } from '../ui/Button'
 import { isConsentId, leaveTo, loginPathFor } from './consentLink'
-import { READ_SCOPE_DESCRIPTION } from './scopeCopy'
+import { READ_SCOPE_DESCRIPTION, TASKS_WRITE_SCOPE, WRITE_SCOPE_DESCRIPTION } from './scopeCopy'
 import { useOnline } from './useOnline'
 import { t } from '../i18n'
 import { rich } from '../i18n/rich'
@@ -46,6 +46,8 @@ function ConsentRequestView({
   const online = useOnline()
   const canTalkToServer = hasOnlineSession && online
   const [expiredOnAction, setExpiredOnAction] = useState(false)
+  // Off until the user ticks it: no client gets write access by asking for it.
+  const [allowTaskWrites, setAllowTaskWrites] = useState(false)
   const [busy, setBusy] = useState(false)
   const [retryingSession, setRetryingSession] = useState(false)
   const [actionError, setActionError] = useState('')
@@ -140,7 +142,7 @@ function ConsentRequestView({
     setActionError('')
     try {
       const redirectTo = approve
-        ? await approveAuthorizationRequest(id, ['read'])
+        ? await approveAuthorizationRequest(id, allowTaskWrites ? ['read', TASKS_WRITE_SCOPE] : ['read'])
         : await denyAuthorizationRequest(id)
       leaveTo(redirectTo)
     } catch (error) {
@@ -185,6 +187,16 @@ function ConsentRequestView({
               className="mt-1 h-4 w-4 shrink-0"
             />
             <span>{READ_SCOPE_DESCRIPTION}</span>
+          </label>
+          <label className="flex cursor-pointer items-start gap-3 border-b border-line pb-3 font-normal text-ink">
+            <input
+              type="checkbox"
+              checked={allowTaskWrites}
+              disabled={busy}
+              onChange={(event) => setAllowTaskWrites(event.target.checked)}
+              className="mt-1 h-4 w-4 shrink-0 cursor-pointer"
+            />
+            <span>{WRITE_SCOPE_DESCRIPTION}</span>
           </label>
         </fieldset>
       )}

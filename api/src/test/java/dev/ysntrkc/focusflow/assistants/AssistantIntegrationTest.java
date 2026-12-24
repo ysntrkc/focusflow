@@ -52,6 +52,25 @@ public abstract class AssistantIntegrationTest extends AbstractIntegrationTest {
         .asString();
   }
 
+  protected ResultActions createScoped(UUID owner, String scopes) throws Exception {
+    return mvc.perform(
+        post(TOKENS)
+            .header("Authorization", "Bearer " + session(owner))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"name\":\"Writer\",\"expiresInDays\":30,\"scopes\":" + scopes + "}"));
+  }
+
+  protected String writer(UUID owner) throws Exception {
+    return json.readTree(
+            createScoped(owner, "[\"read\",\"tasks:write\"]")
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsByteArray())
+        .path("token")
+        .asString();
+  }
+
   protected ResultActions rpc(String token, String body) throws Exception {
     return postMcp(token, body, "Accept", "application/json");
   }

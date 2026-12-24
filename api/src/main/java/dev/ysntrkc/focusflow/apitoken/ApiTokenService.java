@@ -31,10 +31,11 @@ import lombok.RequiredArgsConstructor;
 public class ApiTokenService {
   public static final String PREFIX = "ff_pat_";
   public static final String SCOPE_READ = "read";
+  public static final String SCOPE_TASKS_WRITE = "tasks:write";
   public static final String SCOPE_RUNS_WRITE = "runs:write";
   public static final String SCOPE_WORDS_WRITE = "words:write";
   private static final List<String> ALLOWED_SCOPES =
-      List.of(SCOPE_READ, SCOPE_RUNS_WRITE, SCOPE_WORDS_WRITE);
+      List.of(SCOPE_READ, SCOPE_TASKS_WRITE, SCOPE_RUNS_WRITE, SCOPE_WORDS_WRITE);
   private static final List<String> DEFAULT_SCOPES = List.of(SCOPE_READ);
 
   private final JdbcClient db;
@@ -169,9 +170,13 @@ public class ApiTokenService {
     for (String scope : requestedScopes) {
       if (scope == null || !ALLOWED_SCOPES.contains(scope)) {
         throw new FieldViolationException(
-            "scopes", "must contain only read, runs:write, or words:write");
+            "scopes", "must contain only read, tasks:write, runs:write, or words:write");
       }
       seen.add(scope);
+    }
+    // Task changes go through /mcp, which every caller needs read for.
+    if (seen.contains(SCOPE_TASKS_WRITE) && !seen.contains(SCOPE_READ)) {
+      throw new FieldViolationException("scopes", "tasks:write also needs read");
     }
     return ALLOWED_SCOPES.stream().filter(seen::contains).toList();
   }

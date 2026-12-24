@@ -127,6 +127,7 @@ test('should_showEmptyStateListGrantsAndConfirmBeforeRevokingAndRefetching', asy
   const appsSection = within(await screen.findByRole('region', { name: 'Bağlı uygulamalar' }))
   expect(await appsSection.findByText('Claude')).toBeVisible()
   expect(appsSection.getByText('claude.ai')).toBeVisible()
+  expect(appsSection.getByText('Yalnızca okuyabilir')).toBeVisible()
   expect(appsSection.getByText(/Bağlandı:/)).toBeVisible()
   expect(appsSection.getByText(/Son kullanım:/)).toBeVisible()
 
@@ -516,4 +517,34 @@ test('should_selectScopesForPersonalTokenAndDisplayScopesInList', async () => {
     expiresInDays: 90,
     scopes: ['runs:write', 'words:write'],
   })
+})
+
+test('should_showTaskWrites_when_aGrantAllowsThem', async () => {
+  server.use(
+    http.get(apiUrl('/oauth/grants'), () =>
+      HttpResponse.json([{ ...sampleGrant, scopes: ['read', 'tasks:write'] }]),
+    ),
+  )
+  disposeApp = renderApp('/settings/assistants')
+
+  const section = within(await screen.findByRole('region', { name: 'Bağlı uygulamalar' }))
+  expect(await section.findByText('Okuyabilir, görev ekleyip düzenleyebilir')).toBeVisible()
+})
+
+test('should_keepReadWithTaskWrites_when_pickingTokenScopes', async () => {
+  const visitor = userEvent.setup()
+  disposeApp = renderApp('/settings/assistants')
+
+  const section = within(await screen.findByRole('region', { name: 'Kişisel tokenlar' }))
+  const readBox = section.getByLabelText('Okuma (MCP)')
+  const tasksBox = section.getByLabelText('Görev ekleme ve düzenleme (MCP)')
+
+  await visitor.click(readBox)
+  await visitor.click(tasksBox)
+  expect(readBox).toBeChecked()
+  expect(tasksBox).toBeChecked()
+
+  await visitor.click(readBox)
+  expect(readBox).not.toBeChecked()
+  expect(tasksBox).not.toBeChecked()
 })

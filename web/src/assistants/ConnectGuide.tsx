@@ -142,6 +142,7 @@ export function ConnectGuide() {
       >
         <GuideSteps tab={activeTab} mcpUrl={mcpUrl} />
         <p className="muted">{READ_SCOPE_DESCRIPTION}</p>
+        <p className="muted">{t('guide.writes')}</p>
       </div>
     </section>
   )

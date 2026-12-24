@@ -37,13 +37,13 @@ public class OAuthTokenStore {
   private final OAuthProperties properties;
 
   @Transactional
-  public IssuedGrant issueGrant(PendingAuthorizations.Pending request) {
+  public IssuedGrant issueGrant(PendingAuthorizations.Pending request, List<String> scopes) {
     UUID grant = UuidV7.generate();
     Instant now = clock.instant();
     db.sql(
             """
-        INSERT INTO oauth_grants (id, user_id, client_id, client_name, redirect_uri, resource, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO oauth_grants (id, user_id, client_id, client_name, redirect_uri, resource, scopes, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """)
         .params(
             grant,
@@ -52,9 +52,10 @@ public class OAuthTokenStore {
             request.client().name(),
             request.client().redirectUri(),
             request.resource(),
+            scopes.toArray(String[]::new),
             from(now))
         .update();
-    return new IssuedGrant(grant, issue(grant, null, now));
+    return new IssuedGrant(grant, issue(grant, null, now, scopes));
   }
 
   // Replay throws an OAuth refusal after revoking the locked grant. The refusal commits.
@@ -73,13 +74,16 @@ public class OAuthTokenStore {
     Grant grant =
         db.sql(
                 """
-        SELECT client_id, resource, revoked_at FROM oauth_grants WHERE id = ? FOR UPDATE
+        SELECT client_id, resource, scopes, revoked_at FROM oauth_grants WHERE id = ? FOR UPDATE
         """)
             .param(grantId)
             .query(
                 (rs, row) ->
                     new Grant(
-                        rs.getString("client_id"), rs.getString("resource"), at(rs, "revoked_at")))
+                        rs.getString("client_id"),
+                        rs.getString("resource"),
+                        readScopes(rs.getArray("scopes")),
+                        at(rs, "revoked_at")))
             .optional()
             .orElseThrow(OAuthTokenStore::invalidRefresh);
     if (grant.revokedAt() != null) {
@@ -111,7 +115,9 @@ public class OAuthTokenStore {
     }
     if (scope != null) {
       for (String value : scope.strip().split("\\s+")) {
-        if (!value.isEmpty() && !value.equals("read") && !value.equals("offline_access")) {
+        if (!value.isEmpty()
+            && !grant.scopes().contains(value)
+            && !value.equals("offline_access")) {
           throw new OAuthError("invalid_scope", "The scope exceeds what the user approved", 400);
         }
       }
@@ -119,7 +125,7 @@ public class OAuthTokenStore {
     db.sql("UPDATE oauth_tokens SET spent_at = ? WHERE id = ?")
         .params(from(now), refresh.id())
         .update();
-    return issue(grantId, refresh.id(), now);
+    return issue(grantId, refresh.id(), now, grant.scopes());
   }
 
   public void revokeReplay(UUID grantId) {
@@ -144,7 +150,7 @@ public class OAuthTokenStore {
   public List<GrantResponse> list(UUID owner) {
     return db.sql(
             """
-          SELECT id, client_id, client_name, created_at, last_used_at
+          SELECT id, client_id, client_name, scopes, created_at, last_used_at
           FROM oauth_grants g WHERE user_id = ? AND revoked_at IS NULL
           AND EXISTS (SELECT 1 FROM oauth_tokens t WHERE t.grant_id = g.id AND t.kind = 'REFRESH'
             AND t.spent_at IS NULL AND t.expires_at > ?)
@@ -157,7 +163,7 @@ public class OAuthTokenStore {
                     rs.getObject("id", UUID.class),
                     rs.getString("client_name"),
                     URI.create(rs.getString("client_id")).getHost(),
-                    PendingAuthorizations.READ,
+                    readScopes(rs.getArray("scopes")),
                     at(rs, "created_at"),
                     at(rs, "last_used_at")))
         .list();
@@ -176,7 +182,7 @@ public class OAuthTokenStore {
                 new Use(
                     rs.getObject("id", UUID.class),
                     rs.getObject("user_id", UUID.class),
-                    readScopes(rs.getArray("scopes")),
+                    Set.copyOf(readScopes(rs.getArray("scopes"))),
                     at(rs, "last_used_at")))
         .optional();
   }
@@ -195,13 +201,14 @@ public class OAuthTokenStore {
     }
   }
 
-  private TokenResponse issue(UUID grant, UUID previousRefresh, Instant now) {
+  private TokenResponse issue(UUID grant, UUID previousRefresh, Instant now, List<String> scopes) {
     String access = ACCESS_PREFIX + TokenHasher.newRawToken();
     String refresh = REFRESH_PREFIX + TokenHasher.newRawToken();
     var config = properties.oauth();
     insertToken(grant, previousRefresh, "ACCESS", access, now, now.plus(config.accessTtl()));
     insertToken(grant, previousRefresh, "REFRESH", refresh, now, now.plus(config.refreshTtl()));
-    return new TokenResponse(access, refresh, "Bearer", config.accessTtl().toSeconds(), "read");
+    return new TokenResponse(
+        access, refresh, "Bearer", config.accessTtl().toSeconds(), String.join(" ", scopes));
   }
 
   private void insertToken(
@@ -230,16 +237,16 @@ public class OAuthTokenStore {
     return value == null ? null : value.toInstant();
   }
 
-  private static Set<String> readScopes(Array array) throws SQLException {
+  private static List<String> readScopes(Array array) throws SQLException {
     if (array == null) {
-      return Set.of("read");
+      return PendingAuthorizations.READ;
     }
-    return Set.copyOf(Arrays.asList((String[]) array.getArray()));
+    return Arrays.asList((String[]) array.getArray());
   }
 
   private record Refresh(UUID id, Instant expiresAt, Instant spentAt) {}
 
-  private record Grant(String client, String resource, Instant revokedAt) {}
+  private record Grant(String client, String resource, List<String> scopes, Instant revokedAt) {}
 
   public record Use(UUID grantId, UUID userId, Set<String> scopes, Instant lastUsedAt) {}
 

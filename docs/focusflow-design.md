@@ -76,7 +76,7 @@ deadline*.
 | User | Need |
 |---|---|
 | Owner (administrator) | Plan long-running work, focus, see progress, report to others |
-| Invited users (students, people at work, friends) | Their own private workspace for work hours, personal study or exam preparation; optionally focus "together" |
+| Invited users (students, people at work, friends) | Their own private workspace for work hours, personal study or exam preparation |
 | Scripts and assistants (API token / MCP) | Report experiment runs and word counts; read and plan |
 
 ### 2.3 Principles
@@ -168,15 +168,12 @@ the return link. Everything else in this list is phase 2.
   metrics through an API token (`curl` or a tiny CLI); runs show on the timeline and notify on
   finish. **Writing tracker**: word-count snapshots pushed by a script running `texcount`. (P5)
 - Desktop: tray / menu-bar countdown and global shortcuts (P4); idle detection ("you were away
-  12 min — keep or discard?"), always-on-top mini timer, start at login, auto-update (P4b);
-  distraction blocker (P7).
+  12 min — keep or discard?"), always-on-top mini timer, start at login, auto-update (P4b).
 - Mobile (Android): ongoing notification with live countdown and actions, widget. (P6)
-- Together: opt-in presence ("focusing on *thesis* — 18 min left") and shared focus rooms for body
-  doubling. (P7)
 - **Assistants (MCP, P3):** remote MCP server as in Reprise, with OAuth sign-in so Claude and
   ChatGPT connect as connectors. Read tools first: today, tasks, sessions, the week's summary,
-  resume notes. Write tools later (P7), previewed before they write. API tokens arrive here too,
-  for scripts.
+  resume notes. Write tools add and edit tasks, previewed before they write (P7, §3.14). API tokens
+  arrive here too, for scripts.
 
 ### 2.5 Out of scope
 
@@ -391,7 +388,7 @@ Copied from Reprise:
 - Rate limits per 15 minutes: sign-in and registration 5 per address and 20 per account; token
   refresh 60 per address, on its own budget, because every page load refreshes.
 - Later: password reset by email, scoped personal API tokens (for scripts and MCP).
-- Every row is owner-scoped; a user never reads another user's data except opt-in presence (P7).
+- Every row is owner-scoped; a user never reads another user's data.
 
 ### 3.6 Deployment
 
@@ -662,6 +659,8 @@ profile and the local timer instead of signing out).
 
 ### 3.9 API for phase 3: assistants (draft 2)
 
+Phase 7 adds task writes on top of this section: see §3.14.
+
 Goal: Claude (web, Desktop, mobile), ChatGPT and Claude Code read live FocusFlow data, so "what did
 I do on the thesis this week?" is answered from the server. Read-only. Reprise's remote MCP and
 OAuth design (Reprise `docs/superpowers/specs/2026-10-01-remote-mcp-design.md`
@@ -739,7 +738,7 @@ totals (they are listed, flagged).
 | `get_today` | — | date and time zone; the timer (phase, status, task, ends at or remaining); today's planned tasks (title, project, next step, resume note, focused today); follow-ups due; focused today; the week so far against the goal |
 | `get_week` | `weekStart?` (a Monday; default the current week), `projectId?`, `tagId?` | the week's structured fields (no Markdown): totals, days, by project, by tag, tasks done, waiting on, resume notes; every task item carries `projectId` and `tagIds`; a filter applies to every section, totals included |
 | `list_sessions` | `from`, `to` (dates, inclusive, ≤ 31 days), `taskId?`, `projectId?`, `cursor?`, `limit?` | sessions (start, end, phase, note, source, overlaps, attended until) each with its segments (start, end, task, project, focused seconds); the filtered total from matching segments of countable sessions |
-| `list_tasks` | `status?` (TODO, WAITING, DONE; default TODO and WAITING), `projectId?`, `tagId?`, `query?` (title contains, case-insensitive), `cursor?`, `limit?` | id, title, status, project, tags, due, follow-up, waiting on, planned for today, completed at, last focused at, focused seconds, checklist done/total, next step |
+| `list_tasks` | `status?` (INBOX, TODO, DOING, WAITING, DONE; default TODO and WAITING), `projectId?`, `tagId?`, `query?` (title contains, case-insensitive), `cursor?`, `limit?` | id, title, status, project, tags, due, follow-up, waiting on, planned for today, completed at, last focused at, focused seconds, checklist done/total, next step |
 | `get_task` | `taskId` | the task in full (notes, checklist, resume note; no links) and its last 10 sessions with the task's own seconds in each |
 | `list_projects` | — | projects (id, name, color, archived) and tags (id, name, color) |
 
@@ -1157,7 +1156,7 @@ release. Live acceptance: the owner walks away 12 minutes during a focus and get
 editor; a login starts the app hidden in the tray; `desktop-v0.2.1` installs over
 `desktop-v0.2.0` from Ayarlar on both machines and stays signed in.
 
-**Out of scope** — Linux packages, code signing and notarisation, the distraction blocker (P7),
+**Out of scope** — Linux packages, code signing and notarisation, a distraction blocker,
 idle detection on the web (a browser cannot read OS input).
 
 Draft 2 takes Codex `gpt-6.3-astra`'s review (rework): one atomic `EXCLUDE` per away span
@@ -1523,7 +1522,7 @@ real training script wrapped by `ff run` shows on the History timeline and notif
 desktop when it ends; the thesis milestone shows on track or behind with real estimates.
 
 **Out of scope** — shutdown review (added later, §2.4), trends beyond 52 weeks (later), editing run metrics in the
-web, word-count forecasts, write tools for assistants (P7), per-task word counts, a distraction
+web, word-count forecasts, write tools for assistants (P7, §3.14), per-task word counts, a distraction
 shortcut.
 
 Draft 2 takes Codex `gpt-6.3-astra`'s review (rework): the deadline answer ships first (5a) and
@@ -1856,6 +1855,69 @@ lands as a contract case first and passes in all three suites. Room 3 is new (3.
 repository layer keeps a switch to Room 2 KMP or SQLDelight contained. Live Update rules and
 vendor criteria may change; the notification keeps working as a plain ongoing one.
 
+### 3.14 Phase 7: task writes for assistants (draft 1)
+
+Goal: "add this to my thesis tasks, due Wednesday" works from Claude, and nothing is saved that the
+user has not seen first. Assistants can add tasks and edit them. They cannot delete anything, drop
+a task (`DROPPED`), or change projects, tags, milestones, day plans, sessions or the timer.
+
+**Permission** — a second scope, `tasks:write`, always together with `read`:
+
+- V13 lets `oauth_grants` hold `read` or `read` + `tasks:write`, and personal tokens hold
+  `tasks:write` when they also hold `read`. Existing grants and tokens keep `read`: a connection
+  gains writes only through a new consent (disconnect, connect again).
+- The consent page shows the task permission as a second checkbox, **off by default**, whatever the
+  client asked for. The scope is not in the discovery metadata, so clients do not start asking for
+  it, and a read-only grant is not refused at refresh for sending it. The token response names the
+  granted scopes.
+- `tools/list` offers the three write tools only to a connection with the scope. Another connection
+  that calls one gets a tool error that says how to reconnect.
+- Asistanlar shows each connected app's access ("Yalnızca okuyabilir" or "Okuyabilir, görev ekleyip
+  düzenleyebilir").
+
+**Tools**
+
+| Tool | Arguments | Returns |
+|---|---|---|
+| `preview_new_task` | `title`; optional status (default INBOX), project, milestone, tags, next step, due and follow-up dates, focus and estimate minutes, waiting on, notes, checklist texts | the preview: `previewId`, one-line `summary`, `changes` (field, before, after), `warnings` (an open task has the same title), `expiresAt` |
+| `preview_task_edit` | `taskId`; the same fields, `appendNotes`, `addChecklistItems`, `checkItemIds`, `uncheckItemIds`, `clear` (names of fields to empty) | the same, with old and new values |
+| `save_task_change` | `previewId`, `summary` | `saved`, `alreadySaved`, `taskId`, `summary` |
+
+**The preview holds without trusting the assistant**
+
+- A preview runs the real change in a transaction and rolls it back, so it passes the same checks as
+  the save. Only the proposal is stored (`assistant_previews`: arguments, task version, summary).
+  Saving takes no new values: it applies the stored proposal or nothing.
+- The preview tools are marked read-only and `save_task_change` is not (`destructiveHint: true`, as
+  an edit replaces values), so clients ask the user before they save. What such a prompt shows is
+  the call's arguments, so the save must repeat the preview's summary, and the server refuses any
+  other text: an assistant cannot ask for approval of one change and save another. The summary is
+  one line without control or invisible characters, and a long value is cut with its length.
+- The limit: the server cannot see whether a person read the preview. If the user tells the client
+  to always allow the save tool, only the tool descriptions and server instructions ask the
+  assistant to wait for a yes. That is why there is no delete and why an edit needs a fresh preview.
+- An edit is bound to the task version it was previewed on. If the task changed since, nothing is
+  saved and the assistant has to preview again.
+
+**No duplicates** — a preview is saved at most once, under a row lock. A repeated or concurrent save
+answers `alreadySaved: true` with the same task. A new task's id is its preview's id. Previews
+expire after 1 hour, a user keeps at most 50 open ones, and the daily sweep deletes them (with what
+they hold) one day after they expire.
+
+**Links stay hidden (§3.9)** — `link` and `returnLink` cannot be set or changed. An assistant sees
+"[link omitted]" where the text holds a link, so replacing or clearing such a text field is refused
+(it would delete the link without anyone noticing), and so is text that repeats the placeholder.
+`appendNotes` adds below the notes and keeps them. Checklist items can be added and ticked, not
+reworded or removed. `null` means "not given", because some assistants send it for every optional
+field; emptying a field takes `clear`.
+
+`list_tasks` accepts `INBOX` and `DOING` too, since new tasks land in the Inbox and have to be found
+again; its default is unchanged.
+
+**Out of scope** — deleting, day planning, projects, tags, milestones, sessions and the timer; MCP
+elicitation (the endpoint is stateless and has no server-to-client requests); a change history in
+the UI.
+
 ---
 
 ## 4. Testing
@@ -1881,7 +1943,7 @@ apps ship, the phone uses the responsive PWA.
 | 4 Desktop | Tauri shell for macOS and Windows built in CI; tray / menu-bar countdown; global shortcuts for start/pause and quick capture; native notifications. 4b (§3.11): idle detection, mini window, start at login, auto-update, configurable shortcuts | Timer and capture work from the menu bar on the Mac and the tray on Windows | 1–2 sessions (+1 for 4b) |
 | 5 Long-project insight | Milestones and forecast; flow mode; rating; estimates; heatmap and trends; experiment runs and writing tracker via API token | A training script's end shows on the timeline; the forecast says on track or behind | 2–3 sessions |
 | 6 Mobile (Android) | KMP shared core (timer rules, Room mirror and outbox, Ktor); Compose UI for Today, timer, capture, history; foreground notification with live countdown; widget (§3.13: 6a core, 6b UI, 6c Android parts, 6d release) | A timer started on the phone shows live in the desktop tray | 3–5 sessions |
-| 7 Extras | MCP write tools, study-together presence, calendar sync, distraction blocker | — | later |
+| 7 Extras | MCP write tools (§3.14), then phone push notifications (FCM) | A task discussed with Claude is saved from the chat after its preview; a timer that ends elsewhere notifies the phone | 1 session each |
 
 ### How the work runs
 
@@ -1921,3 +1983,6 @@ write. Workers never commit.
    are never renamed). Problem details are otherwise English in both languages. The phone shows none
    of these texts, so it does not send the header. MCP has no interface language: its tool text is
    English and its server instructions carry both languages.
+8. **Phase 7 (2026-12-24):** MCP task writes first, phone push notifications (FCM) last. Calendar
+   sync is dropped for now. The distraction blocker and studying together (presence, shared rooms)
+   are not wanted.
