@@ -580,7 +580,7 @@ session uploads what it witnessed — with a lossless snapshot and an explicit a
 - Separate storage retains an active focus under a minute for review. Finished device sessions follow rule 7, and breaks remain timer state only.
 - Offline timestamps use four-digit years. Missing, deleted or foreign task references are cleared while retaining their segment times.
 - On adoption, `lastCompletedSessionId` follows the latest uploaded finish. If the upload only removes an expiry, it falls back to the latest counted timer session.
-- `lastFocusedAt` is not uploaded: on adoption the server takes it from the last segment of the uploaded sessions, so older clients need no change.
+- `lastFocusedAt` is not uploaded: on adoption the server takes it from the last segment of the uploaded sessions, so older clients need no change. When the upload removes an expiry, it falls back to the sessions still counted.
 - An adopted running timer uses the device's observation time before the deadline, or its last
   segment start when the device time is already past the deadline. A newer server observation
   before that deadline still counts for the same session, even after the server expires it.

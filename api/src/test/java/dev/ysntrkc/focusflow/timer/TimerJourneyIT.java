@@ -507,6 +507,30 @@ class TimerJourneyIT extends AbstractIntegrationTest {
   }
 
   @Test
+  void should_restoreTheEarlierFocusEnd_when_theOfflineDeviceDiscardedASweptSession()
+      throws Exception {
+    // Given
+    UUID user = UuidV7.generate();
+    String token = createUser(user);
+    command(token, focus(UuidV7.generate(), null, 0)).andExpect(status().isOk());
+    TIME.set(START.plusSeconds(720));
+    sweeper.sweep();
+    command(token, focus(UuidV7.generate(), null, 2)).andExpect(status().isOk());
+    TIME.set(START.plusSeconds(1441));
+    sweeper.sweep();
+
+    // When
+    var result =
+        offline(accessToken(user), sync(3, List.of(UuidV7.generate()), List.of(), idle(1)));
+
+    // Then
+    result
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.result").value("ADOPTED"))
+        .andExpect(jsonPath("$.snapshot.lastFocusedAt").value(START.plusSeconds(720).toString()));
+  }
+
+  @Test
   void should_replaceASweptSession_when_theOfflineDevicePausedAndFinished() throws Exception {
     UUID task = createTask(owner);
     UUID id = UuidV7.generate();

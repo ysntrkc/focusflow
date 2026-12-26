@@ -80,4 +80,16 @@ interface SessionRepository extends JpaRepository<FocusSession, SessionKey> {
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("SELECT s FROM FocusSession s WHERE s.id = :id AND s.deletedAt IS NULL")
   Optional<FocusSession> lockActive(SessionKey id);
+
+  @Query(
+      value =
+          """
+      SELECT max(g.ended_at)
+      FROM session_segments g
+      JOIN focus_sessions s ON s.user_id = g.user_id AND s.id = g.session_id
+      WHERE s.user_id = :userId AND s.source <> 'MANUAL' AND NOT s."overlaps"
+        AND s.deleted_at IS NULL
+      """,
+      nativeQuery = true)
+  Instant latestCountedTimerFocusEnd(UUID userId);
 }
