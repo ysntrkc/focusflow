@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
-// One place for the version: the release tag must match it (.github/workflows/mobile.yml).
+// One place for the version: the release tag must match it (.github/workflows/release.yml).
 val appVersion = providers.gradleProperty("appVersion").get()
 // Set by the release workflow; without it the release build stays unsigned.
 val keystoreFile = providers.environmentVariable("ANDROID_KEYSTORE_FILE").orNull

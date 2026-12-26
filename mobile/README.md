@@ -4,13 +4,15 @@ Kotlin Multiplatform core (`shared/`), Compose screens (`ui/`) and the Android a
 
 ## Install
 
-1. On the phone, open [the releases page](https://github.com/ysntrkc/focusflow/releases) in the browser and download `focusflow-<version>.apk` from the newest **FocusFlow Android** release.
+1. On the phone, open [the releases page](https://github.com/ysntrkc/focusflow/releases) in the browser and download `focusflow-<version>.apk` from the newest release.
 2. Open the downloaded file. The first time, Android asks to allow installs from the browser: open **Settings** from that message, turn on **Allow from this source** and go back.
 3. Tap **Install**. If Play Protect warns about an unknown developer, choose to install anyway.
 
 A test (debug) build has another signature. Uninstall it first; what it has not sent to the server yet is lost.
 
 **Updates**: the app shows **Yeni sürüm** when a newer release is out. Tap **İndir** and open the downloaded file; your data and sign-in stay.
+
+Versions 0.1.0 and 0.2.0 look only for the old Android-only releases, so they do not notice 0.5.0 or later. Install the newer APK over them once by hand, as above; after that the app finds updates itself.
 
 ## Build and test
 
@@ -36,8 +38,4 @@ To replace a key, generate a new one, run the script again and delete the old ke
 
 Once, on the owner's machine: `deploy/android-keystore.sh` creates the signing key in `~/.focusflow/` and stores it in the repository secrets `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`. Back up both files offline. Android accepts an update only with the same key, so without it every user has to uninstall and reinstall. Running the script again sets the secrets from the existing key; it never replaces the key.
 
-For each version:
-
-1. Raise `appVersion` in `mobile/gradle.properties` and merge it.
-2. Push the tag `android-v<appVersion>` on that commit.
-3. The Mobile workflow runs the checks and attaches the signed APK to a draft GitHub Release. Try it on a phone, edit the notes and publish. Installed apps offer the version within about six hours of use.
+Android and the desktop share one version and one GitHub Release: see [Publish a release](../desktop/README.md#publish-a-release).

@@ -14,7 +14,7 @@ import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class UpdateTest {
-    private val apk = "https://github.com/ysntrkc/focusflow/releases/download/android-v0.2.0/focusflow-0.2.0.apk"
+    private val apk = "https://github.com/ysntrkc/focusflow/releases/download/v0.2.0/focusflow-0.2.0.apk"
     private val opened = mutableListOf<String>()
     private val uris = object : UriHandler {
         override fun openUri(uri: String) {
@@ -23,7 +23,7 @@ class UpdateTest {
     }
     private val updates = UpdateCheck(
         createHttpClient(
-            MockEngine { respond("""[{"tag_name":"android-v0.2.0","assets":[{"name":"focusflow-0.2.0.apk","browser_download_url":"$apk"}]}]""") },
+            MockEngine { respond("""[{"tag_name":"v0.2.0","assets":[{"name":"focusflow-0.2.0.apk","browser_download_url":"$apk"}]}]""") },
             "https://focusflow.test",
         ),
         "0.1.0",

@@ -1,7 +1,7 @@
 use serde_json::Value;
 
 #[test]
-fn should_keep_desktop_versions_in_sync() {
+fn should_keep_app_versions_in_sync() {
     let cargo: toml::Value = toml::from_str(include_str!("../Cargo.toml")).unwrap();
     let version = cargo["package"]["version"].as_str().unwrap();
     for (filename, config) in [
@@ -11,6 +11,15 @@ fn should_keep_desktop_versions_in_sync() {
         let json: Value = serde_json::from_str(config).unwrap();
         assert_eq!(json["version"], version, "{filename} must match Cargo.toml");
     }
+    // Desktop and Android ship in one GitHub Release.
+    let android = include_str!("../../../mobile/gradle.properties")
+        .lines()
+        .find_map(|line| line.strip_prefix("appVersion="));
+    assert_eq!(
+        android,
+        Some(version),
+        "mobile/gradle.properties must match Cargo.toml"
+    );
 }
 
 #[test]

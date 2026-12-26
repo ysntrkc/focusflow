@@ -1,0 +1,222 @@
+name: Release
+
+# A v<version> tag: one draft GitHub Release with the macOS, Windows and Android files.
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Verify the tag matches every app version
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import tomllib
+          from pathlib import Path
+
+          def read(filename):
+              return Path(filename).read_text(encoding="utf-8")
+
+          tag = os.environ["TAG_NAME"]
+          versions = {
+              "desktop/package.json": json.loads(read("desktop/package.json"))["version"],
+              "desktop/src-tauri/Cargo.toml": tomllib.loads(read("desktop/src-tauri/Cargo.toml"))["package"]["version"],
+              "desktop/src-tauri/tauri.conf.json": json.loads(read("desktop/src-tauri/tauri.conf.json"))["version"],
+              "mobile/gradle.properties": re.search(r"^appVersion=(.*)$", read("mobile/gradle.properties"), re.M)[1],
+          }
+          wrong = [f"{name} has {version}" for name, version in versions.items() if tag != f"v{version}"]
+          if wrong:
+              raise SystemExit(f"{tag} does not match: {', '.join(wrong)}")
+          PY
+
+  desktop-checks:
+    needs: version
+    uses: ./.github/workflows/desktop.yml
+
+  mobile-checks:
+    needs: version
+    uses: ./.github/workflows/mobile.yml
+
+  create-release:
+    needs: [desktop-checks, mobile-checks]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      release_id: ${{ steps.create.outputs.release_id }}
+    steps:
+      - name: Create the draft GitHub Release
+        id: create
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          version="${TAG_NAME#v}"
+          files="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG_NAME}"
+          docs="https://github.com/${GITHUB_REPOSITORY}/blob/${TAG_NAME}"
+          cat > "${RUNNER_TEMP}/notes.md" <<EOF
+          | Platform | Download | Install notes |
+          |---|---|---|
+          | macOS (universal) | [FocusFlow_${version}_universal.dmg](${files}/FocusFlow_${version}_universal.dmg) | [Desktop](${docs}/desktop/README.md#installing-unsigned-builds) |
+          | Windows (x64) | [FocusFlow_${version}_x64-setup.exe](${files}/FocusFlow_${version}_x64-setup.exe) | [Desktop](${docs}/desktop/README.md#installing-unsigned-builds) |
+          | Android 10 or later | [focusflow-${version}.apk](${files}/focusflow-${version}.apk) | [Android](${docs}/mobile/README.md#install) |
+          EOF
+          release_id=$(gh api \
+            --method POST \
+            -H "Accept: application/vnd.github+json" \
+            "/repos/${GITHUB_REPOSITORY}/releases" \
+            -f tag_name="${TAG_NAME}" \
+            -f name="FocusFlow ${version}" \
+            -F body=@"${RUNNER_TEMP}/notes.md" \
+            -F draft=true \
+            -F prerelease=false \
+            --jq '.id')
+          if [ -z "${release_id}" ]; then
+            echo "Failed to create draft GitHub Release" >&2
+            exit 1
+          fi
+          echo "release_id=${release_id}" >> "${GITHUB_OUTPUT}"
+
+  desktop:
+    needs: create-release
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
+            args: --target universal-apple-darwin --bundles app,dmg
+          - platform: windows-latest
+            rust_targets: ''
+            args: --bundles nsis
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            desktop/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_targets }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+
+      - name: Install web and desktop JS dependencies
+        run: |
+          npm --prefix web ci
+          npm --prefix desktop ci
+
+      - name: Build web frontend for Tauri
+        working-directory: web
+        env:
+          VITE_NATIVE: tauri
+          VITE_API_ORIGIN: https://focusflow.ysntrkc.dev
+        run: npm run build
+
+      - name: Build and upload bundles to the draft GitHub Release
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: desktop
+          releaseId: ${{ needs.create-release.outputs.release_id }}
+          args: ${{ matrix.args }}
+          uploadUpdaterJson: false
+          uploadUpdaterSignatures: true
+
+      - name: Check updater artifacts exist
+        shell: bash
+        working-directory: desktop/src-tauri/target
+        run: |
+          if [ "${RUNNER_OS}" = "macOS" ]; then
+            dir=universal-apple-darwin/release/bundle/macos
+            suffixes=(.app.tar.gz .app.tar.gz.sig)
+          else
+            dir=release/bundle/nsis
+            suffixes=(.exe .exe.sig)
+          fi
+          for suffix in "${suffixes[@]}"; do
+            found=$(find "${dir}" -maxdepth 1 -type f -name "*${suffix}" -print)
+            if [ -z "${found}" ]; then
+              echo "Missing updater artifact: ${dir}/*${suffix}" >&2
+              exit 1
+            fi
+            echo "Found ${found}"
+          done
+
+  android:
+    needs: create-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      TAG_NAME: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Name the APK
+        run: echo "APK=focusflow-${TAG_NAME#v}.apk" >> "${GITHUB_ENV}"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Build the signed APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "${ANDROID_KEYSTORE_BASE64}" ] || [ -z "${ANDROID_KEYSTORE_PASSWORD}" ]; then
+            echo "The signing secrets are missing; run deploy/android-keystore.sh" >&2
+            exit 1
+          fi
+          export ANDROID_KEYSTORE_FILE="${RUNNER_TEMP}/release.p12"
+          trap 'rm -f "${ANDROID_KEYSTORE_FILE}"' EXIT
+          printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${ANDROID_KEYSTORE_FILE}"
+          unset ANDROID_KEYSTORE_BASE64
+          # The configuration cache would write the password to disk.
+          ./gradlew --no-daemon --no-configuration-cache :androidApp:assembleRelease
+          mv androidApp/build/outputs/apk/release/androidApp-release.apk "${RUNNER_TEMP}/${APK}"
+
+      - name: Verify the signature
+        run: |
+          apksigner=$(find "${ANDROID_HOME}/build-tools" -name apksigner | sort -V | tail -1)
+          "${apksigner}" verify --verbose --print-certs "${RUNNER_TEMP}/${APK}"
+
+      - name: Upload the APK to the draft GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${TAG_NAME}" "${RUNNER_TEMP}/${APK}" --repo "${GITHUB_REPOSITORY}"
