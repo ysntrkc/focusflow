@@ -138,11 +138,11 @@ REMOTE
 )
 
 main() (
-  if (( $# < 1 || $# > 2 )) || [[ $1 != desktop-v* ]] || { (( $# == 2 )) && [[ $2 != --dry-run ]]; }; then
-    echo 'Usage: deploy/publish-desktop.sh <desktop-vVERSION> [--dry-run]' >&2
+  if (( $# < 1 || $# > 2 )) || [[ $1 != v* ]] || { (( $# == 2 )) && [[ $2 != --dry-run ]]; }; then
+    echo 'Usage: deploy/publish-desktop.sh <vVERSION> [--dry-run]' >&2
     return 1
   fi
-  local tag=$1 version=${1#desktop-v} work output repo
+  local tag=$1 version=${1#v} work output repo
   require_semver "$version"
   repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
   work=$(mktemp -d)

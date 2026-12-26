@@ -3,8 +3,6 @@ name: Mobile
 on:
   push:
     branches: [main]
-    tags:
-      - 'android-v*'
     paths:
       - 'mobile/**'
       - 'contract/**'
@@ -17,10 +15,12 @@ on:
       - 'docs/openapi.json'
       - '.github/workflows/mobile.yml'
   workflow_dispatch:
+  # The checks also run before a release (release.yml).
+  workflow_call:
 
 concurrency:
   group: mobile-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/android-v') }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 permissions:
   contents: read
@@ -41,63 +41,3 @@ jobs:
       # check: API models match docs/openapi.json, the contract cases and the unit tests (JVM).
       # assemble: the Android target compiles against the runner's Android SDK.
       - run: ./gradlew check assemble
-
-  # An android-v* tag: a signed APK on a draft GitHub Release, which the owner publishes.
-  release:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/android-v')
-    needs: shared
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    defaults:
-      run:
-        working-directory: mobile
-    env:
-      TAG_NAME: ${{ github.ref_name }}
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Verify the tag matches the app version
-        run: |
-          version=$(sed -n 's/^appVersion=//p' gradle.properties)
-          if [ "${TAG_NAME}" != "android-v${version}" ]; then
-            echo "${TAG_NAME} does not match appVersion ${version} in mobile/gradle.properties" >&2
-            exit 1
-          fi
-          echo "APK=focusflow-${version}.apk" >> "${GITHUB_ENV}"
-
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: gradle/actions/setup-gradle@v6
-
-      - name: Build the signed APK
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: |
-          if [ -z "${ANDROID_KEYSTORE_BASE64}" ] || [ -z "${ANDROID_KEYSTORE_PASSWORD}" ]; then
-            echo "The signing secrets are missing; run deploy/android-keystore.sh" >&2
-            exit 1
-          fi
-          export ANDROID_KEYSTORE_FILE="${RUNNER_TEMP}/release.p12"
-          trap 'rm -f "${ANDROID_KEYSTORE_FILE}"' EXIT
-          printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${ANDROID_KEYSTORE_FILE}"
-          unset ANDROID_KEYSTORE_BASE64
-          # The configuration cache would write the password to disk.
-          ./gradlew --no-daemon --no-configuration-cache :androidApp:assembleRelease
-          mv androidApp/build/outputs/apk/release/androidApp-release.apk "${RUNNER_TEMP}/${APK}"
-
-      - name: Verify the signature
-        run: |
-          apksigner=$(find "${ANDROID_HOME}/build-tools" -name apksigner | sort -V | tail -1)
-          "${apksigner}" verify --verbose --print-certs "${RUNNER_TEMP}/${APK}"
-
-      - name: Create the draft GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "${TAG_NAME}" "${RUNNER_TEMP}/${APK}" --repo "${GITHUB_REPOSITORY}" --verify-tag --draft \
-            --title "FocusFlow Android ${TAG_NAME#android-}" \
-            --notes "FocusFlow for Android 10 and later. See mobile/README.md for the install steps."

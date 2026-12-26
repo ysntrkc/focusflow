@@ -408,10 +408,9 @@ here — every megabyte goes to the app:
   and verify the dump, run Flyway through the new jar's start-up, restart the service, smoke test;
   keep the previous jar for rollback.
 - Desktop: GitHub Actions builds a universal `.dmg` (macOS) and an NSIS `.exe` (Windows) on
-  `desktop-v*` tags; the Tauri updater reads a static feed on this server (§3.11), because the
-  repository is private. The Mac build is not notarised (no Apple Developer account): the first
-  open needs Privacy & Security → "Open Anyway" (§3.10). Android: signed APK on GitHub Releases
-  (Reprise pattern).
+  `v*` tags; the Tauri updater reads a static feed on this server (§3.11). The Mac build is not notarised (no Apple Developer account): the first
+  open needs Privacy & Security → "Open Anyway" (§3.10). Android: a signed APK. All platforms
+  share one version and one GitHub Release, "FocusFlow X.Y.Z" (decision 8 in §6).
 - If 1 GB proves too small, the fallback is a larger free VM, not a slimmer app.
 
 ---
@@ -902,9 +901,9 @@ own keydown handler covers `Ctrl+,` there and in the browser.
   `libayatana-appindicator3-dev` and `librsvg2-dev` packages runs `cargo fmt --check`,
   `cargo clippy -- -D warnings`, `cargo test` and `tauri build --debug --no-bundle`; a
   `windows-latest` job runs `cargo check` so Windows-only code compiles before a tag.
-- `desktop-v*` tags: a `create-release` job creates one draft GitHub Release and passes its
-  `releaseId` to both macOS universal `.dmg` and Windows NSIS `.exe`/`.msi` matrix legs.
-  `workflow_dispatch` dry runs build the same bundles and upload them as workflow artifacts without
+- `v*` tags (`release.yml`): after the desktop and mobile checks, a `create-release` job creates one
+  draft GitHub Release; the macOS universal `.dmg` and Windows NSIS `.exe` legs and the Android job
+  (§3.13) upload to it. `workflow_dispatch` dry runs of `desktop.yml` build the same bundles and upload them as workflow artifacts without
   creating a release. macOS runner minutes cost ten times Linux ones on a private repository, so
   macOS builds only there.
 - Unsigned (owner decision 1). README: on macOS, open once, then System Settings → Privacy &
@@ -1096,8 +1095,9 @@ timer, tray and sync work.
   `--config '{"bundle":{"createUpdaterArtifacts":false}}'` and no secrets.
 - Bundles: macOS `--target universal-apple-darwin --bundles app,dmg` (the updater tarball comes
   from the `.app`), Windows **NSIS only** (`--bundles nsis`; MSI is dropped so one installer type
-  owns the install and the feed). The tag job first checks that `desktop-vX.Y.Z` equals the
-  version in `desktop/package.json`, `Cargo.toml` and `tauri.conf.json`, and each release leg
+  owns the install and the feed). The tag job first checks that `vX.Y.Z` equals the
+  version in `desktop/package.json`, `Cargo.toml`, `tauri.conf.json` and
+  `mobile/gradle.properties`, and each release leg
   fails unless its updater bundle and `.sig` exist after the build.
 - The publish script does not verify signatures cryptographically: the app verifies each
   download against the public key before installing, so a bad signature fails the install and
@@ -1123,9 +1123,9 @@ timer, tray and sync work.
   of Apple code signing. The README documents the manual `.dmg` reinstall if an in-place update
   is refused; live acceptance checks the replacement in `/Applications`, the relaunch, and that
   the stored refresh token survives (§3.10's `0600` file).
-- Versions: `desktop/package.json`, `Cargo.toml` and `tauri.conf.json` carry one version; a test
-  in the desktop gate fails when they differ. The first release with the updater is
-  `desktop-v0.2.0`.
+- Versions: `desktop/package.json`, `Cargo.toml`, `tauri.conf.json` and `appVersion` in
+  `mobile/gradle.properties` carry one version; a test in the desktop gate fails when they differ.
+  The first release with the updater is `desktop-v0.2.0`; shared releases start with `v0.5.0`.
 
 **Configurable shortcuts** — Ayarlar → Masaüstü lists both shortcuts with "Değiştir" (records
 the next key combination: at least two modifiers plus a letter, digit or F-key; Escape cancels)
@@ -1805,15 +1805,16 @@ and others); the same buttons stay in Ayarlar. If a vendor's page does not open,
 in the system settings does.
 
 **Release (6d)** — the version is `appVersion` in `mobile/gradle.properties`; the version code
-comes from it. An `android-v<appVersion>` tag runs the `mobile.yml` checks, builds a release APK
-signed with a keystore from GitHub secrets and attaches it to a draft GitHub Release, which the
-owner publishes, as for the desktop. `deploy/android-keystore.sh` creates the keystore on the
+comes from it. It is the desktop's version too: a `v<appVersion>` tag runs `release.yml`, which
+builds a release APK signed with a keystore from GitHub secrets and attaches it to the same draft
+GitHub Release as the desktop files (§3.11), which the owner publishes. `deploy/android-keystore.sh` creates the keystore on the
 owner's machine and sets the secrets. Losing it makes updates impossible (every user reinstalls),
 so the owner keeps an offline backup.
 
 The in-app update check asks GitHub when the app comes to the foreground, every six hours at most,
-without the account's tokens. It takes the highest published `android-v*` release with an APK, not
-GitHub's "latest release", because the desktop releases live in the same repository. A newer
+without the account's tokens. It takes the highest published `v*` release with an APK. Versions
+0.1.0 and 0.2.0 look for `android-v*` tags instead, from when each platform had its own releases, so
+they need one update by hand to 0.5.0 or later. A newer
 version shows a "Yeni sürüm" banner; İndir opens the APK in the browser and Android installs it
 over the old one. Closing the banner lasts until the next version, and Ayarlar keeps the offer. A
 failed check stays silent. Debug builds do not check: their signature differs, so a release cannot
@@ -1826,7 +1827,7 @@ tests: the real `AppGraph` and screens on the JVM against an in-memory api
 (`-Pscreenshots=<dir>` also writes PNGs), and the service, notification and alarm on Robolectric
 against the same api (`ui/src/testSupport`). The notification and
 widget models are pure functions of the snapshot, unit tested. A `mobile.yml` workflow runs on
-changes to `mobile/`, `contract/` or `docs/openapi.json`. 6d: an `android-v*` tag also builds the signed APK.
+changes to `mobile/`, `contract/` or `docs/openapi.json`. 6d: a `v*` tag builds the signed APK (`release.yml`).
 
 **Tests** — shared: the contract runner, `ServerClock` across a jumping wall clock, offline sync
 (adopt, store separately, already applied, rejected, a resend after process death), auth paths
@@ -2028,6 +2029,9 @@ write. Workers never commit.
    are never renamed). Problem details are otherwise English in both languages. The phone shows none
    of these texts, so it does not send the header. MCP has no interface language: its tool text is
    English and its server instructions carry both languages.
+8. **One release for every platform (2026-12-26):** desktop and Android share a version, a `v*` tag and
+   a GitHub Release, so the repository's "Latest" release shows both. A release builds both, also
+   when only one changed. The older `desktop-v*` and `android-v*` releases stay as they are.
 8. **Phase 7 (2026-12-24):** MCP task writes first, phone push notifications (FCM) last. Calendar
    sync is dropped for now. The distraction blocker and studying together (presence, shared rooms)
    are not wanted.

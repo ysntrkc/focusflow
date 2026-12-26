@@ -21,12 +21,12 @@ class UpdateCheckTest {
     }
 
     @Test
-    fun should_offer_the_newest_android_release_when_desktop_released_later() = runTest {
-        releases(release("desktop-v2.0.0"), release("android-v0.9.1"), release("android-v0.10.0"), release("android-v0.9.0"))
+    fun should_offer_the_newest_shared_release_when_older_per_platform_releases_exist() = runTest {
+        releases(release("desktop-v2.0.0"), release("android-v2.0.0"), release("v0.9.1"), release("v0.10.0"), release("v0.9.0"))
 
         val updates = updates().apply { check() }
 
-        assertEquals(AppUpdate("0.10.0", "$DOWNLOADS/android-v0.10.0/focusflow.apk"), updates.available.value)
+        assertEquals(AppUpdate("0.10.0", "$DOWNLOADS/v0.10.0/focusflow.apk"), updates.available.value)
         val request = server.requests.single()
         assertEquals("api.github.com/repos/ysntrkc/focusflow/releases", request.url.host + request.url.encodedPath)
         assertNull(request.headers[HttpHeaders.Authorization])
@@ -35,13 +35,13 @@ class UpdateCheckTest {
     @Test
     fun should_offer_nothing_when_no_release_can_be_installed_over_this_one() = runTest {
         releases(
-            release("android-v0.9.0"),
-            release("android-v0.8.0"),
-            release("android-v1.0.0", """"prerelease":true"""),
-            release("android-v1.1.0", """"draft":true"""),
-            release("android-v1.2.0-rc1"),
-            """{"tag_name":"android-v1.3.0","assets":[]}""",
-            """{"tag_name":"android-v1.4.0","assets":[{"name":"focusflow.apk","browser_download_url":"https://example.com/focusflow.apk"}]}""",
+            release("v0.9.0"),
+            release("v0.8.0"),
+            release("v1.0.0", """"prerelease":true"""),
+            release("v1.1.0", """"draft":true"""),
+            release("v1.2.0-rc1"),
+            """{"tag_name":"v1.3.0","assets":[]}""",
+            """{"tag_name":"v1.4.0","assets":[{"name":"focusflow.apk","browser_download_url":"https://example.com/focusflow.apk"}]}""",
         )
 
         assertNull(updates().apply { check() }.available.value)
@@ -58,7 +58,7 @@ class UpdateCheckTest {
         updates.check()
         assertNull(updates.available.value)
 
-        releases(release("android-v1.0.0"))
+        releases(release("v1.0.0"))
         updates.check()
 
         assertEquals("1.0.0", updates.available.value?.version)
@@ -81,7 +81,7 @@ class UpdateCheckTest {
 
     @Test
     fun should_remember_a_closed_banner_until_a_newer_version() = runTest {
-        releases(release("android-v1.0.0"))
+        releases(release("v1.0.0"))
         updates().apply { check() }.dismiss()
 
         val restarted = updates().apply { check() }
