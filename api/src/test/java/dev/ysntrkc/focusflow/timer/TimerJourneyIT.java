@@ -481,6 +481,56 @@ class TimerJourneyIT extends AbstractIntegrationTest {
   }
 
   @Test
+  void should_restartTheLongBreakCycle_when_focusStartsAfterTwoIdleHours() throws Exception {
+    // Given
+    UUID user = UuidV7.generate();
+    String token = createUser(user);
+    command(token, focus(UuidV7.generate(), null, 0)).andExpect(status().isOk());
+    Instant ended = START.plusSeconds(720);
+    TIME.set(ended);
+    sweeper.sweep();
+
+    // When
+    TIME.set(ended.plus(Duration.ofHours(2)).minusSeconds(1));
+    token = accessToken(user);
+    command(token, focus(UuidV7.generate(), null, 2))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.cycleIndex").value(1))
+        .andExpect(jsonPath("$.lastFocusedAt").value(ended.toString()));
+    command(token, change("DISCARD", 3)).andExpect(status().isOk());
+    TIME.set(ended.plus(Duration.ofHours(2)));
+
+    // Then
+    command(token, focus(UuidV7.generate(), null, 4))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.cycleIndex").value(0));
+  }
+
+  @Test
+  void should_restoreTheEarlierFocusEnd_when_theOfflineDeviceDiscardedASweptSession()
+      throws Exception {
+    // Given
+    UUID user = UuidV7.generate();
+    String token = createUser(user);
+    command(token, focus(UuidV7.generate(), null, 0)).andExpect(status().isOk());
+    TIME.set(START.plusSeconds(720));
+    sweeper.sweep();
+    command(token, focus(UuidV7.generate(), null, 2)).andExpect(status().isOk());
+    TIME.set(START.plusSeconds(1441));
+    sweeper.sweep();
+
+    // When
+    var result =
+        offline(accessToken(user), sync(3, List.of(UuidV7.generate()), List.of(), idle(1)));
+
+    // Then
+    result
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.result").value("ADOPTED"))
+        .andExpect(jsonPath("$.snapshot.lastFocusedAt").value(START.plusSeconds(720).toString()));
+  }
+
+  @Test
   void should_replaceASweptSession_when_theOfflineDevicePausedAndFinished() throws Exception {
     UUID task = createTask(owner);
     UUID id = UuidV7.generate();
@@ -495,7 +545,8 @@ class TimerJourneyIT extends AbstractIntegrationTest {
         .andExpect(jsonPath("$.result").value("ADOPTED"))
         .andExpect(jsonPath("$.snapshot.version").value(3))
         .andExpect(jsonPath("$.snapshot.cycleIndex").value(1))
-        .andExpect(jsonPath("$.snapshot.lastCompletedSessionId").value(id.toString()));
+        .andExpect(jsonPath("$.snapshot.lastCompletedSessionId").value(id.toString()))
+        .andExpect(jsonPath("$.snapshot.lastFocusedAt").value(START.plusSeconds(600).toString()));
     offline(owner, body)
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.result").value("ALREADY_APPLIED"))
@@ -1255,13 +1306,21 @@ class TimerJourneyIT extends AbstractIntegrationTest {
   }
 
   private String createUser() {
-    UUID id = UuidV7.generate();
+    return createUser(UuidV7.generate());
+  }
+
+  private String createUser(UUID id) {
     String email = id + "@example.com";
     jdbc.update(
         "INSERT INTO users (id, email, password_hash, display_name) VALUES (?, ?, 'unused', 'Tester')",
         id,
         email);
-    return jwt.issueAccessToken(id, email, Role.USER, UUID.randomUUID());
+    return accessToken(id);
+  }
+
+  /** Tokens expire with the test clock, so a case that jumps hours needs a fresh one. */
+  private String accessToken(UUID id) {
+    return jwt.issueAccessToken(id, id + "@example.com", Role.USER, UUID.randomUUID());
   }
 
   private MvcResult openStream(MockMvc client) throws Exception {
@@ -1346,6 +1405,7 @@ class TimerJourneyIT extends AbstractIntegrationTest {
         null,
         START,
         List.of(),
+        null,
         null,
         null,
         null);

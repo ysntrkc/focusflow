@@ -28,6 +28,10 @@ final class TimerStateMachine {
   static final int FLOW_CAP_SECONDS = 10_800;
   static final int MIN_SUGGESTED_BREAK_SECONDS = 300;
   static final int MAX_SUGGESTED_BREAK_SECONDS = 1_800;
+
+  /** A focus that starts this long after the last one begins a new long-break cycle. */
+  static final Duration CYCLE_IDLE_LIMIT = Duration.ofHours(2);
+
   private static final Duration MINIMUM_FOCUS = Duration.ofMinutes(1);
 
   record StoredSession(
@@ -127,6 +131,11 @@ final class TimerStateMachine {
         throw new DurationRequiredException("Duration is required for timed mode");
       }
       durationSeconds = command.durationSeconds();
+    }
+    if (command.phase() == FOCUS
+        && state.lastFocusedAt() != null
+        && !now.isBefore(state.lastFocusedAt().plus(CYCLE_IDLE_LIMIT))) {
+      state = state.restartCycle();
     }
     var active =
         new ActiveSession(
@@ -274,7 +283,12 @@ final class TimerStateMachine {
 
   private static Result discard(TimerState state) {
     return Result.applied(
-        state.end(state.cycleIndex(), FOCUS, null, state.lastCompletedSessionId()));
+        state.end(
+            state.cycleIndex(),
+            FOCUS,
+            null,
+            state.lastCompletedSessionId(),
+            state.lastFocusedAt()));
   }
 
   private static Result finish(
@@ -296,7 +310,8 @@ final class TimerStateMachine {
                     MAX_SUGGESTED_BREAK_SECONDS)
             : null;
     return new Result(
-        state.end(cycle, suggestion, suggestedBreakSeconds, active.id()),
+        state.end(
+            cycle, suggestion, suggestedBreakSeconds, active.id(), segments.getLast().endedAt()),
         Decision.APPLIED,
         new StoredSession(
             active.id(),

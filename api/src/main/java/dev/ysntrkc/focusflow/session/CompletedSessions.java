@@ -50,6 +50,10 @@ public class CompletedSessions {
         .orElse(null);
   }
 
+  public Instant latestCountedTimerFocusEnd(UUID userId) {
+    return sessions.latestCountedTimerFocusEnd(userId);
+  }
+
   public boolean overlapsCounted(
       UUID userId, Instant start, Instant end, List<SegmentResponse> segments) {
     return sessions.countedBetween(userId, start, end).stream()

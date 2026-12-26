@@ -177,6 +177,7 @@ function parseOfflineStore(raw: string | null): OfflineTimerStore {
           ...(rawState as TimerMachineState),
           mode: rawState.mode ?? 'TIMED',
           suggestedBreakSeconds: rawState.suggestedBreakSeconds ?? null,
+          lastFocusedAtMs: rawState.lastFocusedAtMs ?? null,
           lastCommandAtMs: rawState.lastCommandAtMs ?? null,
         }
         outbox = {

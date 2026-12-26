@@ -23,6 +23,7 @@ record TimerState(
     TimerPhase suggestedNextPhase,
     Integer suggestedBreakSeconds,
     UUID lastCompletedSessionId,
+    Instant lastFocusedAt,
     Instant lastSeenAt,
     Instant lastCommandAt) {
 
@@ -37,6 +38,7 @@ record TimerState(
         null,
         0,
         TimerPhase.FOCUS,
+        null,
         null,
         null,
         null,
@@ -63,6 +65,7 @@ record TimerState(
         suggestedNextPhase,
         null,
         lastCompletedSessionId,
+        lastFocusedAt,
         lastSeenAt,
         nextCommandAt);
   }
@@ -71,7 +74,8 @@ record TimerState(
       long nextCycleIndex,
       TimerPhase suggestion,
       Integer nextSuggestedBreakSeconds,
-      UUID lastCompleted) {
+      UUID lastCompleted,
+      Instant nextLastFocusedAt) {
     return new TimerState(
         version + 1,
         TimerStatus.IDLE,
@@ -84,8 +88,27 @@ record TimerState(
         suggestion,
         nextSuggestedBreakSeconds,
         lastCompleted,
+        nextLastFocusedAt,
         null,
         null);
+  }
+
+  TimerState restartCycle() {
+    return new TimerState(
+        version,
+        status,
+        phase,
+        mode,
+        active,
+        endsAt,
+        pausedRemaining,
+        0,
+        suggestedNextPhase,
+        suggestedBreakSeconds,
+        lastCompletedSessionId,
+        lastFocusedAt,
+        lastSeenAt,
+        lastCommandAt);
   }
 
   TimerState seenAt(Instant now) {
@@ -104,6 +127,7 @@ record TimerState(
         suggestedNextPhase,
         suggestedBreakSeconds,
         lastCompletedSessionId,
+        lastFocusedAt,
         now,
         lastCommandAt);
   }
@@ -138,7 +162,8 @@ record TimerState(
         active == null ? List.of() : active.closedSegments(),
         active == null ? null : active.segmentStartedAt(),
         active == null ? null : active.intent(),
-        active == null ? null : active.longBreakEvery());
+        active == null ? null : active.longBreakEvery(),
+        lastFocusedAt);
   }
 
   record ActiveSession(

@@ -329,6 +329,12 @@ SessionSegment sessionId, taskId (nullable), from, to         — focused time =
    next phase (long break every N focus sessions); a break runs only after an explicit start and
    ends idle too. Breaks never count as focus. The cycle advances when a focus session completes
    or is finished early and saturates at the maximum stored counter.
+   The cycle belongs to one stretch of work: a focus that starts two hours or more after the last
+   focused moment (`lastFocusedAt`, the end of the last segment that advanced the cycle) restarts
+   it at zero. The gap decides, never the date, so work across midnight keeps its count. Breaks
+   and discarded sessions do not move `lastFocusedAt`. The limit is `CYCLE_IDLE_LIMIT` in the Java
+   machine and `CYCLE_IDLE_LIMIT_MS` in the web and mobile ones, pinned by
+   `contract/timer/idle-gap.json`.
 9. **Offline, the device that ran the session is its witness.** The client keeps running locally,
    records its own segments with rule 1's timestamps, and on reconnect uploads the resulting
    session (segments, outcome, live state) with the version it last saw:
@@ -447,7 +453,8 @@ until commit. A deleted task disappears from saved plans.
 **Timer** (rules in §3.3; phase 1 implements rules 1–4, 6–8 and 11)
 - `GET /timer` → `TimerSnapshot {version, status: IDLE|RUNNING|PAUSED, phase:
   FOCUS|SHORT_BREAK|LONG_BREAK, sessionId, taskId, startedAt, endsAt, pausedRemainingSeconds,
-  focusedSeconds, cycleIndex, suggestedNextPhase, lastCompletedSessionId, serverTime}`.
+  focusedSeconds, cycleIndex, suggestedNextPhase, lastCompletedSessionId, lastFocusedAt,
+  serverTime}`.
   Reading completes an expired timer first.
 - `POST /timer/commands {commandId, type, expectedVersion, sessionId?, phase?,
   durationSeconds?, taskId?, extendSeconds?, intent?}` → 200 `TimerSnapshot`; 409 with the
@@ -573,6 +580,7 @@ session uploads what it witnessed — with a lossless snapshot and an explicit a
 - Separate storage retains an active focus under a minute for review. Finished device sessions follow rule 7, and breaks remain timer state only.
 - Offline timestamps use four-digit years. Missing, deleted or foreign task references are cleared while retaining their segment times.
 - On adoption, `lastCompletedSessionId` follows the latest uploaded finish. If the upload only removes an expiry, it falls back to the latest counted timer session.
+- `lastFocusedAt` is not uploaded: on adoption the server takes it from the last segment of the uploaded sessions, so older clients need no change. When the upload removes an expiry, it falls back to the sessions still counted.
 - An adopted running timer uses the device's observation time before the deadline, or its last
   segment start when the device time is already past the deadline. A newer server observation
   before that deadline still counts for the same session, even after the server expires it.

@@ -535,6 +535,7 @@ public data class TimerSnapshot(
     @SerialName("focusedSeconds") public val focusedSeconds: Long,
     @SerialName("intent") public val intent: String? = null,
     @SerialName("lastCompletedSessionId") public val lastCompletedSessionId: String? = null,
+    @SerialName("lastFocusedAt") public val lastFocusedAt: String? = null,
     @SerialName("longBreakEvery") public val longBreakEvery: Int? = null,
     @SerialName("mode") public val mode: TimerMode,
     @SerialName("pausedRemainingMillis") public val pausedRemainingMillis: Double? = null,
