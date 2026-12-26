@@ -24,8 +24,8 @@ public interface DismissedUpdateStore {
 }
 
 /**
- * Looks for a newer `android-v*` release on GitHub (§3.13). The desktop app releases from the same
- * repository, so GitHub's own "latest release" can be the wrong app. A failed check stays silent.
+ * Looks for a newer `v*` release on GitHub, which holds the files of every platform (§3.13). A failed
+ * check stays silent.
  *
  * @param http a client without the account's tokens; the request goes to GitHub, not to our api.
  */
@@ -113,7 +113,7 @@ public class UpdateCheck(
     }
 
     private companion object {
-        const val TAG_PREFIX = "android-v"
+        const val TAG_PREFIX = "v"
         const val RELEASES_URL = "https://api.github.com/repos/ysntrkc/focusflow/releases"
         const val DOWNLOAD_PREFIX = "https://github.com/ysntrkc/focusflow/releases/download/"
         const val INTERVAL_MS = 6 * 60 * 60 * 1000L

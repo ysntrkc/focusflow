@@ -12,6 +12,22 @@ on the others.
   <img src="docs/screenshots/today-light.png" alt="Today page with the current task, the note on where you left off and a running focus timer">
 </picture>
 
+## Download
+
+| Platform | How to get it |
+|---|---|
+| macOS (universal) | `FocusFlow_<version>_universal.dmg` on the [releases page](https://github.com/ysntrkc/focusflow/releases) |
+| Windows (x64) | `FocusFlow_<version>_x64-setup.exe` on the [releases page](https://github.com/ysntrkc/focusflow/releases) |
+| Android 10 or later | `focusflow-<version>.apk` on the [releases page](https://github.com/ysntrkc/focusflow/releases) |
+| Web | [focusflow.ysntrkc.dev](https://focusflow.ysntrkc.dev), also installable as an app from the browser |
+
+From version 0.5.0 on, one release holds the files of every platform. The hosted instance is
+**invite-only**: you need an invite from its administrator to register.
+
+The desktop installers are not signed with an Apple or Windows certificate, so the first launch
+needs an extra step. See the install notes for [desktop](desktop/README.md#installing-unsigned-builds)
+and [Android](mobile/README.md#install).
+
 ## Features
 
 - **Focus timer** with presets, fullscreen mode, a five-minute start for hard tasks and a count-up
@@ -52,20 +68,6 @@ The tasks and hours shown are sample data.
   <img src="docs/screenshots/android-today.png" width="300" alt="Today screen of the Android app">
   <img src="docs/screenshots/android-focus.png" width="300" alt="Running focus timer in the Android app">
 </p>
-
-## Get the app
-
-The hosted instance is **invite-only**: you need an invite from its administrator to register.
-
-| Platform | How to get it |
-|---|---|
-| Web | [focusflow.ysntrkc.dev](https://focusflow.ysntrkc.dev), also installable as an app from the browser |
-| macOS (universal), Windows (x64) | Newest **FocusFlow Desktop** on the [releases page](https://github.com/ysntrkc/focusflow/releases): `.dmg` or `.exe` |
-| Android 10 or later | Newest **FocusFlow Android** on the [releases page](https://github.com/ysntrkc/focusflow/releases): `.apk` |
-
-The desktop installers are not signed with an Apple or Windows certificate, so the first launch
-needs an extra step. See the install notes for [desktop](desktop/README.md#installing-unsigned-builds)
-and [Android](mobile/README.md#install).
 
 ## Development
 

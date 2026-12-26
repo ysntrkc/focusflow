@@ -72,20 +72,23 @@ FocusFlow checks [the desktop update feed](https://focusflow.ysntrkc.dev/desktop
 
 ### Publish a release
 
-1. Set the same version in `desktop/package.json`, `desktop/src-tauri/Cargo.toml` and `desktop/src-tauri/tauri.conf.json`. Push its `desktop-vX.Y.Z` tag. The first updater-enabled release is `desktop-v0.2.0`.
-2. Wait for the Desktop workflow to finish both builds. Review the draft GitHub Release and edit its body for the update notes. The release holds the manual installers and the signed macOS universal tarball and Windows NSIS updater files. Publish the GitHub Release when the installers are ready for manual downloads by users with repository access.
-3. From your checkout, use an authenticated `gh` session with access to the private release, Python 3 and SSH access with `sudo` on the server. The dry run writes `./desktop-publish-<version>/latest.json` for review. The second command publishes the artifacts and feed over SSH (default host `ubuntu-server`, configurable with `FOCUSFLOW_HOST`).
+Desktop and Android share one version and one GitHub Release, also when only one of them changed. It must be higher than the last one.
+
+1. Set the same version in `desktop/package.json` and `desktop/package-lock.json` (`npm version <X.Y.Z> --no-git-tag-version` in `desktop/`), `desktop/src-tauri/Cargo.toml`, `desktop/src-tauri/Cargo.lock` (updated by the next `cargo` run), `desktop/src-tauri/tauri.conf.json` and `appVersion` in `mobile/gradle.properties`. A desktop test fails when they differ. Merge it.
+2. Push the tag `vX.Y.Z` on that commit. The Release workflow runs the desktop and mobile checks, then builds one draft GitHub Release named "FocusFlow X.Y.Z" with the `.dmg`, the `.exe`, the signed updater files and the signed APK.
+3. When every job is green, add what changed above the download table in the draft and try the files. Publish it as the latest release. Installed Android apps offer the version from then on.
+4. Desktop apps update from the feed on the server, not from GitHub. From your checkout, with an authenticated `gh` session, Python 3 and SSH access with `sudo` on the server, publish the feed. The dry run writes `./desktop-publish-<version>/latest.json` for review. The second command publishes the artifacts and feed over SSH (default host `ubuntu-server`, configurable with `FOCUSFLOW_HOST`).
 
 ```sh
-deploy/publish-desktop.sh desktop-v0.2.0 --dry-run
-deploy/publish-desktop.sh desktop-v0.2.0
+deploy/publish-desktop.sh v0.5.0 --dry-run
+deploy/publish-desktop.sh v0.5.0
 ```
 
 The script publishes the versioned files to `/var/www/focusflow-desktop/`, replaces the feed atomically, checks the version over HTTPS, and keeps the two most recently published versions.
 
 ### Updater signing key
 
-In the repository's **Settings → Secrets and variables → Actions**, store the private key contents in `TAURI_SIGNING_PRIVATE_KEY` and its password in `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. The Desktop workflow passes both only to the tag build. Keep a mode-`0600` copy of the private key on the owner's machine and never commit it or its password.
+In the repository's **Settings → Secrets and variables → Actions**, store the private key contents in `TAURI_SIGNING_PRIVATE_KEY` and its password in `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. The Release workflow passes both only to the tag build. Keep a mode-`0600` copy of the private key on the owner's machine and never commit it or its password.
 
 To generate a replacement key pair, run the following from `desktop/` with a new filename outside the repository. Enter a password when prompted.
 
