@@ -22,6 +22,8 @@ public const val ATTENDANCE_WINDOW_MS: Long = 120_000
 public const val FLOW_CAP_SECONDS: Int = 10_800
 public const val MIN_SUGGESTED_BREAK_SECONDS: Int = 300
 public const val MAX_SUGGESTED_BREAK_SECONDS: Int = 1_800
+/** A focus that starts this long after the last one begins a new long-break cycle. */
+public const val CYCLE_IDLE_LIMIT_MS: Long = 7_200_000
 public const val DEFAULT_EXTEND_SECONDS: Int = 300
 
 @Serializable
@@ -50,6 +52,8 @@ public data class TimerMachineState(
     val lastCompletedSessionId: String?,
     val lastSeenAtMs: Long?,
     val lastCommandAtMs: Long?,
+    /** Has a default because an outbox stored by an older version lacks it. */
+    val lastFocusedAtMs: Long? = null,
 )
 
 @Serializable
@@ -108,6 +112,7 @@ public object TimerMachine {
         lastSeenAtMs: Long? = null,
     ): TimerMachineState {
         val suggestedBreakSeconds = snapshot.suggestedBreakSeconds
+        val lastFocusedAtMs = parseInstantOrNull(snapshot.lastFocusedAt)
         if (snapshot.status == TimerStatus.IDLE) {
             return TimerMachineState(
                 version = snapshot.version,
@@ -123,6 +128,7 @@ public object TimerMachine {
                 lastCompletedSessionId = snapshot.lastCompletedSessionId,
                 lastSeenAtMs = null,
                 lastCommandAtMs = null,
+                lastFocusedAtMs = lastFocusedAtMs,
             )
         }
 
@@ -171,6 +177,7 @@ public object TimerMachine {
             lastCompletedSessionId = snapshot.lastCompletedSessionId,
             lastSeenAtMs = effectiveSeenAt,
             lastCommandAtMs = segmentStartedAtMs ?: startedAtMs,
+            lastFocusedAtMs = lastFocusedAtMs,
         )
     }
 
@@ -270,6 +277,7 @@ public object TimerMachine {
             segmentStartedAt = active?.segmentStartedAtMs?.let(::formatInstant),
             intent = active?.intent,
             longBreakEvery = active?.longBreakEvery,
+            lastFocusedAt = state.lastFocusedAtMs?.let(::formatInstant),
         )
     }
 
@@ -347,6 +355,7 @@ public object TimerMachine {
         suggestion: TimerPhase,
         suggestedBreakSeconds: Int?,
         lastCompleted: String?,
+        lastFocusedAtMs: Long?,
     ): TimerMachineState = TimerMachineState(
         version = state.version + 1,
         status = TimerStatus.IDLE,
@@ -361,6 +370,7 @@ public object TimerMachine {
         lastCompletedSessionId = lastCompleted,
         lastSeenAtMs = null,
         lastCommandAtMs = null,
+        lastFocusedAtMs = lastFocusedAtMs,
     )
 
     /** Closes the open segment at [atMs] and opens one for [nextTask] at [nextStartMs]; null past the limit. */
@@ -383,7 +393,7 @@ public object TimerMachine {
     }
 
     private fun discard(state: TimerMachineState): MachineResult = applied(
-        endTimer(state, state.cycleIndex, TimerPhase.FOCUS, null, state.lastCompletedSessionId),
+        endTimer(state, state.cycleIndex, TimerPhase.FOCUS, null, state.lastCompletedSessionId, state.lastFocusedAtMs),
     )
 
     private fun finish(
@@ -402,7 +412,7 @@ public object TimerMachine {
         val focusedSeconds = totalMs / 1000
         val suggestedBreakSeconds = if (state.mode == TimerMode.FLOW) computeSuggestedBreakSeconds(focusedSeconds) else null
         return MachineResult(
-            state = endTimer(state, cycle, suggestion, suggestedBreakSeconds, active.id),
+            state = endTimer(state, cycle, suggestion, suggestedBreakSeconds, active.id, parseInstant(segments.last().endedAt)),
             decision = MachineDecision.APPLIED,
             storedSession = StoredSession(
                 id = active.id,
@@ -444,7 +454,10 @@ public object TimerMachine {
             intent = command.intent,
             longBreakEvery = longBreakEvery,
         )
-        val next = transition(seen, TimerStatus.RUNNING, phase, mode, active, nowMs + durationSeconds * 1000L, null, nowMs)
+        val restartsCycle = phase == TimerPhase.FOCUS &&
+            seen.lastFocusedAtMs != null && nowMs - seen.lastFocusedAtMs >= CYCLE_IDLE_LIMIT_MS
+        val base = if (restartsCycle) seen.copy(cycleIndex = 0) else seen
+        val next = transition(base, TimerStatus.RUNNING, phase, mode, active, nowMs + durationSeconds * 1000L, null, nowMs)
         return applied(seenAt(next, nowMs))
     }
 

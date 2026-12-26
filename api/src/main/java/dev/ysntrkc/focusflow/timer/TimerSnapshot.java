@@ -61,4 +61,9 @@ public record TimerSnapshot(
     @Schema(
             implementation = Integer.class,
             types = {"integer", "null"})
-        Integer longBreakEvery) {}
+        Integer longBreakEvery,
+    @Schema(
+            description = "End of the last focused segment that advanced the cycle",
+            implementation = Instant.class,
+            types = {"string", "null"})
+        Instant lastFocusedAt) {}

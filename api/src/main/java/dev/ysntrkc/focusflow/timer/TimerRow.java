@@ -58,6 +58,7 @@ class TimerRow {
 
   private Integer suggestedBreakSeconds;
   private UUID lastCompletedSessionId;
+  private Instant lastFocusedAt;
   @Getter private long version;
   @Getter private long userChangedVersion;
   @Getter private UUID expiredSessionId;
@@ -93,6 +94,7 @@ class TimerRow {
         suggestedNextPhase,
         suggestedBreakSeconds,
         lastCompletedSessionId,
+        lastFocusedAt,
         lastSeenAt,
         lastCommandAt);
   }
@@ -139,6 +141,7 @@ class TimerRow {
     suggestedNextPhase = state.suggestedNextPhase();
     suggestedBreakSeconds = state.suggestedBreakSeconds();
     lastCompletedSessionId = state.lastCompletedSessionId();
+    lastFocusedAt = state.lastFocusedAt();
     version = state.version();
     lastSeenAt = state.lastSeenAt();
     lastCommandAt = state.lastCommandAt();

@@ -15,6 +15,8 @@ export const ATTENDANCE_WINDOW_MS = 120_000
 export const FLOW_CAP_SECONDS = 10_800
 export const MIN_SUGGESTED_BREAK_SECONDS = 300
 export const MAX_SUGGESTED_BREAK_SECONDS = 1_800
+/** A focus that starts this long after the last one begins a new long-break cycle. */
+export const CYCLE_IDLE_LIMIT_MS = 7_200_000
 
 export interface ActiveSession {
   id: string
@@ -38,6 +40,7 @@ export interface TimerMachineState {
   suggestedNextPhase: TimerPhase
   suggestedBreakSeconds: number | null
   lastCompletedSessionId: string | null
+  lastFocusedAtMs: number | null
   lastSeenAtMs: number | null
   lastCommandAtMs: number | null
 }
@@ -92,6 +95,7 @@ export function initialTimerState(): TimerMachineState {
     suggestedNextPhase: 'FOCUS',
     suggestedBreakSeconds: null,
     lastCompletedSessionId: null,
+    lastFocusedAtMs: null,
     lastSeenAtMs: null,
     lastCommandAtMs: null,
   }
@@ -104,6 +108,8 @@ export function stateFromSnapshot(
 ): TimerMachineState {
   const mode: TimerMode = snapshot.mode ?? 'TIMED'
   const suggestedBreakSeconds = snapshot.suggestedBreakSeconds ?? null
+  // Snapshots cached by an older version lack the field.
+  const lastFocusedAtMs = snapshot.lastFocusedAt ? parseInstant(snapshot.lastFocusedAt) : null
 
   if (snapshot.status === 'IDLE') {
     return {
@@ -118,6 +124,7 @@ export function stateFromSnapshot(
       suggestedNextPhase: snapshot.suggestedNextPhase,
       suggestedBreakSeconds,
       lastCompletedSessionId: snapshot.lastCompletedSessionId,
+      lastFocusedAtMs,
       lastSeenAtMs: null,
       lastCommandAtMs: null,
     }
@@ -172,6 +179,7 @@ export function stateFromSnapshot(
     suggestedNextPhase: snapshot.suggestedNextPhase,
     suggestedBreakSeconds,
     lastCompletedSessionId: snapshot.lastCompletedSessionId,
+    lastFocusedAtMs,
     lastSeenAtMs: effectiveSeenAt,
     lastCommandAtMs: segmentStartedAtMs ?? startedAtMs,
   }
@@ -231,6 +239,7 @@ function transition(
     suggestedNextPhase: state.suggestedNextPhase,
     suggestedBreakSeconds: null,
     lastCompletedSessionId: state.lastCompletedSessionId,
+    lastFocusedAtMs: state.lastFocusedAtMs,
     lastSeenAtMs: state.lastSeenAtMs,
     lastCommandAtMs: nextLastCommandAtMs,
   }
@@ -242,6 +251,7 @@ function endTimer(
   suggestion: TimerPhase,
   suggestedBreakSeconds: number | null,
   lastCompleted: string | null,
+  lastFocusedAtMs: number | null,
 ): TimerMachineState {
   return {
     version: state.version + 1,
@@ -255,6 +265,7 @@ function endTimer(
     suggestedNextPhase: suggestion,
     suggestedBreakSeconds,
     lastCompletedSessionId: lastCompleted,
+    lastFocusedAtMs,
     lastSeenAtMs: null,
     lastCommandAtMs: null,
   }
@@ -296,7 +307,7 @@ function switchSegment(
 
 function discard(state: TimerMachineState): MachineResult {
   return {
-    state: endTimer(state, state.cycleIndex, 'FOCUS', null, state.lastCompletedSessionId),
+    state: endTimer(state, state.cycleIndex, 'FOCUS', null, state.lastCompletedSessionId, state.lastFocusedAtMs),
     decision: 'APPLIED',
     storedSession: null,
   }
@@ -323,6 +334,7 @@ function finish(
   }
 
   const cycle = state.cycleIndex + 1
+  const lastFocusedAtMs = parseInstant(segments[segments.length - 1]!.endedAt)
   const active = state.active
   const suggestion: TimerPhase = cycle % active.longBreakEvery === 0 ? 'LONG_BREAK' : 'SHORT_BREAK'
   const focusedSeconds = Math.floor(totalMs / 1000)
@@ -330,7 +342,7 @@ function finish(
     ? computeSuggestedBreakSeconds(focusedSeconds)
     : null
   return {
-    state: endTimer(state, cycle, suggestion, suggestedBreakSeconds, active.id),
+    state: endTimer(state, cycle, suggestion, suggestedBreakSeconds, active.id, lastFocusedAtMs),
     decision: 'APPLIED',
     storedSession: {
       id: active.id,
@@ -535,9 +547,12 @@ export function applyTimerCommandLocal(
         intent: command.intent ?? null,
         longBreakEvery,
       }
+      const restartsCycle = phase === 'FOCUS'
+        && seenState.lastFocusedAtMs !== null
+        && nowMs - seenState.lastFocusedAtMs >= CYCLE_IDLE_LIMIT_MS
       const next = seenAt(
         transition(
-          seenState,
+          restartsCycle ? { ...seenState, cycleIndex: 0 } : seenState,
           'RUNNING',
           phase,
           mode,
@@ -717,6 +732,7 @@ export function snapshotAt(state: TimerMachineState, nowMs: number): TimerSnapsh
     suggestedNextPhase: state.suggestedNextPhase,
     suggestedBreakSeconds: state.suggestedBreakSeconds,
     lastCompletedSessionId: state.lastCompletedSessionId,
+    lastFocusedAt: state.lastFocusedAtMs !== null ? formatInstant(state.lastFocusedAtMs) : null,
     serverTime: formatInstant(nowMs),
     segments: state.active ? [...state.active.closedSegments] : [],
     segmentStartedAt:

@@ -4000,6 +4000,11 @@
             "type" : [ "string", "null" ],
             "format" : "uuid"
           },
+          "lastFocusedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "End of the last focused segment that advanced the cycle"
+          },
           "longBreakEvery" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
@@ -4063,7 +4068,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "cycleIndex", "endsAt", "focusedSeconds", "intent", "lastCompletedSessionId", "longBreakEvery", "mode", "pausedRemainingMillis", "pausedRemainingSeconds", "phase", "segmentStartedAt", "segments", "serverTime", "sessionId", "startedAt", "status", "suggestedBreakSeconds", "suggestedNextPhase", "taskId", "version" ]
+        "required" : [ "cycleIndex", "endsAt", "focusedSeconds", "intent", "lastCompletedSessionId", "lastFocusedAt", "longBreakEvery", "mode", "pausedRemainingMillis", "pausedRemainingSeconds", "phase", "segmentStartedAt", "segments", "serverTime", "sessionId", "startedAt", "status", "suggestedBreakSeconds", "suggestedNextPhase", "taskId", "version" ]
       },
       "TokenPairResponse" : {
         "type" : "object",

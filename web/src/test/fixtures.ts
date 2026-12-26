@@ -170,6 +170,7 @@ export function makeTimerSnapshot(overrides: Partial<TimerSnapshot> = {}): Timer
     segmentStartedAt: null,
     intent: null,
     longBreakEvery: null,
+    lastFocusedAt: null,
     serverTime: new Date().toISOString(),
     ...overrides,
   }

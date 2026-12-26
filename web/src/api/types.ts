@@ -1296,6 +1296,11 @@ export interface components {
             intent: string | null;
             /** Format: uuid */
             lastCompletedSessionId: string | null;
+            /**
+             * Format: date-time
+             * @description End of the last focused segment that advanced the cycle
+             */
+            lastFocusedAt: string | null;
             /** Format: int32 */
             longBreakEvery: number | null;
             /** @enum {string} */

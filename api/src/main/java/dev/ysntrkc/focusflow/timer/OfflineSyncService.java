@@ -247,6 +247,7 @@ class OfflineSyncService {
             live.suggestedNextPhase(),
             live.suggestedBreakSeconds(),
             lastCompleted,
+            lastFocusedAt(current, expiredId != null, deviceSessions),
             null,
             lastCommandAt);
     if (live.status() == TimerStatus.RUNNING) {
@@ -280,6 +281,21 @@ class OfflineSyncService {
     changed.forEach(id -> events.publishEvent(new SessionChanged(userId, id)));
     timer.publish(userId, finalState, now);
     return finalState.state();
+  }
+
+  // Derived here, so an upload needs no field for it and older clients keep working.
+  private static Instant lastFocusedAt(
+      TimerState current, boolean expiryRemoved, List<OfflineSession> deviceSessions) {
+    Instant uploaded =
+        deviceSessions.stream()
+            .map(session -> session.segments().getLast().endedAt())
+            .max(Comparator.naturalOrder())
+            .orElse(null);
+    Instant known = current.lastFocusedAt();
+    if (uploaded == null) {
+      return known;
+    }
+    return expiryRemoved || known == null || uploaded.isAfter(known) ? uploaded : known;
   }
 
   private static void finishSeparately(

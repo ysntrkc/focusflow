@@ -26,6 +26,7 @@ class TimerStateMachineTest {
             null,
             null,
             null,
+            null,
             null);
     var start =
         new TimerCommand(
