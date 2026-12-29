@@ -1,5 +1,7 @@
 # FocusFlow 2
 
+Always work in English in every thread: answers, thinking, code, comments, commits, PRs, and docs. Reply in English even when the user writes in Turkish. Use another language only when the user explicitly asks for it or the content itself needs it (for example, Turkish UI text).
+
 General focus companion for any sustained work (work hours, personal projects, exam preparation);
 long research work is the first test case, but nothing is specific to it. Invite-only, multi-user. Live at `https://focusflow.ysntrkc.dev` (host `ubuntu-server`).
 
