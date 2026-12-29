@@ -85,6 +85,27 @@ class JwtServiceTest {
   }
 
   @Test
+  void should_refuseAnOtherwiseValidToken_when_itsPayloadIsCompressed() {
+    // Given
+    var service = new JwtService(Clock.fixed(NOW, ZoneOffset.UTC), secret);
+    var key = new SecretKeySpec(Base64.getDecoder().decode(secret), "HmacSHA512");
+    String token =
+        Jwts.builder()
+            .issuer("focusflow")
+            .subject(UUID.randomUUID().toString())
+            .claim("email", "member@example.com")
+            .claim("role", "USER")
+            .claim("sid", UUID.randomUUID().toString())
+            .expiration(Date.from(NOW.plusSeconds(900)))
+            .compressWith(Jwts.ZIP.DEF)
+            .signWith(key, Jwts.SIG.HS512)
+            .compact();
+
+    // When / Then
+    assertThatThrownBy(() -> service.parse(token)).isInstanceOf(UnauthenticatedException.class);
+  }
+
+  @Test
   void should_failConstruction_when_theKeyIsMissingOrTooShort() {
     // Given
     String shortKey = Base64.getEncoder().encodeToString(new byte[32]);
