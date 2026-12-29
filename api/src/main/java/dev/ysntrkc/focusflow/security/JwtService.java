@@ -39,6 +39,11 @@ public class JwtService {
             .clear()
             .add(Jwts.SIG.HS512)
             .and()
+            // Accept no compression: jjwt inflates a payload with no size limit
+            // (CVE-2026-142242), and no token issued here is compressed.
+            .zip()
+            .clear()
+            .and()
             .build();
   }
 
