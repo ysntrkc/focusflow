@@ -78,7 +78,7 @@ The tasks and hours shown are sample data.
 | [`desktop/`](desktop/README.md) | Tauri (Rust) shell around the web app |
 | [`mobile/`](mobile/README.md) | Kotlin Multiplatform and Compose, Android |
 | `contract/` | Timer cases shared by the API, web and mobile tests |
-| `deploy/` | systemd unit, nginx site and server scripts |
+| [`deploy/`](deploy/README.md) | systemd unit, nginx site and server scripts |
 | [`tools/`](tools/README.md) | `ff.py` command-line tool |
 
 To run it locally, start the API as described in [api/README.md](api/README.md) (needs Docker for

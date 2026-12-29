@@ -412,7 +412,7 @@ here — every megabyte goes to the app:
   `./gradlew check` and desktop `cargo clippy` + tests.
 - Deploy on green `main` (GitHub Actions over SSH): upload the jar and the web bundle, `pg_dump`
   and verify the dump, run Flyway through the new jar's start-up, restart the service, smoke test;
-  keep the previous jar for rollback.
+  keep the previous jar for rollback. Restore steps: `deploy/README.md`.
 - Desktop: GitHub Actions builds a universal `.dmg` (macOS) and an NSIS `.exe` (Windows) on
   `v*` tags; the Tauri updater reads a static feed on this server (§3.11). The Mac build is not notarised (no Apple Developer account): the first
   open needs Privacy & Security → "Open Anyway" (§3.10). Android: a signed APK. All platforms
