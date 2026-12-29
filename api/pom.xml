@@ -6,7 +6,7 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>4.1.1</version>
+    <version>4.1.4</version>
     <relativePath/>
   </parent>
   <groupId>dev.ysntrkc.focusflow</groupId>
@@ -20,9 +20,6 @@
     <google-java-format.version>1.36.1</google-java-format.version>
     <springdoc.version>3.1.0</springdoc.version>
     <jjwt.version>0.13.0</jjwt.version>
-    <jackson-2-bom.version>2.21.7</jackson-2-bom.version>
-    <jackson-bom.version>3.1.7</jackson-bom.version>
-    <tomcat.version>11.0.25</tomcat.version>
     <docker.api.version>1.44</docker.api.version>
   </properties>
 
