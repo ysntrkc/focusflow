@@ -911,8 +911,8 @@ own keydown handler covers `Ctrl+,` there and in the browser.
   `windows-latest` job runs `cargo check` so Windows-only code compiles before a tag.
 - `v*` tags (`release.yml`): after the desktop and mobile checks, a `create-release` job creates one
   draft GitHub Release; the macOS universal `.dmg` and Windows NSIS `.exe` legs and the Android job
-  (§3.13) upload to it. `workflow_dispatch` dry runs of `desktop.yml` build the same bundles and upload them as workflow artifacts without
-  creating a release. macOS runner minutes cost ten times Linux ones on a private repository, so
+  (§3.13) upload to it. `workflow_dispatch` dry runs of `desktop.yml` build the same bundles and upload them as workflow artifacts (kept 7 days)
+  without creating a release. macOS runner minutes cost ten times Linux ones on a private repository, so
   macOS builds only there.
 - Unsigned (owner decision 1). README: on macOS, open once, then System Settings → Privacy &
   Security → "Open Anyway" (or `xattr -dr com.apple.quarantine /Applications/FocusFlow.app`);

@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest'
@@ -83,10 +83,13 @@ test('should_open_settings_when_ctrl_comma_is_pressed', async () => {
   disposeApp = renderApp('/')
   await screen.findByRole('navigation', { name: 'Ana gezinme' })
 
-  fireEvent.keyDown(window, { key: ',', ctrlKey: true })
+  // The rail can be on screen just before the shell attaches its key listener, so press until it reacts.
+  await waitFor(() => {
+    fireEvent.keyDown(window, { key: ',', ctrlKey: true })
+    expect(window.location.pathname).toMatch(/^\/settings/)
+  })
 
-  // Opening settings goes through a redirect to the remembered category; allow for slow CI runners.
-  expect(await screen.findByLabelText('Odak süresi (dk)', undefined, { timeout: 5000 })).toBeVisible()
+  expect(await screen.findByLabelText('Odak süresi (dk)')).toBeVisible()
 })
 
 test('should_collapse_rail_to_icons_and_remember_it_when_toggle_is_pressed', async () => {
